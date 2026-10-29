@@ -6,4 +6,5 @@ package uz.tafakkur.network
  */
 data class ApiConfig(
     val baseUrl: String = "http://10.0.2.2:8080/", // Android emulator -> host localhost
+    val backendEnabled: Boolean = true,
 )

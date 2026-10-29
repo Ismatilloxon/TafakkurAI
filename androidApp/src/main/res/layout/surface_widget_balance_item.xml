@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/surface_balance_item" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+    android:minHeight="48dp" android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="3dp"
+    android:importantForAccessibility="yes">
+    <TextView android:id="@+id/surface_balance_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/surface_text" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/surface_balance_value" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/surface_secondary_text" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:importantForAccessibility="no" />
+</LinearLayout>

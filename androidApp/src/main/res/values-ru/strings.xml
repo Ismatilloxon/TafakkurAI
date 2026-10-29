@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">TafakkurAI</string>
+    <string name="widget_today">План на сегодня</string>
+    <string name="widget_prayer">Время намаза</string>
+    <string name="widget_quran">Продолжить Коран</string>
+    <string name="widget_habits">Привычки</string>
+    <string name="widget_dhikr">Зикр и азкары</string>
+    <string name="widget_reviews">Повторения</string>
+    <string name="widget_learning">Учебные цели</string>
+    <string name="widget_journal">Благодарность и дневник</string>
+    <string name="widget_finance">Финансы</string>
+    <string name="widget_balance">Баланс дня</string>
+    <string name="surface_open">Открыть TafakkurAI</string>
+    <string name="surface_sign_in">Войдите, чтобы увидеть свой прогресс.</string>
+    <string name="surface_stale">Откройте приложение, чтобы обновить виджет.</string>
+    <string name="surface_empty">Записей пока нет. Откройте приложение, чтобы начать.</string>
+    <string name="surface_action_failed">Не удалось сохранить действие. Откройте приложение и повторите.</string>
+    <string name="surface_progress_percent">Выполнено: %1$d%%</string>
+    <string name="surface_completed_item">%1$s, выполнено</string>
+    <string name="surface_sessions_channel">Активные занятия</string>
+    <string name="surface_sessions_description">Фокус, перерывы, отсчёт до намаза, зикр и учёба.</string>
+    <string name="surface_session_active">Занятие активно. Подробности в приложении.</string>
+    <string name="surface_time_remaining">Осталось %1$s</string>
+    <string name="widget_today_description">Смотрите план на сегодня и выполняйте задачи.</string>
+    <string name="widget_prayer_description">Узнайте время следующего намаза и отмечайте выполненные.</string>
+    <string name="widget_quran_description">Продолжите чтение Корана с сохранённого места.</string>
+    <string name="widget_habits_description">Отмечайте привычки и следите за сериями.</string>
+    <string name="widget_dhikr_description">Считайте зикр и отслеживайте азкары.</string>
+    <string name="widget_reviews_description">Смотрите карточки и повторения хифза на сегодня.</string>
+    <string name="widget_learning_description">Следите за текущими учебными целями.</string>
+    <string name="widget_journal_description">Откройте запись благодарности или дневник.</string>
+    <string name="widget_finance_description">Смотрите записанные расходы, бюджет и накопления.</string>
+    <string name="widget_balance_description">Смотрите шесть измерений баланса на основе ваших записей.</string>
+</resources>

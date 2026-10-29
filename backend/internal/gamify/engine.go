@@ -16,6 +16,10 @@ const (
 	EventTrackerEntry     Event = "tracker_entry"
 	EventDailyCheckin     Event = "daily_checkin"
 	EventAyahMemorized    Event = "ayah_memorized"
+	EventStudyStarted     Event = "study_started"
+	EventStudyReviewed    Event = "study_item_learned"
+	EventStudyCompleted   Event = "study_completed"
+	EventTaskCompleted    Event = "task_completed"
 )
 
 func (e Event) valid() bool {
@@ -26,7 +30,11 @@ func (e Event) valid() bool {
 		EventLessonCompleted,
 		EventTrackerEntry,
 		EventDailyCheckin,
-		EventAyahMemorized:
+		EventAyahMemorized,
+		EventStudyStarted,
+		EventStudyReviewed,
+		EventStudyCompleted,
+		EventTaskCompleted:
 		return true
 	default:
 		return false
@@ -44,6 +52,10 @@ type State struct {
 
 func xpFor(ev Event) int {
 	switch ev {
+	case EventStudyCompleted:
+		// Each learned item earns 5 independently of review order; this bonus makes
+		// the final item worth 20 without double-awarding across offline devices.
+		return 15
 	case EventLessonCompleted:
 		return 20
 	// An ayah held in memory is worth a lesson: it is the same order of effort, and it is
@@ -54,9 +66,9 @@ func xpFor(ev Event) int {
 		return 10
 	case EventPrayerOnTime:
 		return 5
-	case EventThoughtPublished, EventTrackerEntry:
+	case EventThoughtPublished, EventTrackerEntry, EventStudyReviewed, EventTaskCompleted:
 		return 5
-	case EventDailyCheckin:
+	case EventDailyCheckin, EventStudyStarted:
 		return 3
 	default:
 		return 1

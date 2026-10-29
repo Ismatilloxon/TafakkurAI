@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS nativeSurfaceState (
+    stateKey TEXT NOT NULL PRIMARY KEY,
+    payload TEXT NOT NULL
+);

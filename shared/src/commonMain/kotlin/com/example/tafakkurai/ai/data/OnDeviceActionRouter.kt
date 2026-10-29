@@ -1,10 +1,9 @@
 package com.example.tafakkurai.ai.data
 
 import com.example.tafakkurai.ai.domain.LocalActionIssue
-import com.example.tafakkurai.ai.domain.LocalActionParser
+import com.example.tafakkurai.ai.domain.LocalActionAssistant
 import com.example.tafakkurai.ai.domain.LocalExecutionResult
 import com.example.tafakkurai.ai.domain.LocalProposal
-import com.example.tafakkurai.ai.domain.ParsedLocalIntent
 import com.example.tafakkurai.ai.domain.ProposedAction
 import com.example.tafakkurai.ai.domain.VocabularyCardDraft
 import com.example.tafakkurai.ai.domain.parseVocabularySource
@@ -14,9 +13,7 @@ import com.example.tafakkurai.gratitude.GratMode
 import com.example.tafakkurai.gratitude.GratitudeStore
 import com.example.tafakkurai.habits.HabitSlot
 import com.example.tafakkurai.habits.HabitStore
-import com.example.tafakkurai.habits.dateKeyOf
-import com.example.tafakkurai.habits.dayNumberOfKey
-import com.example.tafakkurai.prayer.deviceDateKey
+import com.example.tafakkurai.habits.habitCategory
 import com.example.tafakkurai.quran.hifz.HifzStore
 import com.example.tafakkurai.tasks.data.TaskStore
 import com.example.tafakkurai.tasks.domain.CreateTaskCommand
@@ -27,26 +24,17 @@ import com.example.tafakkurai.tasks.domain.TaskOrigin
  * use cases/stores. The coach never writes SQL and never bypasses feature validation.
  */
 class OnDeviceActionRouter(
-    private val parser: LocalActionParser,
     private val tasks: TaskStore,
     private val habits: HabitStore,
     private val gratitude: GratitudeStore,
     private val hifz: HifzStore,
     private val flashcards: FlashcardStore,
     private val sources: VocabularySourceStore,
-    private val today: () -> String = ::deviceDateKey,
-) {
-    fun propose(text: String): LocalProposal {
-        val date = today()
-        val tomorrow = dayNumberOfKey(date)?.let { dateKeyOf(it + 1) } ?: date
-        return when (val parsed = parser.parse(text, date, tomorrow)) {
-            ParsedLocalIntent.NotLocalAction -> LocalProposal.NotLocalAction
-            is ParsedLocalIntent.Invalid -> LocalProposal.Invalid(parsed.issue, parsed.arguments)
-            is ParsedLocalIntent.Action -> resolve(parsed.value)
-        }
-    }
+) : LocalActionAssistant {
+    override val maxSourceChars: Int get() = VocabularySourceStore.MAX_CONTENT_CHARS
 
-    fun resolve(action: ProposedAction): LocalProposal {
+    override fun resolve(action: ProposedAction): LocalProposal {
+        validateProposedAction(action)?.let { return LocalProposal.Invalid(it) }
         if (action !is ProposedAction.CreateFlashcards) return LocalProposal.Ready(action)
         val document = sources.find(action.sourceTitle) ?: return LocalProposal.NeedsSource(action)
         val parsed = parseVocabularySource(document.content, action.fromTheme, action.toTheme)
@@ -71,7 +59,8 @@ class OnDeviceActionRouter(
         return LocalProposal.Ready(action, itemCount = importable)
     }
 
-    fun saveSource(action: ProposedAction.CreateFlashcards, content: String): LocalProposal {
+    override fun saveSource(action: ProposedAction.CreateFlashcards, content: String): LocalProposal {
+        validateProposedAction(action)?.let { return LocalProposal.Invalid(it) }
         if (content.length > VocabularySourceStore.MAX_CONTENT_CHARS) {
             return LocalProposal.Invalid(LocalActionIssue.SOURCE_TOO_LARGE)
         }
@@ -81,7 +70,8 @@ class OnDeviceActionRouter(
         return resolve(action)
     }
 
-    fun execute(action: ProposedAction): LocalExecutionResult = runCatching {
+    override fun execute(action: ProposedAction): LocalExecutionResult = runCatching {
+        validateProposedAction(action)?.let { return LocalExecutionResult.Failure(it) }
         when (action) {
             is ProposedAction.CreateTask -> {
                 val task = tasks.create(
@@ -112,12 +102,12 @@ class OnDeviceActionRouter(
             }
 
             is ProposedAction.CreateHabit -> {
-                val visual = habitVisual(action.categoryId)
+                val category = habitCategory(action.categoryId)
                 habits.create(
                     name = action.name,
                     categoryId = action.categoryId,
-                    icon = visual.first,
-                    colorKey = visual.second,
+                    icon = category.icon,
+                    colorKey = category.color,
                     slot = HabitSlot.ANYTIME,
                     source = "ai",
                 )
@@ -164,10 +154,3 @@ class OnDeviceActionRouter(
 
 private fun List<VocabularyCardDraft>.toImportDrafts() =
     map { card -> FlashcardImportDraft(card.front, card.back, card.theme) }
-
-private fun habitVisual(category: String): Pair<String, String> = when (category) {
-    "health" -> "activity" to "green"
-    "family", "social" -> "users" to "rose"
-    "study", "learning" -> "bookOpen" to "cyan"
-    else -> "sparkles" to "teal"
-}

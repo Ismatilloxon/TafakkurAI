@@ -985,7 +985,7 @@ private fun randomHabitId(): String {
 }
 
 /** Stable, backend-safe identity for habits derived from another feature. */
-private fun connectedHabitId(connectionKey: String): String =
+internal fun connectedHabitId(connectionKey: String): String =
     "connected-" + connectionKey.lowercase()
         .map { if (it.isLetterOrDigit()) it else '-' }
         .joinToString("")

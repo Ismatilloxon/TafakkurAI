@@ -62,6 +62,9 @@ private val MORE_SECTIONS = listOf(
             MoreModule("more.module.learn", "more.module.learn_detail", "bookOpen", "learn"),
             MoreModule("more.module.hifz", "more.module.hifz_detail", "bookmark", "hifz"),
             MoreModule("more.module.quran_quizzes", "more.module.quran_quizzes_detail", "graduationCap", "quran:quizzes"),
+            MoreModule("more.module.quran_meaning", "more.module.quran_meaning_detail", "bookOpen", "study:quran_meaning"),
+            MoreModule("more.module.hadith", "more.module.hadith_detail", "quote", "study:hadith"),
+            MoreModule("more.module.arabic", "more.module.arabic_detail", "languages", "study:arabic"),
         ),
     ),
     MoreSection(

@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -15,7 +17,7 @@ import (
 // TokenVerifier validates an access token and returns its user id. auth.Manager
 // implements it; the server depends only on this interface.
 type TokenVerifier interface {
-	VerifyAccess(token string) (uuid.UUID, error)
+	VerifyAccess(ctx context.Context, token string) (uuid.UUID, error)
 }
 
 type statusWriter struct {
@@ -112,7 +114,7 @@ func CORS(cfg config.Config) func(http.Handler) http.Handler {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Vary", "Origin")
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-				w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-ID")
+				w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-ID, Idempotency-Key")
 				w.Header().Set("Access-Control-Max-Age", "600")
 			}
 			if r.Method == http.MethodOptions {
@@ -134,7 +136,11 @@ func Auth(v TokenVerifier) func(http.Handler) http.Handler {
 				return
 			}
 			token := strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))
-			uid, err := v.VerifyAccess(token)
+			uid, err := v.VerifyAccess(r.Context(), token)
+			if errors.Is(err, platform.ErrAuthUnavailable) {
+				platform.Error(w, http.StatusServiceUnavailable, platform.CodeUnavailable, "authentication temporarily unavailable")
+				return
+			}
 			if err != nil {
 				platform.Error(w, http.StatusUnauthorized, platform.CodeUnauthorized, "invalid or expired token")
 				return

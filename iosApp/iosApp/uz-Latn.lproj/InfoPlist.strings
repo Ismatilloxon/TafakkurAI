@@ -1,8 +1,8 @@
 /* System permission prompts. iOS picks these by DEVICE locale, not by the language chosen
    inside the app, so they have to be localised here as well as in the Kotlin catalogs. */
 
-"NSLocationWhenInUseUsageDescription" = "TafakkurAI joylashuvingizdan aniq namoz vaqtlarini hisoblash uchun foydalanadi.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI joylashuvingizdan aniq namoz vaqtlarini hisoblash uchun foydalanadi.";
+"NSLocationWhenInUseUsageDescription" = "TafakkurAI shahringizdagi namoz vaqtlarini hisoblash uchun joylashuvingizdan foydalanadi.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI shahringizdagi namoz vaqtlarini hisoblash uchun joylashuvingizdan foydalanadi.";
 "NSPhotoLibraryUsageDescription" = "Profil rasmini oʻrnatishingiz uchun TafakkurAI suratlaringizga kirish soʻraydi.";
 "NSLocalNetworkUsageDescription" = "TafakkurAI mahalliy tarmogʻingizdagi dasturlash serveriga ulanadi.";
-"NSHealthShareUsageDescription" = "TafakkurAI tiklanish va uyqu tendensiyalarini koʻrsatish uchun uyqu bosqichlari va davomiyligini oʻqiydi.";
+"NSHealthShareUsageDescription" = "Apple Health’ni ulashni tanlasangiz, TafakkurAI uyqu tarixi, tiklanish va shaxsiy rejangizni koʻrsatish uchun uyqu yozuvlarini oʻqiydi.";

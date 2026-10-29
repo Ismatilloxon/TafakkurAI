@@ -1,4 +1,14 @@
 package uz.tafakkur.di
+import com.example.tafakkurai.LocalOnlyMode
+import com.example.tafakkurai.AppPrefs
+import com.example.tafakkurai.ai.domain.*
+import com.example.tafakkurai.ai.data.SqlLocalChatRepository
+import com.example.tafakkurai.ai.data.LocalGroundedResponder
+import com.example.tafakkurai.ai.data.OnDeviceIntentInterpreter
+import com.example.tafakkurai.ai.data.BundledQuranKnowledgeSource
+import com.example.tafakkurai.ai.data.SqlLocalLearningRepository
+import com.example.tafakkurai.ai.presentation.LocalAiSettingsViewModel
+
 
 import com.example.tafakkurai.adhkar.AdhkarStore
 import com.example.tafakkurai.ai.data.OnDeviceActionRouter
@@ -26,6 +36,9 @@ import com.example.tafakkurai.integration.ActivityIntegrationCoordinator
 import com.example.tafakkurai.journal.data.JournalStore
 import com.example.tafakkurai.journal.domain.JournalRepository
 import com.example.tafakkurai.journal.presentation.JournalViewModel
+import com.example.tafakkurai.learning.data.IslamicStudyStore
+import com.example.tafakkurai.learning.domain.IslamicStudyRepository
+import com.example.tafakkurai.learning.presentation.IslamicStudyViewModel
 import com.example.tafakkurai.learning.data.QuranQuizStore
 import com.example.tafakkurai.learning.domain.QuranQuizRepository
 import com.example.tafakkurai.learning.presentation.QuranQuizViewModel
@@ -187,7 +200,7 @@ import uz.tafakkur.network.TokenProvider
 import uz.tafakkur.network.createHttpClient
 
 fun networkModule(config: ApiConfig, engine: HttpClientEngine, tokens: TokenProvider) = module {
-    single { config }
+    single { config.copy(backendEnabled = !LocalOnlyMode.enabled && config.backendEnabled) }
     single<TokenProvider> { tokens }
     single<HttpClientEngine> { engine }
     single { createHttpClient(get(), get(), get()) }
@@ -253,6 +266,8 @@ val localModule = module {
     single<SqlDriver> { get<DatabaseDriverFactory>().createDriver() }
     single { createTafakkurDb(get<SqlDriver>()) }
     single { SqlProfilePhotoLocalStore(get()) }
+    single { com.example.tafakkurai.profile.data.LocalProfileReader(get(), get()) }
+    single { com.example.tafakkurai.progression.data.LocalProgressionRepository(get()) }
     single { PublicProfilePhotoDownloader(get()) }
     single<ProfilePhotoRepository> {
         OfflineFirstProfilePhotoRepository(
@@ -261,9 +276,11 @@ val localModule = module {
             downloader = get(),
             connectivity = get(),
             appScope = get(),
+            backendEnabled = get<ApiConfig>().backendEnabled,
         )
     }
     single { FlashcardStore(get(), activity = get()) }
+    single { com.example.tafakkurai.flashcards.FlashcardDeckStore(get(), activity = get()) }
     single {
         FinanceStore(
             db = get(),
@@ -278,9 +295,25 @@ val localModule = module {
     single { TaskStore(get(), activity = get()) }
     single { VocabularySourceStore(get(), activity = get()) }
     single { LocalActionParser() }
+    single<LocalChatRepository> {
+        SqlLocalChatRepository(get(), get(), ownerId = { get<PrefPersistence>().get(AppPrefs.USER_ID).orEmpty() })
+    }
+    single<LocalLearningRepository> {
+        SqlLocalLearningRepository(get(), now = { com.example.tafakkurai.flashcards.epochMillis() }, cipher = get(),
+            ownerId = { get<PrefPersistence>().get(AppPrefs.USER_ID).orEmpty() })
+    }
+    single<QuranKnowledgeSource> { BundledQuranKnowledgeSource() }
+    single<LocalActivityContext> { com.example.tafakkurai.ai.data.SqlLocalActivityContext(get(), ownerId = { get<PrefPersistence>().get(AppPrefs.USER_ID).orEmpty() }) }
+    single<LocalChatResponder> {
+        LocalGroundedResponder(get(), get(), get(), get(), language = { get<LanguageStore>().current }, context = get())
+    }
+    single<LocalIntentInterpreter> {
+        OnDeviceIntentInterpreter(get(), get(), get(), language = { get<LanguageStore>().current })
+    }
+    factory { LocalAiSettingsViewModel(get(), get(), get()) }
+    factory { com.example.tafakkurai.learning.presentation.LocalLearningHomeViewModel(get(), get(), progression = { get<com.example.tafakkurai.progression.data.LocalProgressionRepository>().detailedSnapshot() }) }
     single {
         OnDeviceActionRouter(
-            parser = get(),
             tasks = get(),
             habits = get(),
             gratitude = get(),
@@ -289,6 +322,7 @@ val localModule = module {
             sources = get(),
         )
     }
+    single<LocalActionAssistant> { get<OnDeviceActionRouter>() }
     // Shared single instance = the ring, card and tracker all read/write one source.
     // No sync argument: marking a prayer is a local write, and the database itself
     // notices it (see SyncSchema).
@@ -365,8 +399,8 @@ fun quranModule(
             currentLanguageCode = { languages.current.code },
         )
     }
-    single { DhikrStore(get(), get(), activity = get(), writes = get()) }
-    single { AdhkarStore(get(), activity = get(), writes = get()) }
+    single { DhikrStore(get(), get(), activity = get(), writes = get(), sessions = get()) }
+    single { AdhkarStore(get(), activity = get(), writes = get(), sessions = get()) }
 
     // Memorization. Singles for the same reason the stores above are: the hifz home, the
     // setup screen and a running session must read one card table, or the home would show
@@ -382,19 +416,18 @@ fun quranModule(
         )
     }
     factory { QuranQuizViewModel(get()) }
+    single<IslamicStudyRepository> {
+        IslamicStudyStore(get(), get(), remoteChanges = get<SyncEngine>().remoteChanges, scope = get())
+    }
+    factory { IslamicStudyViewModel(get(), get(), surfaces = get()) }
 
     // Reading the qari through a lambda means changing it takes effect on the next fetch
     // without rebuilding the repository graph.
-    single { BundledQuranRepository { get<QuranProgressStore>().reciter } }
-    single<QuranRepository> {
-        RemoteQuranRepository(
-            engine = get(),
-            fallback = get(),
-            currentReciter = { get<QuranProgressStore>().reciter },
-            currentTranslation = { get<QuranProgressStore>().translation },
-            currentMushaf = { get<QuranProgressStore>().mushaf },
-        )
-    }
+    single { BundledQuranRepository(
+        currentTranslation = { get<QuranProgressStore>().translation },
+        currentReciter = { get<QuranProgressStore>().reciter },
+    ) }
+    single<QuranRepository> { get<BundledQuranRepository>() }
 
     // The printed page layout — line and page metadata for the mushaf reading mode. A
     // separate source from the ayah text: only quran.com carries where the words are set.
@@ -423,10 +456,12 @@ fun syncModule(connectivity: Connectivity = OptimisticConnectivity()) = module {
     single {
         ActivityLog(
             db = get(),
+            enqueueForSync = !LocalOnlyMode.enabled,
             remoteChanges = get<SyncEngine>().remoteChanges,
             scope = get(),
         )
     }
+    single { com.example.tafakkurai.surfaces.session.SurfaceSessionRepository(get(), get()) }
     single { SleepActivityLog(get()) }
     single { ActivityIntegrationCoordinator(get(), get(), get(), get()) }
     single { SyncOutbox(get()) }
@@ -444,6 +479,7 @@ fun syncModule(connectivity: Connectivity = OptimisticConnectivity()) = module {
             outbox = get(),
             api = get(),
             metadata = syncMetadata(appVersion = "shared", platform = getPlatform().name),
+            backendEnabled = !LocalOnlyMode.enabled,
         )
     }
 
@@ -453,6 +489,16 @@ fun syncModule(connectivity: Connectivity = OptimisticConnectivity()) = module {
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
 
     single { SyncScheduler(engine = get(), scope = get(), connectivity = get()) }
+
+    single<com.example.tafakkurai.onboarding.domain.AuthenticatedAccountPreparer> {
+        com.example.tafakkurai.onboarding.data.LocalAuthenticatedAccountPreparer(
+            get(), get(), get(), get(),
+        ) {
+            get<ProfilePhotoRepository>().clear()
+            get<com.example.tafakkurai.ai.domain.LocalChatRepository>().clear()
+            get<LocalAccountMemoryResetter>().reloadFromEmptyDatabase()
+        }
+    }
 }
 
 /** App-wide privacy, sync and account settings behind domain ports. */
@@ -461,10 +507,28 @@ val settingsModule = module {
     single<SettingsSyncGateway> { SchedulerSettingsSyncGateway(get(), get(), get()) }
     single {
         LocalAccountMemoryResetter(
-            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
         )
     }
-    single<SettingsAccountGateway> { PrivateAccountGateway(get(), get(), get(), get(), get(), get()) }
+    single<SettingsAccountGateway> { PrivateAccountGateway(get(), get(), get(), get(), get(), get(), get(), get()) }
+    single<com.example.tafakkurai.settings.domain.DeletedAccountLocalDataGateway> {
+        get<SettingsAccountGateway>() as PrivateAccountGateway
+    }
+    single {
+        com.example.tafakkurai.settings.data.SecureAccountDeletionStore(
+            requireNotNull(get<TokenProvider>().accountDeletionStore()),
+        )
+    }
+    single<com.example.tafakkurai.settings.domain.SettingsDeletionGateway> {
+        com.example.tafakkurai.settings.data.RemoteAccountDeletionGateway(
+            users = get(), tokens = get(), attempts = get(), local = get(),
+            pauseAccount = {
+                get<SyncScheduler>().stop()
+                get<SyncEngine>().pauseForAccountDeletion()
+            },
+            newRequestKey = { com.example.tafakkurai.sync.activityUuidV4() },
+        )
+    }
 
     factory { GetSettingsUseCase(get()) }
     factory { SetCloudConversationUseCase(get()) }
@@ -472,7 +536,7 @@ val settingsModule = module {
     factory { ObserveSettingsSyncUseCase(get()) }
     factory { SyncSettingsNowUseCase(get()) }
     factory { SignOutSettingsUseCase(get()) }
-    factory { SettingsViewModel(get(), get(), get(), get(), get()) }
+    factory { SettingsViewModel(get(), get(), get(), get(), get(), get()) }
 }
 
 /**
@@ -570,10 +634,16 @@ fun initKoin(
     audioFileStore: AudioFileStore = NoOpAudioFileStore(),
     connectivity: Connectivity = OptimisticConnectivity(),
     healthBridge: HealthSleepBridge = NoOpHealthSleepBridge(),
+    languageModel: OnDeviceLanguageModel = UnavailableOnDeviceLanguageModel(),
+    aiCipher: LocalAiCipher = UnavailableLocalAiCipher(),
     appDeclaration: KoinAppDeclaration = {},
 ): KoinApplication = startKoin {
     appDeclaration()
     modules(
+        module {
+            single<OnDeviceLanguageModel> { languageModel }
+            single<LocalAiCipher> { aiCipher }
+        },
         networkModule(config, engine, tokenProvider),
         feedbackModule,
         dataModule,

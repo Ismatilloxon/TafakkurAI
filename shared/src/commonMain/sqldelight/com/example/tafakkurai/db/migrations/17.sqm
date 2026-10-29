@@ -1,0 +1,14 @@
+CREATE TABLE localAiMessage (
+  id TEXT NOT NULL PRIMARY KEY,
+  ownerId TEXT NOT NULL,
+  role TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  createdAt INTEGER NOT NULL
+);
+CREATE INDEX localAiMessage_owner_time ON localAiMessage(ownerId, createdAt);
+
+CREATE TABLE localAiPreference (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+

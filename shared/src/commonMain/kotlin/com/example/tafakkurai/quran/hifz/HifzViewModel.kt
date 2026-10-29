@@ -188,6 +188,7 @@ class HifzSessionViewModel(
     private val progress: QuranProgressStore,
     player: AyahAudioPlayer,
     private val cache: AyahAudioCache? = null,
+    language: () -> com.example.tafakkurai.i18n.Language = { com.example.tafakkurai.i18n.Language.DEFAULT },
 ) : ViewModel() {
 
     private val audio = AudioController(
@@ -200,6 +201,7 @@ class HifzSessionViewModel(
             progress.markRead(surah, ayah)
         },
         localUrlFor = { remote -> cache?.cachedUrl(remote) },
+        language = language,
     )
 
     private var queue by mutableStateOf<List<HifzCard>>(emptyList())

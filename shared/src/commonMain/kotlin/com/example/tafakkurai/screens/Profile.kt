@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,15 +36,31 @@ import com.example.tafakkurai.i18n.tr
 import androidx.compose.runtime.remember
 import com.example.tafakkurai.ui.components.TfErrorState
 import com.example.tafakkurai.ui.components.TfLoadingState
+import com.example.tafakkurai.ui.components.TfInfoRow
+
+import com.example.tafakkurai.settings.presentation.SettingsViewModel
+import com.example.tafakkurai.ui.components.TfSignOutSection
+import com.example.tafakkurai.profile.data.LocalProfileReader
+import uz.tafakkur.network.ApiConfig
 
 /** Profile page — opened from the Today/Hub header avatar. */
 @Composable
-fun ProfileScreen(sessionKey: Int, onBack: () -> Unit) {
+fun ProfileScreen(
+    sessionKey: Int,
+    settingsViewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onLoggedOut: () -> Unit,
+) {
     val c = LocalTf.current
     val vm: ProfileViewModel = viewModel(key = "profile:$sessionKey") {
-        ProfileViewModel(getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get())
+        val koin = getKoin()
+        ProfileViewModel(
+            koin.get(), koin.get(), koin.get(), koin.get(), koin.get(),
+            localProfile = if (koin.get<ApiConfig>().backendEnabled) null else koin.get<LocalProfileReader>()::read,
+        )
     }
     val languages = remember { getKoin().get<LanguageStore>() }
+    LaunchedEffect(vm) { vm.refreshLocalProfile() }
     val pickImage = rememberImagePicker { bytes ->
         if (bytes != null) vm.selectPhoto(bytes)
     }
@@ -62,7 +79,7 @@ fun ProfileScreen(sessionKey: Int, onBack: () -> Unit) {
                 onRetry = vm::load,
                 modifier = Modifier.weight(1f),
             )
-            else -> ScrollScreen {
+            else -> ScrollScreen(bottomPad = 16) {
             vm.errorKey?.let { errorKey ->
                 Card {
                     TfText(tr(errorKey), color = c.danger, size = 13f, lineHeight = 1.4f)
@@ -124,10 +141,10 @@ fun ProfileScreen(sessionKey: Int, onBack: () -> Unit) {
 
             // Info rows
             Card {
-                InfoRow(tr("profile.coach"), tr("profile.coach.name"))
-                InfoRow(tr("profile.city"), vm.user?.city ?: "")
-                vm.user?.phone?.let { InfoRow(tr("profile.phone"), it) }
-                vm.user?.email?.let { InfoRow(tr("profile.email"), it) }
+                TfInfoRow(tr("profile.coach"), tr("profile.coach.name"))
+                vm.user?.city?.takeIf(String::isNotBlank)?.let { TfInfoRow(tr("profile.city"), it) }
+                vm.user?.phone?.let { TfInfoRow(tr("profile.phone"), it) }
+                vm.user?.email?.let { TfInfoRow(tr("profile.email"), it) }
             }
 
             // Interface language — the same choice made on first launch, changeable here.
@@ -168,6 +185,11 @@ fun ProfileScreen(sessionKey: Int, onBack: () -> Unit) {
             }
         }
         }
+        TfSignOutSection(
+            state = settingsViewModel.state,
+            onSignOut = { settingsViewModel.signOut(onLoggedOut) },
+            onDismissError = settingsViewModel::dismissSignOutError,
+        )
     }
 }
 
@@ -264,9 +286,7 @@ private fun ContactCard(vm: ProfileViewModel, asking: ContactAsk) {
             }
 
             vm.contactError?.let { key ->
-                // Use-case errors arrive already localised by NetworkExecutor; the card's
-                // own validation passes a key, so try the catalogue and fall back to the text.
-                TfText(tr(key).takeIf { it != key } ?: key, color = c.danger, size = 12f)
+                TfText(tr(key), color = c.danger, size = 12f, lineHeight = 1.45f)
             }
         }
     }
@@ -325,18 +345,5 @@ private fun RowScope.Stat(label: String, value: String) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         TfText(value, color = c.fg, size = 20f, weight = FontWeight.Bold, family = Fonts.display)
         TfText(label, color = c.fg3, size = 12f, modifier = Modifier.padding(top = 2.dp))
-    }
-}
-
-@Composable
-private fun InfoRow(key: String, value: String) {
-    val c = LocalTf.current
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TfText(key, color = c.fg2, size = 14f)
-        TfText(value, color = c.fg, size = 14f, weight = FontWeight.SemiBold)
     }
 }

@@ -57,7 +57,7 @@ internal fun projectTodayActivities(
     // siblings. The UI then coalesces those surviving facts into one honest day/surah row.
     // Example: deleting one of three gratitude entries leaves the other two projected;
     // unmarking one ayah leaves the rest of that surah visible.
-    return latest.values.mapNotNull(::projectionOf)
+    return (latest.values.mapNotNull(::projectionOf) + projectIslamicStudyActivities(events, localDate))
         .groupBy { projection -> displayPlanKey(projection, localDate) }
         .mapNotNull { (displayKey, group) ->
             group.maxWithOrNull(compareBy<ActivityPlanProjection> { it.occurredAt }.thenBy { it.id })
@@ -207,7 +207,7 @@ private fun projectionOf(event: RecordedActivity): ActivityPlanProjection? {
                 "today.plan.task", event.taskAspect(), "do", event.property("title"),
             )
             "task_completion_changed" -> if (event.property("completed") == "true") {
-                common.done("today.plan.task", event.taskAspect(), "do", event.property("title"))
+                common.done("today.plan.task", event.taskAspect(), event.completedTaskRoute(), event.property("title"))
             } else {
                 common.pending("today.plan.task", event.taskAspect(), "do", event.property("title"))
             }
@@ -317,23 +317,22 @@ private fun RecordedActivity.socialPlanKey(): String? = when (type) {
     else -> null
 }
 
-private fun RecordedActivity.taskAspect(): String = when (property("category")) {
-    "health", "fitness", "sport" -> "physical"
+private fun RecordedActivity.taskAspect(): String = taskBalanceAspect(property("category"))
+
+/** Shared by event projections and source-row presentation; includes IDs emitted by older clients. */
+fun taskBalanceAspect(categoryId: String?): String = when (categoryId) {
+    "health", "fitness", "sport", "workout", "sleep", "physical" -> "physical"
     "family", "relationships", "social" -> "social"
-    "money", "finance" -> "financial"
-    "quran", "faith" -> "spiritual"
-    "learning", "study" -> "educational"
+    "money", "finance", "business", "financial" -> "financial"
+    "quran", "faith", "islam", "worship", "spiritual", "mindfulness" -> "spiritual"
+    "learning", "study", "reading", "english", "educational" -> "educational"
     else -> "productivity"
 }
 
-private fun RecordedActivity.habitAspect(): String = when (property("category")) {
-    "islam", "quran", "faith", "spiritual", "mindfulness" -> "spiritual"
-    "workout", "health", "fitness", "sleep", "physical" -> "physical"
-    "family", "relationships", "social" -> "social"
-    "business", "money", "finance", "financial" -> "financial"
-    "english", "reading", "learning", "study", "educational" -> "educational"
-    else -> "productivity"
-}
+/** Habit source rows and their immutable completion events share one category interpretation. */
+fun habitBalanceAspect(categoryId: String?): String = taskBalanceAspect(categoryId)
+
+private fun RecordedActivity.habitAspect(): String = habitBalanceAspect(property("category"))
 
 private fun RecordedActivity.completedTaskRoute(): String = when (taskAspect()) {
     "physical" -> "sport"

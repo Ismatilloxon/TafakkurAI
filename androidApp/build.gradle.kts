@@ -19,9 +19,13 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 
-    // Ktor engine + Koin for MainActivity's initKoin(...)
+    // Ktor engine + Koin for Application bootstrap (including widget-only launches).
     implementation("io.ktor:ktor-client-okhttp:3.0.1")
     implementation("io.insert-koin:koin-core:4.0.0")
+
+    testImplementation(libs.junit)
+    // org.json is provided by Android at runtime; use its JVM implementation in parser tests.
+    testImplementation("org.json:json:20240303")
 }
 
 android {
@@ -34,12 +38,15 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "com.example.tafakkurai.surfaces.SurfaceSmokeInstrumentation"
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    // Widgets follow the in-app language, which may differ from the device language.
+    bundle { language { enableSplit = false } }
     buildFeatures {
         buildConfig = true
     }

@@ -136,7 +136,7 @@ val ONB_SLIDES: List<Slide> = listOf(
 )
 
 // ── Auth seam ────────────────────────────────────────────────────────────────
-enum class AuthProvider { APPLE, GOOGLE, PHONE, TELEGRAM }
+enum class AuthProvider { APPLE, GOOGLE, EMAIL, PHONE, TELEGRAM }
 
 /** Which bot to open, and how many digits the code it replies with has. */
 data class TelegramBotInfo(val botUsername: String, val deepLink: String, val codeLength: Int)
@@ -144,7 +144,7 @@ data class TelegramBotInfo(val botUsername: String, val deepLink: String, val co
 /**
  * The onboarding flow talks to auth through this seam only. Production wiring uses
  * [BackendOnboardingAuth], backed by the use-cases in [uz.tafakkur.di.SharedModule]:
- *   signInWith(APPLE/GOOGLE) → SignInUseCase(...)
+ *   signInWith(APPLE) / signInWithEmail(...) → SignInUseCase(...)
  *   sendOtp(phone)           → StartPhoneOtpUseCase(phone)
  *   verifyOtp(code)          → SignInUseCase(otp = code)   // sets the token
  * and gate the app root on IsLoggedInUseCase instead of the in-memory flag.
@@ -152,6 +152,11 @@ data class TelegramBotInfo(val botUsername: String, val deepLink: String, val co
 interface OnboardingAuth {
     /** Direct providers (Apple). Suspends while "authenticating". */
     suspend fun signInWith(provider: AuthProvider)
+
+    /** Authenticate with an email address, either creating or returning an account. */
+    suspend fun signInWithEmail(email: String, password: String, register: Boolean) {
+        throw ProviderNotConfigured(AuthProvider.EMAIL)
+    }
 
     /**
      * Starts the Google browser sign-in and returns the URL to open. The account chooser
@@ -176,6 +181,12 @@ interface OnboardingAuth {
 
     /** Verify the 6-digit code. Returns true on success. */
     suspend fun verifyOtp(code: String): Boolean
+
+    /** Continue a completed sign-in after explicit consent to replace this device's old data. */
+    suspend fun confirmAccountReplacement(): Boolean = false
+
+    /** Discard the pending new session while retaining the previous account's offline data. */
+    fun cancelPendingAccountReplacement() = Unit
 }
 
 /** Whether the welcome carousel has been seen. */

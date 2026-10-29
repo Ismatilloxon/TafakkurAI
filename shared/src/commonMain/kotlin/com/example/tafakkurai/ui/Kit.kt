@@ -22,7 +22,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -204,7 +207,7 @@ fun Segmented(tabs: List<Pair<String, String>>, value: String, onChange: (String
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(7.dp))
-                    .background(if (on) Color(0xFF3A4150) else Color.Transparent)
+                    .background(if (!on) Color.Transparent else if (c.isLight) c.card else Color(0xFF3A4150))
                     .then(pressScale({ onChange(k) }, 0.97f))
                     .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
@@ -287,21 +290,18 @@ fun BackBar(title: String, onBack: () -> Unit, right: @Composable (() -> Unit)? 
     Row(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .background(c.glass)
             .drawBottomHairline(c.sep)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(
-            Modifier.then(pressScale(onBack, 0.9f)).padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TfIcon("chevronLeft", size = 20, color = c.accent)
-            TfText(tr("common.back"), color = c.accent, size = 16f)
-        }
-        TfText(title, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
+        com.example.tafakkurai.ui.components.TfBackButton(onBack)
+        TfText(
+            title, color = c.fg, size = 16f, weight = FontWeight.SemiBold,
+            align = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp),
+        )
         Box(Modifier.widthIn(min = 64.dp), contentAlignment = Alignment.CenterEnd) { right?.invoke() }
     }
 }

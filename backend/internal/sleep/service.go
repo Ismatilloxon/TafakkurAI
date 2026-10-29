@@ -2,10 +2,16 @@ package sleep
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/tafakkur/backend/internal/activity"
+	"github.com/tafakkur/backend/internal/gamify"
 )
 
 // Service is the sleep module's behaviour, independent of HTTP.
@@ -28,9 +34,18 @@ type Service interface {
 	SaveSettings(ctx context.Context, userID uuid.UUID, in SettingsInput) (Settings, error)
 }
 
-type service struct{ repo *Repo }
+type service struct {
+	repo     *Repo
+	activity *activity.Coordinator
+}
 
-func NewService(repo *Repo) Service { return &service{repo: repo} }
+func NewService(repo *Repo, coordinators ...*activity.Coordinator) Service {
+	s := &service{repo: repo}
+	if len(coordinators) > 0 {
+		s.activity = coordinators[0]
+	}
+	return s
+}
 
 // Upsert stores one session.
 //
@@ -43,25 +58,70 @@ func NewService(repo *Repo) Service { return &service{repo: repo} }
 //  2. Is the stored row stronger? Answered atomically inside the SQL upsert, not here — see
 //     Repo.Upsert.
 func (s *service) Upsert(ctx context.Context, userID uuid.UUID, in UpsertSessionInput) (Session, error) {
+	metadata, err := in.CommandContext.Normalize(time.Now())
+	if err != nil {
+		return Session{}, err
+	}
 	session, err := toSession(userID, in)
 	if err != nil {
 		return Session{}, err
 	}
 
-	if in.ExternalID != nil && *in.ExternalID != "" {
-		existing, err := s.repo.FindByExternalID(ctx, userID, *in.ExternalID)
-		switch {
-		case err == nil:
-			session.ClientID = existing.ClientID
-			session.ID = existing.ID
-		case errors.Is(err, ErrNotFound):
-			// First time this health record has been seen. Fall through.
-		default:
-			return Session{}, err
-		}
+	if session.DateKey.Format(DateLayout) != metadata.LocalDate.Format(DateLayout) || session.EndAt.UnixMilli() != metadata.OccurredAt.UnixMilli() {
+		return Session{}, activity.ErrInvalidCommand
 	}
-
-	return s.repo.Upsert(ctx, session)
+	input := session
+	identity := session.ClientID
+	if session.ExternalID != nil && *session.ExternalID != "" {
+		identity = *session.ExternalID
+		input.ClientID = ""
+	}
+	inputJSON, err := json.Marshal(input)
+	if err != nil {
+		return Session{}, ErrInvalidInput
+	}
+	hash := sha256.Sum256(inputJSON)
+	kind := "sleep_ended"
+	if session.Kind == KindNap {
+		kind = "nap_logged"
+	}
+	result, err := s.activity.Execute(ctx, userID, activity.Command{Context: in.CommandContext, Feature: "sleep", Type: kind, SemanticKey: identity + ":" + hex.EncodeToString(hash[:]), Source: "api", Input: input}, func(ctx context.Context, tx pgx.Tx) (activity.SourceResult, error) {
+		if session.ExternalID != nil && *session.ExternalID != "" {
+			existing, err := s.repo.FindByExternalIDTx(ctx, tx, userID, *session.ExternalID)
+			switch {
+			case err == nil:
+				session.ClientID = existing.ClientID
+				session.ID = existing.ID
+			case errors.Is(err, ErrNotFound):
+			default:
+				return activity.SourceResult{}, err
+			}
+		}
+		stored, err := s.repo.UpsertTx(ctx, tx, session)
+		if err != nil {
+			return activity.SourceResult{}, err
+		}
+		properties := map[string]any{"session_id": stored.ID.String(), "kind": string(stored.Kind), "sleep_source": string(stored.Source), "duration": stored.AsleepMinutes, "asleep_minutes": stored.AsleepMinutes, "start": stored.StartAt.UnixMilli(), "end": stored.EndAt.UnixMilli()}
+		if stored.Score != nil {
+			properties["score"] = *stored.Score
+		}
+		if stored.RecoveryScore != nil {
+			properties["recovery_score"] = *stored.RecoveryScore
+		}
+		var awards []gamify.AwardCommand
+		if stored.Kind == KindNight {
+			awards = append(awards, gamify.AwardCommand{Event: gamify.EventTrackerEntry, IdempotencyKey: "sleep-session:" + stored.ID.String(), LocalDate: metadata.LocalDate})
+		}
+		return activity.SourceResult{EntityID: stored.ID.String(), Properties: properties, Snapshot: stored, Awards: awards}, nil
+	})
+	if err != nil {
+		return Session{}, err
+	}
+	var stored Session
+	if err := json.Unmarshal(result.Source, &stored); err != nil {
+		return Session{}, err
+	}
+	return stored, nil
 }
 
 // UpsertBatch is the historical-import path.
@@ -170,6 +230,9 @@ var ErrInvalidInput = errors.New("invalid sleep input")
 // database constraints also enforce — so a bad body gets a 422 with a reason rather than a
 // 500 from a constraint violation.
 func toSession(userID uuid.UUID, in UpsertSessionInput) (Session, error) {
+	if in.ClientID == "" || len(in.ClientID) > 64 || in.StartAt.IsZero() || in.EndAt.IsZero() {
+		return Session{}, ErrInvalidInput
+	}
 	date, err := time.Parse(DateLayout, in.DateKey)
 	if err != nil {
 		return Session{}, ErrInvalidInput
@@ -203,6 +266,16 @@ func toSession(userID uuid.UUID, in UpsertSessionInput) (Session, error) {
 	if len(vitals) == 0 {
 		vitals = []byte(`{}`)
 	}
+	var stageValues []map[string]any
+	if err := json.Unmarshal(segments, &stageValues); err != nil {
+		return Session{}, ErrInvalidInput
+	}
+	var vitalValues map[string]any
+	if err := json.Unmarshal(vitals, &vitalValues); err != nil || vitalValues == nil {
+		return Session{}, ErrInvalidInput
+	}
+	segments, _ = json.Marshal(stageValues)
+	vitals, _ = json.Marshal(vitalValues)
 	tags := in.Tags
 	if tags == nil {
 		tags = []string{}

@@ -11,16 +11,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -33,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.example.tafakkurai.i18n.tr
 import com.example.tafakkurai.rememberUrlOpener
 import com.example.tafakkurai.ui.*
-import kotlinx.coroutines.launch
 
 /**
  * Telegram sign-in. The bot — not this app — asks for the phone number, through
@@ -48,31 +45,20 @@ fun TelegramLoginScreen(
     onAuthed: () -> Unit,
 ) {
     val c = LocalTf.current
-    val scope = rememberCoroutineScope()
     val openUrl = rememberUrlOpener()
-
-    var bot by remember { mutableStateOf<TelegramBotInfo?>(null) }
-    var code by remember { mutableStateOf("") }
-    var checking by remember { mutableStateOf(false) }
-    var wrong by remember { mutableStateOf(false) }
-
-    val codeLength = bot?.codeLength ?: 6
-
-    LaunchedEffect(Unit) {
-        bot = runCatching { auth.telegramBot() }.getOrNull()
+    val viewModel: TelegramLoginViewModel = androidx.lifecycle.viewmodel.compose.viewModel {
+        TelegramLoginViewModel(auth::telegramBot, auth::verifyTelegramCode)
     }
-
-    // Takes the value explicitly: when the last digit is typed, `code` is still the
-    // previous composition's value, so reading it here submitted nothing at all.
-    fun submit(value: String) {
-        if (value.length != codeLength || checking) return
-        checking = true
-        wrong = false
-        scope.launch {
-            val ok = auth.verifyTelegramCode(value)
-            checking = false
-            if (ok) onAuthed() else { wrong = true; code = "" }
-        }
+    val state = viewModel.state
+    val bot = state.bot
+    val codeLength = state.codeLength
+    if (state.accountReplacementRequired) AccountReplacementConfirmation(
+        auth = auth,
+        onCompleted = { viewModel.acknowledgeAccountReplacement(); onAuthed() },
+        onDismissed = viewModel::acknowledgeAccountReplacement,
+    )
+    LaunchedEffect(state.authenticated) {
+        if (state.authenticated) onAuthed()
     }
 
     Column(
@@ -104,9 +90,13 @@ fun TelegramLoginScreen(
         Spacer(Modifier.height(20.dp))
 
         TelegramButton(
-            label = if (bot == null) tr("telegram.preparing") else tr("telegram.open"),
-            enabled = bot != null,
-            onClick = { bot?.let { openUrl(it.deepLink) } },
+            label = when {
+                state.loading -> tr("telegram.preparing")
+                bot == null -> tr("common.retry")
+                else -> tr("telegram.open")
+            },
+            enabled = !state.loading && !state.checking,
+            onClick = { if (bot == null) viewModel.retryBot() else openUrl(bot.deepLink) },
         )
 
         Spacer(Modifier.height(20.dp))
@@ -114,22 +104,17 @@ fun TelegramLoginScreen(
         Spacer(Modifier.height(10.dp))
 
         CodeField(
-            value = code,
+            value = state.code,
             length = codeLength,
-            enabled = !checking,
-            error = wrong,
-            onChange = {
-                wrong = false
-                code = it
-                // Submit the moment the last digit lands: the user has nothing left to decide.
-                if (it.length == codeLength) submit(it)
-            },
-            onDone = { submit(code) },
+            enabled = bot != null && !state.checking && !state.authenticated,
+            error = state.errorKey == "telegram.invalid_code",
+            onChange = viewModel::changeCode,
+            onDone = viewModel::submit,
         )
 
         Spacer(Modifier.height(14.dp))
         when {
-            checking -> Row(
+            state.checking -> Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
             ) {
@@ -137,18 +122,23 @@ fun TelegramLoginScreen(
                 TfText(tr("telegram.checking"), color = c.fg2, size = 13.5f)
             }
 
-            wrong -> TfText(
-                tr("telegram.invalid_code"),
+            state.errorKey != null -> TfText(
+                tr(state.errorKey),
                 color = c.danger, size = 13f, lineHeight = 1.5f, align = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 300.dp),
             )
 
             bot != null -> TfText(
-                tr("telegram.bot", "@${bot!!.botUsername}"),
+                tr("telegram.bot", "@${bot.botUsername}"),
                 color = c.fg3, size = 12.5f,
             )
         }
 
+        if (state.errorKey != null && state.code.length == codeLength && bot != null) {
+            com.example.tafakkurai.ui.components.TfSecondaryButton(
+                label = tr("common.retry"), onClick = viewModel::submit,
+            )
+        }
         Spacer(Modifier.height(24.dp))
         TfText(
             tr("common.back"),
@@ -159,7 +149,7 @@ fun TelegramLoginScreen(
     }
 }
 
-private val TELEGRAM_BLUE = Color(0xFF2AABEE)
+internal val TELEGRAM_BLUE = Color(0xFF2AABEE)
 
 /**
  * One text field rendered as [length] boxes. A single field rather than one per
@@ -189,25 +179,28 @@ private fun CodeField(
             imeAction = ImeAction.Done,
         ),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
-        decorationBox = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(length) { i ->
-                    val ch = value.getOrNull(i)
-                    val filled = ch != null
-                    val border = when {
-                        error -> c.danger
-                        filled -> TELEGRAM_BLUE
-                        else -> c.line
-                    }
-                    Box(
-                        Modifier
-                            .size(width = 44.dp, height = 54.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(c.card)
-                            .border(1.dp, border, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        TfText(ch?.toString() ?: "", color = c.fg, size = 22f, weight = FontWeight.SemiBold)
+        decorationBox = { innerTextField ->
+            Box {
+                innerTextField()
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(length) { i ->
+                        val ch = value.getOrNull(i)
+                        val filled = ch != null
+                        val border = when {
+                            error -> c.danger
+                            filled -> TELEGRAM_BLUE
+                            else -> c.line
+                        }
+                        Box(
+                            Modifier
+                                .size(width = 44.dp, height = 54.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(c.card)
+                                .border(1.dp, border, RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            TfText(ch?.toString() ?: "", color = c.fg, size = 22f, weight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
@@ -221,6 +214,7 @@ private fun TelegramButton(label: String, enabled: Boolean, onClick: () -> Unit)
     Box(
         Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) { role = Role.Button; if (!enabled) disabled() }
             .then(if (enabled) pressScale(onClick, 0.97f) else Modifier)
             .clip(shape)
             .background(if (enabled) TELEGRAM_BLUE else TELEGRAM_BLUE.copy(alpha = 0.45f))

@@ -8,6 +8,13 @@ package com.example.tafakkurai.quran
 
 enum class RevelationType { MECCAN, MEDINAN }
 
+/** Publisher attribution for the exact Arabic source bundled on both mobile platforms. */
+object BundledQuranSource {
+    const val NAME = "Tanzil Project"
+    const val URL = "https://tanzil.net"
+    const val VERSION = "Uthmani 1.1"
+}
+
 data class Surah(
     val id: Int,
     val number: Int,
@@ -20,9 +27,9 @@ data class Surah(
 )
 
 /**
- * One ayah. [arabicText] and [translation] are nullable on purpose: the app ships a
- * verified bundled excerpt of the mushaf, and everything outside it must be fetched.
- * A null text renders an explicit "not available" state — never invented scripture.
+ * One ayah. Complete Arabic is bundled, while translations may be unavailable.
+ * Nullable text also allows imported/remote sources to report unavailable content
+ * explicitly — never invented scripture.
  */
 data class Ayah(
     val id: Int,

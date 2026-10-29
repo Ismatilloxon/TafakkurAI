@@ -1,0 +1,7 @@
+-- Keyset paging reads the complete durable history with bounded per-query memory.
+-- It never depends on ActivityLog's deliberately truncated observable window.
+selectProgressionPage:
+SELECT id, feature, type, entityId, localDate, properties, occurredAt
+FROM activityEvent
+WHERE userId = :ownerId AND (occurredAt > :afterTime OR (occurredAt = :afterTime AND id > :afterId))
+ORDER BY occurredAt ASC, id ASC LIMIT 256;

@@ -54,6 +54,23 @@ func (s *service) UpsertByProvider(ctx context.Context, ident ProviderIdentity) 
 	return acc, isNew, err
 }
 
+// RegisterEmail creates a local email/password identity. The caller supplies a
+// bcrypt hash; user persistence never handles or stores a cleartext password.
+func (s *service) RegisterEmail(ctx context.Context, email, passwordHash, displayName string) (Account, error) {
+	userID, err := s.repo.CreateEmailUser(ctx, email, passwordHash, displayName)
+	if err != nil {
+		return Account{}, err
+	}
+	if err := s.gamify.EnsureExists(ctx, userID); err != nil {
+		return Account{}, err
+	}
+	return s.repo.GetAccount(ctx, userID)
+}
+
+func (s *service) EmailCredentials(ctx context.Context, email string) (EmailCredentials, error) {
+	return s.repo.EmailCredentials(ctx, email)
+}
+
 func (s *service) GetAccount(ctx context.Context, userID uuid.UUID) (Account, error) {
 	return s.repo.GetAccount(ctx, userID)
 }

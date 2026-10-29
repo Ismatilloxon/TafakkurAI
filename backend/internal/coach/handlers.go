@@ -54,6 +54,11 @@ func (h *Handler) message(w http.ResponseWriter, r *http.Request) {
 		convID = &id
 	}
 
+	if !h.svc.Available() {
+		platform.Error(w, http.StatusServiceUnavailable, platform.CodeUnavailable, "coach is not configured")
+		return
+	}
+
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		platform.Error(w, http.StatusInternalServerError, platform.CodeInternal, "streaming unsupported")

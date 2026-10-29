@@ -63,7 +63,14 @@ private class AppleSignInDelegate(
             listOfNotNull(n.givenName, n.familyName).joinToString(" ").ifBlank { null }
         }
 
-        onSuccess(AppleCredential(idToken = token, fullName = name, email = cred.email))
+        val code = cred.authorizationCode?.let {
+            NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString()
+        }
+        if (code.isNullOrBlank()) {
+            onFailure(IllegalStateException("Apple returned no authorization code"))
+            return
+        }
+        onSuccess(AppleCredential(idToken = token, fullName = name, email = cred.email, authorizationCode = code))
     }
 
     override fun authorizationController(
@@ -83,6 +90,8 @@ private class AppleSignInDelegate(
 
 /** Keeps the in-flight delegate from being collected while the sheet is up (see the class doc). */
 private var aliveDelegate: AppleSignInDelegate? = null
+
+actual fun appleSignInSupported(): Boolean = true
 
 @OptIn(ExperimentalForeignApi::class)
 actual suspend fun appleSignIn(): AppleCredential = suspendCancellableCoroutine { cont ->

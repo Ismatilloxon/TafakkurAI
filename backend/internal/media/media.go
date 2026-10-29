@@ -149,7 +149,9 @@ func (s *s3Service) Upload(ctx context.Context, upload Upload) (string, error) {
 		ContentLength:      aws.Int64(upload.Size),
 		ContentType:        aws.String(upload.ContentType),
 		ContentDisposition: aws.String("inline"),
-		CacheControl:       aws.String("public, max-age=31536000, immutable"),
+		// Private account images must remain removable. A year-long immutable
+		// cache can continue exposing a deleted photo after its origin is erased.
+		CacheControl: aws.String("private, no-store"),
 	})
 	if err != nil {
 		return "", fmt.Errorf("s3 upload: %w", err)

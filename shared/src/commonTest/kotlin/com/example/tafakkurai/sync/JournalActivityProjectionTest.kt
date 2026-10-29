@@ -14,7 +14,7 @@ class JournalActivityProjectionTest {
 
         val projection = projectTodayActivities(listOf(created), DATE).single()
 
-        assertEquals("journal:entry-1", projection.planKey)
+        assertEquals("journal:$DATE", projection.planKey)
         assertEquals("today.plan.journal", projection.titleKey)
         assertEquals("spiritual", projection.aspect)
         assertEquals("tafakkur", projection.route)
@@ -28,14 +28,13 @@ class JournalActivityProjectionTest {
         val another = event("reflection_created", at = 15).copy(entityId = "entry-2")
         val deleted = event("reflection_deleted", at = 30)
 
-        assertEquals(
-            listOf("journal:entry-2", "journal:entry-1"),
-            projectTodayActivities(listOf(first, another, edited), DATE).map { it.planKey },
-        )
-        assertEquals(
-            listOf("journal:entry-2"),
-            projectTodayActivities(listOf(first, another, edited, deleted), DATE).map { it.planKey },
-        )
+        val beforeDelete = projectTodayActivities(listOf(first, another, edited), DATE).single()
+        assertEquals("journal:$DATE", beforeDelete.planKey)
+        assertEquals(edited.id, beforeDelete.id)
+        val surviving = projectTodayActivities(listOf(first, another, edited, deleted), DATE).single()
+        assertEquals("journal:$DATE", surviving.planKey)
+        assertEquals(another.id, surviving.id)
+        assertTrue(surviving.completed)
     }
 
     private fun event(type: String, at: Long) = RecordedActivity(

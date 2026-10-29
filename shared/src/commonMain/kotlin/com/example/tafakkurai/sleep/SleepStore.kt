@@ -538,7 +538,10 @@ object SleepMerge {
         }
 
         // Ignore an overlap with the record this candidate already is.
-        val rivals = overlapping.filter { it.id != candidate.id && it.externalId != candidate.externalId }
+        val rivals = overlapping.filter {
+            it.id != candidate.id &&
+                (candidate.externalId.isNullOrBlank() || it.externalId != candidate.externalId)
+        }
         if (rivals.isEmpty()) return Outcome.Insert(candidate)
 
         val incumbent = rivals.maxByOrNull { strength(it) } ?: return Outcome.Insert(candidate)

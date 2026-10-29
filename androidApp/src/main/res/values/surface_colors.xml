@@ -1,0 +1,8 @@
+<resources>
+    <color name="surface_background">#F6FAF7</color>
+    <color name="surface_text">#152C23</color>
+    <color name="surface_secondary_text">#486155</color>
+    <color name="surface_accent">#126344</color>
+    <color name="surface_action_background">#E0EEE5</color>
+    <color name="surface_ripple">#B9D8C5</color>
+</resources>

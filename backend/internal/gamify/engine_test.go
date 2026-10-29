@@ -26,6 +26,19 @@ func TestApply_FirstEventStartsStreakAndXP(t *testing.T) {
 	}
 }
 
+func TestTaskCompletionAwardsFiveXP(t *testing.T) {
+	command := AwardCommand{
+		Event: EventTaskCompleted, IdempotencyKey: "task:source-1", LocalDate: day(2026, 1, 10),
+	}
+	if _, err := normalizedCommands(uuid.New(), []AwardCommand{command}); err != nil {
+		t.Fatalf("task completion command is invalid: %v", err)
+	}
+	state := Apply(NewState(), command.Event, command.LocalDate)
+	if state.XP != 5 || state.Streak != 1 {
+		t.Fatalf("task progression = %+v, want 5 XP and one active day", state)
+	}
+}
+
 func TestApply_LevelUpCarriesRemainder(t *testing.T) {
 	s := NewState() // XPNext = 100
 	// 5 lessons * 20 XP = 100 -> exactly one level up, 0 remainder.

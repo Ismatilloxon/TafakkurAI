@@ -7,6 +7,8 @@ import com.example.tafakkurai.gratitude.GratitudeStore
 import com.example.tafakkurai.habits.HabitStore
 import com.example.tafakkurai.journal.domain.JournalRepository
 import com.example.tafakkurai.learning.domain.QuranQuizRepository
+import com.example.tafakkurai.learning.domain.IslamicStudyRepository
+import com.example.tafakkurai.prayer.deviceDateKey
 import com.example.tafakkurai.prayer.PrayerMarkStore
 import com.example.tafakkurai.quran.QuranProgressStore
 import com.example.tafakkurai.quran.hifz.HifzPlanner
@@ -35,6 +37,7 @@ class LocalAccountMemoryResetter(
     private val journal: JournalRepository,
     private val hifzPlanner: HifzPlanner,
     private val quranQuizzes: QuranQuizRepository,
+    private val islamicStudy: IslamicStudyRepository,
 ) {
     fun reloadFromEmptyDatabase() {
         activity.refresh()
@@ -51,5 +54,6 @@ class LocalAccountMemoryResetter(
         journal.refresh()
         hifzPlanner.reload()
         quranQuizzes.refresh()
+        islamicStudy.refresh(deviceDateKey())
     }
 }

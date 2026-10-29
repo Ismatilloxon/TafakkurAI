@@ -49,6 +49,8 @@ enum class LocalActionIssue {
     UNKNOWN_SURAH,
     ACTION_FAILED,
     UNSUPPORTED_ACTION,
+    INVALID_ARGUMENTS,
+    NEEDS_CLARIFICATION,
 }
 
 sealed interface ParsedLocalIntent {

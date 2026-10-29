@@ -40,8 +40,13 @@ type Config struct {
 	// GoogleClientIDs is a list because Google issues a *different* client id per
 	// platform, and the id token's `aud` is whichever one minted it. Verifying
 	// against a single value rejects every token from the other platforms.
-	GoogleClientIDs []string `env:"GOOGLE_CLIENT_ID" envSeparator:","`
-	AppleBundleID   string   `env:"APPLE_BUNDLE_ID"`
+	GoogleClientIDs         []string `env:"GOOGLE_CLIENT_ID" envSeparator:","`
+	AppleBundleID           string   `env:"APPLE_BUNDLE_ID"`
+	AppleTeamID             string   `env:"APPLE_TEAM_ID"`
+	AppleKeyID              string   `env:"APPLE_KEY_ID"`
+	ApplePrivateKeyPEM      string   `env:"APPLE_PRIVATE_KEY_PEM"`
+	AppleTokenEncryptionKey string   `env:"APPLE_TOKEN_ENCRYPTION_KEY"`
+	PhoneLoginEnabled       bool     `env:"PHONE_LOGIN_ENABLED" envDefault:"false"`
 
 	// Google's browser sign-in flow, driven entirely by this server: the app
 	// opens a URL and polls, so neither platform needs the Google SDK. Requires a
@@ -257,6 +262,9 @@ func (c Config) Validate() error {
 	}
 
 	if c.IsProd() {
+		if c.AppleBundleID != "" && (c.AppleTeamID == "" || c.AppleKeyID == "" || c.ApplePrivateKeyPEM == "" || c.AppleTokenEncryptionKey == "") {
+			return errorsFor("APPLE_BUNDLE_ID", "requires Apple signing and token encryption configuration")
+		}
 		if len(c.JWTSecret) < 32 {
 			return errorsFor("JWT_SECRET", "must contain at least 32 characters in production")
 		}
@@ -266,6 +274,15 @@ func (c Config) Validate() error {
 		if c.TelegramBotToken != "" && c.TelegramWebhookBase == "" {
 			return errorsFor("TELEGRAM_WEBHOOK_BASE", "is required when Telegram login is enabled in production")
 		}
+	}
+	if c.AppleTokenEncryptionKey != "" && !validLowerHexSecret(c.AppleTokenEncryptionKey, 64) {
+		return errorsFor("APPLE_TOKEN_ENCRYPTION_KEY", "must be 32 bytes encoded as 64 lowercase hex characters")
+	}
+	if c.AppleTokenEncryptionKey != "" && len(c.AppleTokenEncryptionKey) != 64 {
+		return errorsFor("APPLE_TOKEN_ENCRYPTION_KEY", "must contain exactly 64 lowercase hex characters")
+	}
+	if c.AppleTokenEncryptionKey != "" && c.AppleTokenEncryptionKey == c.JWTSecret {
+		return errorsFor("APPLE_TOKEN_ENCRYPTION_KEY", "must be independent of JWT_SECRET")
 	}
 
 	return nil

@@ -11,8 +11,14 @@ struct ComposeView: UIViewControllerRepresentable {
 }
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         ComposeView()
             .ignoresSafeArea()
+            .task { NativeSurfaceCoordinator.shared.refresh() }
+            .onOpenURL { NativeSurfaceCoordinator.shared.open($0) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { NativeSurfaceCoordinator.shared.refresh() }
+            }
     }
 }

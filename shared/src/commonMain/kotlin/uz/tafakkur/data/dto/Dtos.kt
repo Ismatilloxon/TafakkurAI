@@ -10,6 +10,11 @@ import kotlinx.serialization.json.JsonElement
 data class SessionRequestDto(
     val provider: String,
     @SerialName("id_token") val idToken: String? = null,
+    @SerialName("authorization_code") val authorizationCode: String? = null,
+    val email: String? = null,
+    val password: String? = null,
+    val action: String? = null,
+    val register: Boolean = false,
     val phone: String? = null,
     @SerialName("otp_code") val otpCode: String? = null,
     @SerialName("verification_id") val verificationId: String? = null,

@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import uz.tafakkur.core.feedback.CallInfo
+import uz.tafakkur.core.feedback.AppException
 import uz.tafakkur.core.feedback.FeedbackKeys
 import uz.tafakkur.core.feedback.NetworkExecutor
 import uz.tafakkur.data.dto.HifzGradeRequestDto
@@ -41,6 +42,7 @@ import uz.tafakkur.domain.model.LessonCompletion
 import uz.tafakkur.domain.model.LikeResult
 import uz.tafakkur.domain.model.Me
 import uz.tafakkur.domain.model.PrayerTimes
+import uz.tafakkur.domain.model.PhoneVerificationUnavailable
 import uz.tafakkur.domain.model.SocialPost
 import uz.tafakkur.domain.model.Subject
 import uz.tafakkur.domain.model.TelegramBot
@@ -57,6 +59,18 @@ import uz.tafakkur.domain.repository.UserRepository
 import uz.tafakkur.network.SseFrame
 import uz.tafakkur.network.TokenProvider
 import uz.tafakkur.network.appJson
+
+private fun uz.tafakkur.data.remote.AccountDeletionResponseDto.deletionDomain() =
+    com.example.tafakkurai.settings.domain.AccountDeletionReceipt(
+        status = when (status) {
+            "deleted" -> com.example.tafakkurai.settings.domain.AccountDeletionStatus.DELETED
+            "pending_external_cleanup" -> com.example.tafakkurai.settings.domain.AccountDeletionStatus.PENDING_EXTERNAL_CLEANUP
+            else -> error("invalid_deletion_receipt")
+        },
+        requestId = requestId,
+        deletedAt = deletedAt,
+        appleRevocationRequired = appleRevocationRequired,
+    )
 
 /**
  * Every network-backed repository routes its calls through [NetworkExecutor.call]. That one
@@ -85,32 +99,39 @@ class AuthRepositoryImpl(
     override suspend fun signIn(provider: AuthProvider): AuthSession {
         val req = when (provider) {
             is AuthProvider.Google -> SessionRequestDto(provider = "google", idToken = provider.idToken)
-            is AuthProvider.Apple -> SessionRequestDto(provider = "apple", idToken = provider.idToken)
+            is AuthProvider.Apple -> SessionRequestDto(
+                provider = "apple", idToken = provider.idToken, authorizationCode = provider.authorizationCode,
+            )
+            is AuthProvider.Email -> SessionRequestDto(
+                provider = "email",
+                email = provider.email,
+                password = provider.password,
+                action = if (provider.register) "register" else "login",
+                register = provider.register,
+            )
             is AuthProvider.Phone -> SessionRequestDto(
                 provider = "phone",
                 verificationId = provider.verificationId,
                 otpCode = provider.code,
             )
         }
-        return executor.call(CallInfo("POST", "v1/auth/session"), successKey = FeedbackKeys.LOGIN) {
-            val resp = api.session(req)
-            tokens.update(resp.accessToken, resp.refreshToken)
-            resp.toDomain()
+        return executor.call(CallInfo("POST", "v1/auth/session")) {
+            // The onboarding account boundary activates credentials only after local data
+            // ownership/consent succeeds. Background uploads cannot see a premature session.
+            api.session(req).toDomain()
         }
     }
 
     override suspend fun telegramBot(): TelegramBot =
-        executor.call(CallInfo("GET", "v1/auth/telegram/bot"), showLoader = false) {
+        executor.call(CallInfo("GET", "v1/auth/telegram/bot"), showLoader = false, reportErrors = false) {
             val r = api.telegramBot()
             TelegramBot(r.botUsername, r.deepLink, r.codeLength)
         }
 
     override suspend fun verifyTelegramCode(code: String): AuthSession =
         // A wrong code is an expected outcome the screen renders itself, so no toast.
-        executor.call(CallInfo("POST", "v1/auth/telegram/verify"), successKey = FeedbackKeys.LOGIN, reportErrors = false) {
-            val resp = api.telegramVerify(code)
-            tokens.update(resp.accessToken, resp.refreshToken)
-            resp.toDomain()
+        executor.call(CallInfo("POST", "v1/auth/telegram/verify"), showLoader = false, reportErrors = false) {
+            api.telegramVerify(code).toDomain()
         }
 
     override suspend fun startGoogleLogin(): GoogleLogin =
@@ -125,7 +146,6 @@ class AuthRepositoryImpl(
         // browser is the normal case, not a failure worth reporting.
         executor.call(CallInfo("POST", "v1/auth/google/poll"), showLoader = false, reportErrors = false) {
             api.googlePoll(state).session?.let { resp ->
-                tokens.update(resp.accessToken, resp.refreshToken)
                 resp.toDomain()
             }
         }
@@ -152,6 +172,29 @@ class UserRepositoryImpl(
 
     override suspend fun getMe(): Me =
         executor.call(CallInfo("GET", "v1/me")) { api.me().toDomain() }
+
+    override suspend fun deleteAccount(accessToken: String, requestKey: String): com.example.tafakkurai.settings.domain.AccountDeletionReceipt =
+        // A saved deletion attempt quarantines every ordinary request, including /healthz.
+        // Recovery must go directly to its idempotent protocol; its screen owns all feedback.
+        try { api.deleteAccount(accessToken, requestKey).deletionDomain() }
+        catch (failure: uz.tafakkur.network.ApiException) {
+            if (failure.status == 401) throw com.example.tafakkurai.settings.domain.AccountDeletionAuthorizationRejected()
+            throw failure
+        }
+
+    override suspend fun accountDeletionReceipt(accessToken: String, requestKey: String): com.example.tafakkurai.settings.domain.AccountDeletionReceipt =
+        api.accountDeletionReceipt(accessToken, requestKey).deletionDomain()
+
+    override suspend fun cancelAccountDeletion(accessToken: String, requestKey: String): com.example.tafakkurai.settings.domain.AccountDeletionCancellation {
+        val result = api.cancelAccountDeletion(accessToken, requestKey)
+        return when (result.status) {
+            "cancelled" -> com.example.tafakkurai.settings.domain.AccountDeletionCancellation.Cancelled(result.requestId)
+            else -> com.example.tafakkurai.settings.domain.AccountDeletionCancellation.AlreadyDeleted(
+                uz.tafakkur.data.remote.AccountDeletionResponseDto(result.status, result.requestId,
+                    requireNotNull(result.deletedAt), requireNotNull(result.appleRevocationRequired)).deletionDomain(),
+            )
+        }
+    }
 
     override suspend fun updateProfile(
         displayName: String?,
@@ -199,14 +242,24 @@ class UserRepositoryImpl(
     override suspend fun setEmail(email: String): UserProfile = executor.call(
         CallInfo("PUT", "v1/me/email"),
         successKey = FeedbackKeys.PROFILE_UPDATED,
+        // The contact card shows the failure in place — an address already on another
+        // account is expected — and a toast on top would repeat it in server English.
+        reportErrors = false,
     ) {
         api.setEmail(email).toDomain()
     }
 
-    override suspend fun startPhoneAttach(phone: String): String =
-        executor.call(CallInfo("POST", "v1/me/phone/start")) {
+    override suspend fun startPhoneAttach(phone: String): String = try {
+        // The contact form owns feedback, including unavailable SMS delivery.
+        executor.call(CallInfo("POST", "v1/me/phone/start"), reportErrors = false) {
             api.addPhoneStart(phone).verificationId
         }
+    } catch (e: AppException) {
+        if (e.error.status == 503 && e.error.code == "unavailable") {
+            throw PhoneVerificationUnavailable()
+        }
+        throw e
+    }
 
     override suspend fun verifyPhoneAttach(verificationId: String, code: String): UserProfile = executor.call(
         CallInfo("POST", "v1/me/phone/verify"),

@@ -31,6 +31,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/tafakkur/backend/internal/account"
 	"github.com/tafakkur/backend/internal/auth"
 	"github.com/tafakkur/backend/internal/coach"
 	"github.com/tafakkur/backend/internal/config"
@@ -216,9 +217,14 @@ type app struct {
 	t      *testing.T
 	sms    *smsSpy
 	google *fakeGoogle
+	pool   *pgxpool.Pool
+	jwt    *auth.Manager
 }
 
 func newApp(t *testing.T) *app {
+	return newAppWithPhoneLogin(t, true)
+}
+func newAppWithPhoneLogin(t *testing.T, phoneLogin bool) *app {
 	t.Helper()
 	pool := testDB(t)
 	ctx := context.Background()
@@ -250,11 +256,11 @@ func newApp(t *testing.T) *app {
 		t.Fatalf("media: %v", err)
 	}
 
-	jwtMgr := auth.NewManager(cfg)
+	jwtMgr := auth.NewManager(cfg, auth.NewRepo(pool))
 	verifier := auth.NewVerifier(cfg)
 	verifier.SetJWKSURLs(google.URL+"/certs", "")
 
-	authSvc := auth.NewService(users, jwtMgr, verifier, auth.NewOTP(auth.NewRepo(pool), cfg, sms))
+	authSvc := auth.NewService(users, jwtMgr, verifier, auth.NewOTP(auth.NewRepo(pool), cfg, sms), phoneLogin)
 	oauth := auth.NewGoogleOAuth(auth.NewRepo(pool), users, jwtMgr, verifier, cfg)
 	oauth.SetEndpoints(google.URL+"/authorize", google.URL+"/token", "http://localhost:8080/v1/auth/google/callback")
 
@@ -267,6 +273,7 @@ func newApp(t *testing.T) *app {
 		Verifier:  jwtMgr,
 		Ready:     pool.Ping,
 		Auth:      auth.NewHandler(authSvc, tgLogin, oauth, ratelimit.NewPerMinute(cfg.RateAuthPerMin)),
+		Account:   account.NewHandler(account.NewService(account.NewRepo(pool), nil), jwtMgr),
 		User:      user.NewHandler(users, mediaSvc),
 		Prayer:    prayer.NewHandler(prayer.NewService(users, gam, trackerSvc, prayer.NewCompletionRepo(pool))),
 		Coach:     coach.NewHandler(coach.NewService(coach.NewRepo(pool), coach.NewClient(cfg)), ratelimit.NewPerMinute(cfg.RateCoachPerMin)),
@@ -279,7 +286,7 @@ func newApp(t *testing.T) *app {
 
 	srv := httptest.NewServer(router)
 	t.Cleanup(srv.Close)
-	return &app{Server: srv, t: t, sms: sms, google: google}
+	return &app{Server: srv, t: t, sms: sms, google: google, pool: pool, jwt: jwtMgr}
 }
 
 // do sends a request and decodes the JSON body into out (may be nil).
@@ -403,8 +410,9 @@ type profile struct {
 }
 
 type sessionResponse struct {
-	AccessToken string  `json:"access_token"`
-	User        profile `json:"user"`
+	AccessToken  string  `json:"access_token"`
+	RefreshToken string  `json:"refresh_token"`
+	User         profile `json:"user"`
 }
 
 // ---------------------------------------------------------------------- tests
@@ -629,4 +637,31 @@ func firstNonEmpty(vals ...string) string {
 		}
 	}
 	return ""
+}
+
+// Logout revokes the original and refreshed access tokens, retaining other sessions.
+func TestAuthLogoutRevokesSession(t *testing.T) {
+	a := newApp(t)
+	first := a.signInWithGoogle()
+	second := a.signInWithGoogle()
+	var refreshed struct {
+		AccessToken string `json:"access_token"`
+	}
+	if status := a.do("POST", "/v1/auth/refresh", "", map[string]string{"refresh_token": first.RefreshToken}, &refreshed); status != 200 {
+		t.Fatalf("refresh status = %d", status)
+	}
+	if status := a.do("POST", "/v1/auth/logout", first.AccessToken, nil, nil); status != 200 {
+		t.Fatalf("logout status = %d", status)
+	}
+	for _, token := range []string{first.AccessToken, refreshed.AccessToken} {
+		if status := a.do("GET", "/v1/me", token, nil, nil); status != 401 {
+			t.Fatalf("revoked access status = %d", status)
+		}
+	}
+	if status := a.do("POST", "/v1/auth/refresh", "", map[string]string{"refresh_token": first.RefreshToken}, nil); status != 401 {
+		t.Fatalf("revoked refresh status = %d", status)
+	}
+	if status := a.do("GET", "/v1/me", second.AccessToken, nil, nil); status != 200 {
+		t.Fatalf("other session status = %d", status)
+	}
 }

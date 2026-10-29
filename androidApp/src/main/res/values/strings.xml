@@ -1,3 +1,34 @@
 <resources>
     <string name="app_name">TafakkurAI</string>
+    <string name="widget_today">Today’s plan</string>
+    <string name="widget_prayer">Prayer times</string>
+    <string name="widget_quran">Continue Qur’an</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_dhikr">Dhikr and adhkar</string>
+    <string name="widget_reviews">Reviews due</string>
+    <string name="widget_learning">Learning goals</string>
+    <string name="widget_journal">Gratitude and journal</string>
+    <string name="widget_finance">Finance</string>
+    <string name="widget_balance">Daily balance</string>
+    <string name="surface_open">Open TafakkurAI</string>
+    <string name="surface_sign_in">Sign in to see your progress.</string>
+    <string name="surface_stale">Open the app to update this widget.</string>
+    <string name="surface_empty">No recorded activity yet. Open the app to get started.</string>
+    <string name="surface_action_failed">This action could not be saved. Open the app and try again.</string>
+    <string name="surface_progress_percent">%1$d%% complete</string>
+    <string name="surface_completed_item">%1$s, completed</string>
+    <string name="surface_sessions_channel">Active sessions</string>
+    <string name="surface_sessions_description">Focus, breaks, prayer countdowns, dhikr and study sessions.</string>
+    <string name="surface_session_active">A session is active. Open the app for details.</string>
+    <string name="surface_time_remaining">%1$s remaining</string>
+    <string name="widget_today_description">View today’s plan and complete tasks.</string>
+    <string name="widget_prayer_description">See the next prayer and record completed prayers.</string>
+    <string name="widget_quran_description">Resume Qur’an from your saved position.</string>
+    <string name="widget_habits_description">Complete habits and see your streaks.</string>
+    <string name="widget_dhikr_description">Track dhikr counts and adhkar progress.</string>
+    <string name="widget_reviews_description">See flashcards and hifz reviews due.</string>
+    <string name="widget_learning_description">Follow your active learning goals.</string>
+    <string name="widget_journal_description">Open gratitude or journal writing.</string>
+    <string name="widget_finance_description">See recorded budget, spending and savings progress.</string>
+    <string name="widget_balance_description">See your six balance dimensions from recorded activity.</string>
 </resources>

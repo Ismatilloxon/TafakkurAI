@@ -10,6 +10,10 @@ import com.example.tafakkurai.spiritual.DhikrWriteScope
 import com.example.tafakkurai.spiritual.DhikrWriteTransaction
 import com.example.tafakkurai.spiritual.PrefPersistence
 import com.example.tafakkurai.spiritual.streakLength
+import com.example.tafakkurai.surfaces.session.SurfaceSessionRepository
+import com.example.tafakkurai.surfaces.session.ActiveSurfaceSession
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.example.tafakkurai.sync.ActivityLog
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -48,6 +52,7 @@ class DhikrStore(
     private val activity: ActivityLog? = null,
     private val writes: DhikrWriteTransaction? = null,
     private val now: () -> Long = ::epochMillis,
+    private val sessions: SurfaceSessionRepository? = null,
 ) {
     private var counts by mutableStateOf<Map<String, Int>>(emptyMap())
     private var loadedFor = ""
@@ -69,6 +74,9 @@ class DhikrStore(
         favourites = prefs.get(KEY_FAVOURITES)
             ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
             ?: setOf(DHIKR_CATALOG.first().id)
+        sessions?.find("dhikr")?.let { active ->
+            if (active.checkpoint.substringBefore('|') != key) sessions.end(active.id)
+        }
     }
 
     private fun ensureToday() {
@@ -103,6 +111,30 @@ class DhikrStore(
             todayKey(),
         )
 
+    val activeSessions: StateFlow<List<ActiveSurfaceSession>> = sessions?.sessions ?: MutableStateFlow(emptyList())
+
+    fun startSession(): Boolean {
+        ensureToday()
+        val baseline = count - count % target
+        return sessions?.startProgress("dhikr", "quran.tab.dhikr", "dhikr", count - baseline, target,
+            checkpoint = "$loadedFor|$selectedId|$baseline") != null
+    }
+
+    fun endSession() {
+        sessions?.find("dhikr")?.let { sessions.end(it.id) }
+    }
+
+    private fun projectSession(nextCount: Int) {
+        val active = sessions?.find("dhikr") ?: return
+        val parts = active.checkpoint.split('|')
+        if (parts.getOrNull(0) != loadedFor || parts.getOrNull(1) != selectedId) {
+            check(sessions.end(active.id))
+            return
+        }
+        val baseline = parts.getOrNull(2)?.toIntOrNull() ?: 0
+        check(sessions.updateProgress(active.id, (nextCount - baseline).coerceIn(0, active.total), active.total))
+    }
+
     // ── Writes ───────────────────────────────────────────────────────────────
 
     /** +1 on the selected dhikr. Returns true when this tap *reached* the target. */
@@ -123,6 +155,7 @@ class DhikrStore(
                 entityId = "dhikr:$date:$dhikrId",
                 localDate = date,
                 strictWrite = { putCount(date, dhikrId, next) },
+                project = { projectSession(next) },
                 fallbackWrite = { storage.put(date, dhikrId, next) },
             )
         ) return false
@@ -131,11 +164,11 @@ class DhikrStore(
     }
 
     /** Clears today's count for the selected dhikr only — other dhikr keep theirs. */
-    fun reset() {
+    fun reset(): Boolean {
         ensureToday()
         val date = loadedFor
         val dhikrId = selectedId
-        if (countOf(dhikrId) == 0) return
+        if (countOf(dhikrId) == 0) return true
         val properties = buildJsonObject {
             put("date", date)
             put("dhikr_id", dhikrId)
@@ -149,8 +182,10 @@ class DhikrStore(
                 strictWrite = { putCount(date, dhikrId, 0) },
                 fallbackWrite = { storage.put(date, dhikrId, 0) },
             )
-        ) return
+        ) return false
         counts = counts + (dhikrId to 0)
+        endSession()
+        return true
     }
 
     fun select(id: String) {
@@ -169,6 +204,7 @@ class DhikrStore(
                 },
             )
         ) return
+        endSession()
         selectedId = dhikr.id
         // A fresh dhikr starts at its own sunnah target unless the user pinned one.
         targetValue = nextTarget
@@ -181,6 +217,7 @@ class DhikrStore(
                 fallbackWrite = { prefs.put(KEY_TARGET, value.toString()) },
             )
         ) return
+        endSession()
         targetValue = value
     }
 
@@ -217,6 +254,7 @@ class DhikrStore(
         localDate: String,
         strictWrite: DhikrWriteScope.() -> Unit,
         fallbackWrite: () -> Unit,
+        project: () -> Unit = {},
     ): Boolean {
         val transaction = writes
         if (transaction != null) {
@@ -232,6 +270,7 @@ class DhikrStore(
                         localDateOverride = localDate,
                     ) ?: true,
                 ) { "Could not append dhikr ActivityEvent" }
+                project()
             }
         }
         if (activity != null) return false
@@ -239,7 +278,8 @@ class DhikrStore(
     }
 
     /** Millisecond ties must never let an undo sort before the activity it compensates. */
-    private fun nextActivityTimestamp(): Long = maxOf(now(), lastActivityAt + 1L).also {
+    private fun nextActivityTimestamp(): Long = maxOf(now(), lastActivityAt + 1L,
+        (activity?.latestFeatureTimestamp("dhikr") ?: 0L) + 1L).also {
         lastActivityAt = it
     }
 

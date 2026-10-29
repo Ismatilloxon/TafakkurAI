@@ -6,12 +6,16 @@ import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVKeyValueStatusLoaded
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.currentItem
+import platform.AVFoundation.cancelLoading
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
 import platform.AVFoundation.pause
+import platform.AVFoundation.playable
 import platform.AVFoundation.play
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
@@ -34,10 +38,10 @@ import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 /**
  * iOS ayah playback on AVPlayer.
  *
- * AVPlayer buffers and starts on its own, and observing `status` properly would mean KVO,
- * which is awkward from Kotlin/Native. Instead readiness is reported immediately and the
- * duration is filled in by [AudioController]'s position poll once AVPlayer knows it — the
- * controller already tolerates a zero duration until the item is ready.
+ * The asset's playable key is loaded asynchronously before playback is requested. This
+ * surfaces offline and invalid-file failures before the reader records a listen, rather
+ * than reporting every URL as immediately playing. AVPlayer handles final buffering;
+ * duration is filled in by [AudioController]'s position callback once it is known.
  *
  * End-of-item and failure arrive through NSNotificationCenter, which needs no KVO.
  *
@@ -61,6 +65,7 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
     private var endObserver: Any? = null
     private var failObserver: Any? = null
     private var remoteCommandsInstalled = false
+    private var loadingAsset: AVURLAsset? = null
 
     /** Last metadata pushed, so a remote command can answer with the current values. */
     private var nowPlaying: NowPlaying? = null
@@ -68,13 +73,32 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
     override fun load(url: String) {
         activateAudioSession()
         installRemoteCommands()
+        cancelLoading()
+        removeObservers()
         val nsUrl = NSURL.URLWithString(url)
         if (nsUrl == null) {
             listener?.onError("Invalid audio address")
             return
         }
-        removeObservers()
-        val item = AVPlayerItem(uRL = nsUrl)
+        val asset = AVURLAsset(uRL = nsUrl, options = null)
+        loadingAsset = asset
+        asset.loadValuesAsynchronouslyForKeys(listOf("playable")) {
+            NSOperationQueue.mainQueue.addOperationWithBlock {
+                // A later tap or leaving the reader cancels ownership of this request.
+                if (loadingAsset !== asset) return@addOperationWithBlock
+                loadingAsset = null
+                if (asset.statusOfValueForKey("playable", null) != AVKeyValueStatusLoaded ||
+                    !asset.playable
+                ) {
+                    listener?.onError("quran.reader.audio_unavailable")
+                    return@addOperationWithBlock
+                }
+                prepareItem(AVPlayerItem(asset = asset))
+            }
+        }
+    }
+
+    private fun prepareItem(item: AVPlayerItem) {
         val center = NSNotificationCenter.defaultCenter
         endObserver = center.addObserverForName(
             name = AVPlayerItemDidPlayToEndTimeNotification,
@@ -100,6 +124,7 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
     }
 
     override fun stop() {
+        cancelLoading()
         player.pause()
         removeObservers()
         player.replaceCurrentItemWithPlayerItem(null)
@@ -212,5 +237,11 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
         failObserver?.let { center.removeObserver(it) }
         endObserver = null
         failObserver = null
+    }
+
+    private fun cancelLoading() {
+        val pending = loadingAsset
+        loadingAsset = null
+        pending?.cancelLoading()
     }
 }

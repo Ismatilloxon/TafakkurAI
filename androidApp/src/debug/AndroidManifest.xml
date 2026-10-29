@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 7+ uses this debug-only config instead of usesCleartextTraffic.
+         The main/release manifest continues to reject cleartext traffic. -->
+    <application android:networkSecurityConfig="@xml/debug_network_security_config" />
+</manifest>

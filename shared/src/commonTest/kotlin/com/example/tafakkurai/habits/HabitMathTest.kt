@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.example.tafakkurai.i18n.Language
+import com.example.tafakkurai.i18n.Strings
 
 /**
  * The habit maths, and its agreement with the backend.
@@ -258,7 +260,13 @@ class HabitMathTest {
         val rolls = HabitMath.rollDays(twoHabits(), emptyMap(), "2026-03-01", "2026-08-07")
         val (values, labels) = HabitMath.monthlyRates(rolls, "2026-08-07")
         assertEquals(6, values.size)
-        assertEquals(listOf("Mar", "Apr", "May", "Jun", "Jul", "Aug"), labels)
+        // Domain output carries catalog keys; presentation owns language selection.
+        assertEquals((3..8).map { "habits.month.$it.short" }, labels)
+        assertEquals(listOf("Mar", "Apr", "May", "Jun", "Jul", "Aug"),
+            labels.map { Strings.of(Language.ENGLISH)[it] })
+        Language.entries.forEach { language ->
+            labels.forEach { key -> assertTrue(Strings.of(language)[key] != key) }
+        }
     }
 
     // ── achievements ─────────────────────────────────────────────────────────
@@ -328,8 +336,8 @@ class HabitMathTest {
 
     @Test
     fun timeBucketPrefersClockTimeOverSlot() {
-        assertEquals("Night", Habit("x", "n", slot = HabitSlot.MORNING, timeLocal = "22:30").timeBucket)
-        assertEquals("Midday", Habit("x", "n", slot = HabitSlot.ANYTIME).timeBucket)
-        assertEquals("Morning", Habit("x", "n", slot = HabitSlot.EVENING, timeLocal = "05:10").timeBucket)
+        assertEquals("night", Habit("x", "n", slot = HabitSlot.MORNING, timeLocal = "22:30").timeBucket)
+        assertEquals("midday", Habit("x", "n", slot = HabitSlot.ANYTIME).timeBucket)
+        assertEquals("morning", Habit("x", "n", slot = HabitSlot.EVENING, timeLocal = "05:10").timeBucket)
     }
 }

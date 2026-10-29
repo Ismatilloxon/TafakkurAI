@@ -2,10 +2,14 @@ package gratitude
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/tafakkur/backend/internal/activity"
+	"github.com/tafakkur/backend/internal/gamify"
 )
 
 // Service is the module's use-case surface. Handlers depend on this interface,
@@ -36,6 +40,7 @@ type Service interface {
 // NewEntry is a create/replace request from the client. ClientID makes the write
 // idempotent; everything else mirrors the composer.
 type NewEntry struct {
+	Command       activity.CommandContext `json:"-"`
 	ClientID      string
 	Mode          string
 	Body          string
@@ -53,19 +58,28 @@ type NewEntry struct {
 }
 
 type service struct {
-	repo *Repo
-	now  func() time.Time
+	repo     *Repo
+	now      func() time.Time
+	activity *activity.Coordinator
 }
 
-func NewService(repo *Repo) Service {
-	return &service{repo: repo, now: func() time.Time { return time.Now().UTC() }}
+func NewService(repo *Repo, coordinators ...*activity.Coordinator) Service {
+	s := &service{repo: repo, now: func() time.Time { return time.Now().UTC() }}
+	if len(coordinators) > 0 {
+		s.activity = coordinators[0]
+	}
+	return s
 }
 
 func (s *service) Create(ctx context.Context, userID uuid.UUID, in NewEntry) (Entry, error) {
+	metadata, err := in.Command.Normalize(s.now())
+	if err != nil {
+		return Entry{}, err
+	}
 	// The client owns the id; an entry saved offline keeps the same identity when
 	// it finally reaches us, however many times the outbox retries.
 	if strings.TrimSpace(in.ClientID) == "" {
-		in.ClientID = uuid.NewString()
+		in.ClientID = metadata.EventID.String()
 	}
 	if !ValidMode(in.Mode) {
 		in.Mode = "quick"
@@ -74,7 +88,10 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in NewEntry) (En
 		in.Mood = nil
 	}
 	if in.EntryDate.IsZero() {
-		in.EntryDate = s.now()
+		in.EntryDate = metadata.LocalDate
+	}
+	if in.EntryDate.Format(DateLayout) != metadata.LocalDate.Format(DateLayout) {
+		return Entry{}, activity.ErrInvalidCommand
 	}
 	if in.Items == nil {
 		in.Items = []string{}
@@ -86,7 +103,7 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in NewEntry) (En
 		in.PhotoCount = 0
 	}
 
-	return s.repo.Upsert(ctx, Entry{
+	entry := Entry{
 		UserID:        userID,
 		ClientID:      in.ClientID,
 		Mode:          in.Mode,
@@ -102,7 +119,22 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in NewEntry) (En
 		LocationLabel: in.LocationLabel,
 		Favourite:     in.Favourite,
 		EntryDate:     in.EntryDate,
+	}
+	result, err := s.activity.Execute(ctx, userID, activity.Command{Context: in.Command, Feature: "gratitude", Type: "entry_created", SemanticKey: entry.ClientID + ":" + metadata.OccurredAt.Format(time.RFC3339Nano), Source: "api", Input: entry}, func(ctx context.Context, tx pgx.Tx) (activity.SourceResult, error) {
+		stored, err := s.repo.UpsertTx(ctx, tx, entry)
+		if err != nil {
+			return activity.SourceResult{}, err
+		}
+		return activity.SourceResult{EntityID: stored.ID.String(), Properties: map[string]any{"entry_id": stored.ID.String(), "mode": stored.Mode, "category": stored.Category}, Snapshot: stored, Awards: []gamify.AwardCommand{{Event: gamify.EventTrackerEntry, IdempotencyKey: "gratitude:" + stored.ID.String(), LocalDate: metadata.LocalDate}}}, nil
 	})
+	if err != nil {
+		return Entry{}, err
+	}
+	var stored Entry
+	if err := json.Unmarshal(result.Source, &stored); err != nil {
+		return Entry{}, err
+	}
+	return stored, nil
 }
 
 func (s *service) List(ctx context.Context, userID uuid.UUID, f Filter) ([]Entry, error) {

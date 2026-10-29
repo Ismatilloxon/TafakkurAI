@@ -63,7 +63,7 @@ class ThoughtsViewModel(
     fun refresh(silent: Boolean = false) {
         // /v1/thoughts is an authenticated endpoint; calling it without a token only ever
         // produces a 401.
-        if (!isLoggedIn()) {
+        if (com.example.tafakkurai.LocalOnlyMode.enabled || !isLoggedIn()) {
             posts = emptyList()
             nextCursor = null
             hasMore = false

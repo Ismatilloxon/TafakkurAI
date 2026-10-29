@@ -184,8 +184,15 @@ class SleepStatisticsTest {
 
     @Test
     fun `stats roll a clean week up correctly`() {
+        // The seven-day calendar window ends today. The baseline fixture deliberately
+        // ends yesterday, so use seven completed nights within this window instead.
+        val today = dayNumberOf(TODAY)!!
+        val week = (0 until 7).map { back -> Fx.night(
+            dateKey = SleepTime.dateKeyOfDayNumber(today - back), id = "week-$back",
+            latencyMinutes = 0, deepMinutes = 80, remMinutes = 100,
+        ) }
         val stats = SleepStatistics.stats(
-            nights(7, deepMinutes = 80, remMinutes = 100),
+            week,
             TODAY, StatsRange.WEEK, SleepGoals(), Fx.UTC,
         )
         assertEquals(7, stats.nights)

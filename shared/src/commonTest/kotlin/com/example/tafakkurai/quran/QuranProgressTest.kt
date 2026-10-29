@@ -240,25 +240,46 @@ class BundledQuranRepositoryTest {
     private val repository = BundledQuranRepository { DEFAULT_RECITER }
 
     @Test
-    fun returns_one_entry_per_ayah_even_when_text_is_missing() {
+    fun returns_one_entry_per_ayah_with_bundled_arabic() {
         val ayahs = repository.buildAyahs(2)
 
         assertEquals(286, ayahs.size)
         assertEquals((1..286).toList(), ayahs.map { it.number })
-        // Every ayah is playable even where the text is not bundled.
+        assertTrue(ayahs.all { it.hasText })
+        // Recitation is independent from bundled text and remains a downloadable resource.
         assertTrue(ayahs.all { it.audioUrl != null })
     }
 
     @Test
-    fun bundled_text_is_present_and_unbundled_text_is_null_never_invented() {
+    fun full_arabic_is_present_and_unbundled_meanings_are_never_invented() {
         val fatihah = repository.buildAyahs(1)
         assertEquals(7, fatihah.size)
         assertTrue(fatihah.all { it.hasText })
         assertTrue(fatihah.all { !it.translation.isNullOrBlank() })
 
         val baqarah = repository.buildAyahs(2)
-        assertTrue(baqarah.first { it.number == 255 }.hasText)    // Ayat al-Kursi is bundled
-        assertNull(baqarah.first { it.number == 100 }.arabicText) // the rest is not faked
+        assertTrue(baqarah.first { it.number == 255 }.hasText)
+        assertTrue(baqarah.first { it.number == 100 }.hasText)
+        assertNull(baqarah.first { it.number == 100 }.translation)
+    }
+
+    @Test
+    fun all_6236_ayahs_are_available_in_all_114_surahs_without_a_network() {
+        val ayahs = SURAH_CATALOG.flatMap { repository.buildAyahs(it.number) }
+        assertEquals(6236, ayahs.size)
+        assertTrue(ayahs.all { it.hasText })
+        assertEquals((1..114).toSet(), BundledAyahText.offlineSurahs)
+    }
+
+    @Test
+    fun selected_translation_never_falls_back_to_the_wrong_language() {
+        var edition = translationOf("en")
+        val local = BundledQuranRepository(currentTranslation = { edition })
+        assertTrue(local.buildAyahs(1).all { it.translation != null })
+        for (language in listOf("ru", "uz-cyrl", "uz-latn")) {
+            edition = translationOf(language)
+            assertTrue(local.buildAyahs(1).all { it.hasText && it.translation == null })
+        }
     }
 
     @Test

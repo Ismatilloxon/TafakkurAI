@@ -14,10 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.tafakkurai.ui.LocalTf
 
-private enum class Step { INTRO, LOGIN, TELEGRAM, PHONE, OTP }
+private enum class Step { INTRO, LOGIN, TELEGRAM, EMAIL }
 
 /**
- * Drives the onboarding + auth flow: welcome carousel → login → phone → OTP.
+ * Drives the onboarding flow: welcome carousel → Telegram bot, email, Google, or Apple login.
  * [onFinished] fires once the user is authenticated (route to the app root).
  *
  * [start] is the spec's debug "Launch at": AUTO (intro on first run, login after
@@ -40,8 +40,6 @@ fun OnboardingRoot(
             }
         )
     }
-    var phoneE164 by remember { mutableStateOf("") }
-    var phoneDisplay by remember { mutableStateOf("") }
 
     Box(
         Modifier.fillMaxSize().background(c.bg1).windowInsetsPadding(WindowInsets.systemBars),
@@ -55,10 +53,8 @@ fun OnboardingRoot(
             Step.LOGIN -> LoginScreen(
                 auth = auth,
                 onAuthed = onFinished,
-                // Without this the PHONE/OTP steps below were unreachable — the login screen
-                // had no way to reach them, so the only working sign-in path was dead code.
-                onPhone = { step = Step.PHONE },
                 onTelegram = { step = Step.TELEGRAM },
+                onEmail = { step = Step.EMAIL },
             )
 
             Step.TELEGRAM -> TelegramLoginScreen(
@@ -67,23 +63,12 @@ fun OnboardingRoot(
                 onAuthed = onFinished,
             )
 
-            Step.PHONE -> PhoneEntryScreen(
+            Step.EMAIL -> EmailAuthScreen(
                 auth = auth,
                 onBack = { step = Step.LOGIN },
-                onCodeSent = { e164, display ->
-                    phoneE164 = e164
-                    phoneDisplay = display
-                    step = Step.OTP
-                },
+                onAuthed = onFinished,
             )
 
-            Step.OTP -> OtpScreen(
-                auth = auth,
-                phoneE164 = phoneE164,
-                phoneDisplay = phoneDisplay,
-                onBack = { step = Step.PHONE },
-                onVerified = onFinished,
-            )
         }
     }
 }

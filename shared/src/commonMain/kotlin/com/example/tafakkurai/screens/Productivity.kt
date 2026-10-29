@@ -10,13 +10,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tafakkurai.surfaces.session.FocusSessionViewModel
+import com.example.tafakkurai.surfaces.session.ActiveSurfaceSession
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.*
 import com.example.tafakkurai.i18n.LocalStrings
 import com.example.tafakkurai.i18n.tr
-import com.example.tafakkurai.habits.HabitStore
 import com.example.tafakkurai.prayer.deviceDateKey
+import com.example.tafakkurai.habits.HabitStore
 import com.example.tafakkurai.sync.ActivityLog
 import com.example.tafakkurai.tasks.data.TaskStore
 import com.example.tafakkurai.tasks.domain.CreateTaskCommand
@@ -27,7 +34,6 @@ import com.example.tafakkurai.ui.components.TfAddButton
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
 import com.example.tafakkurai.ui.components.TfTextField
-import kotlinx.coroutines.delay
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.koin.mp.KoinPlatform.getKoin
@@ -248,45 +254,21 @@ private fun ColumnScope.HabitsTab(onOpenHabits: () -> Unit) {
 private fun ColumnScope.FocusBody() {
     val c = LocalTf.current
     val strings = LocalStrings.current
-    val activity = remember { getKoin().get<ActivityLog>() }
+    val vm: FocusSessionViewModel = viewModel { FocusSessionViewModel(getKoin().get(), getKoin().get()) }
+    val state by vm.state.collectAsState()
     val taskStore = remember { getKoin().get<TaskStore>() }
-    val activityEvents by activity.events.collectAsState()
     val taskRevision = taskStore.revision
-    val total = 25 * 60
-    var remaining by remember { mutableStateOf(total) }
-    var running by remember { mutableStateOf(false) }
-    var isBreak by remember { mutableStateOf(false) }
-    var completionRecorded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(running, isBreak) {
-        while (running && remaining > 0) {
-            delay(1000)
-            remaining -= 1
-        }
-        if (remaining == 0 && !completionRecorded) {
-            activity.record(
-                "productivity",
-                if (isBreak) "focus_break_completed" else "focus_completed",
-                buildJsonObject { put("seconds", if (isBreak) 5 * 60 else total) },
-            )
-            completionRecorded = true
-            running = false
-        }
-    }
-
-    val completedToday = remember(activityEvents) {
-        activityEvents.count {
-            it.feature == "productivity" && it.type == "focus_completed" &&
-                it.localDate == deviceDateKey()
-        }
-    }
+    val remaining = state.remainingSeconds
+    val running = state.running
+    val isBreak = state.isBreak
+    val completedToday = state.completedToday
     val upcomingTasks = remember(taskRevision) {
         taskStore.onDate().filterNot { it.completed }.take(3)
     }
 
     val mm = (remaining / 60).toString().padStart(2, '0')
     val ss = (remaining % 60).toString().padStart(2, '0')
-    val sessionTotal = if (isBreak) 5 * 60 else total
+    val sessionTotal = state.durationSeconds
 
     ScrollBody {
         Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
@@ -306,52 +288,29 @@ private fun ColumnScope.FocusBody() {
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            FocusBtn("repeat", c.fg2, 52) {
-                activity.record("productivity", "focus_reset", buildJsonObject { put("remainingSeconds", remaining) })
-                remaining = total
-                running = false
-                isBreak = false
-                completionRecorded = false
+            FocusBtn("repeat", c.fg2, 52, strings["focus.reset"], vm::reset)
+            val actionKey = when {
+                running -> "focus.pause"
+                state.session?.status == ActiveSurfaceSession.PAUSED -> "focus.resume"
+                else -> "focus.start"
             }
+            val actionLabel = strings[actionKey]
             Box(
                 Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(c.accent)
-                    .then(pressScale({
-                        if (!running && remaining == 0) {
-                            remaining = if (isBreak) 5 * 60 else total
-                            completionRecorded = false
-                        }
-                        val starting = !running
-                        running = starting
-                        activity.record(
-                            "productivity",
-                            when {
-                                isBreak && starting -> "focus_break_started"
-                                isBreak -> "focus_break_paused"
-                                starting -> "focus_started"
-                                else -> "focus_paused"
-                            },
-                            buildJsonObject { put("remainingSeconds", remaining) },
-                        )
-                    }, 0.96f)),
+                    .then(pressScale(vm::toggle, 0.96f))
+                    .semantics { role = Role.Button; contentDescription = actionLabel },
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TfIcon(if (running) "pause" else "play", size = 22, color = Color.White)
-                    TfText(
-                        strings[if (running) "focus.pause" else "focus.start"],
-                        color = Color.White,
-                        size = 16f,
-                        weight = FontWeight.SemiBold,
-                    )
+                    TfText(actionLabel, color = Color.White, size = 16f, weight = FontWeight.SemiBold)
                 }
             }
-            FocusBtn("coffee", c.warn, 52) {
-                activity.record("productivity", "focus_break_selected", buildJsonObject { put("seconds", 5 * 60) })
-                remaining = 5 * 60
-                running = false
-                isBreak = true
-                completionRecorded = false
-            }
+            FocusBtn("coffee", c.warn, 52, strings["focus.break"], vm::startBreak)
+        }
+        state.errorKey?.let { errorKey ->
+            TfText(strings[errorKey], color = c.danger, size = 13f,
+                modifier = Modifier.padding(horizontal = HPAD.dp))
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -404,11 +363,12 @@ private fun ColumnScope.FocusBody() {
 private const val FOCUS_DAILY_TARGET = 4
 
 @Composable
-private fun FocusBtn(icon: String, color: Color, size: Int, onClick: () -> Unit) {
+private fun FocusBtn(icon: String, color: Color, size: Int, label: String, onClick: () -> Unit) {
     val c = LocalTf.current
     Box(
         Modifier.size(size.dp).clip(CircleShape).background(c.card2).border(0.5.dp, c.sep, CircleShape)
-            .then(pressScale(onClick, 0.9f)),
+            .then(pressScale(onClick, 0.9f))
+            .semantics { role = Role.Button; contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { TfIcon(icon, size = 22, color = color) }
 }

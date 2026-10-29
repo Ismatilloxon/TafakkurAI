@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tafakkur/backend/internal/activity"
 
 	"github.com/tafakkur/backend/internal/gamify"
 	"github.com/tafakkur/backend/internal/platform"
@@ -70,26 +71,28 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 
 	uid := platform.MustUserID(r.Context())
 	e, err := h.svc.Create(r.Context(), uid, NewEntry{
+		Command:  in.CommandContext,
 		ClientID: in.ClientID, Mode: in.Mode, Body: in.Text, Items: in.Items, Why: in.Why,
 		Category: in.Category, Mood: in.Mood, Emotions: in.Emotions, PhotoCount: in.PhotoCount,
 		HasAudio: in.HasAudio, HasVideo: in.HasVideo, LocationLabel: in.LocationLabel,
 		Favourite: in.Favourite, EntryDate: date,
 	})
 	if err != nil {
+		if errors.Is(err, activity.ErrInvalidCommand) {
+			platform.Error(w, 422, platform.CodeValidation, "valid activity context is required")
+			return
+		}
+		if errors.Is(err, activity.ErrConflict) {
+			platform.Error(w, 409, platform.CodeConflict, "activity identity was already used by another command")
+			return
+		}
+		if errors.Is(err, activity.ErrUnavailable) {
+			platform.Error(w, 503, platform.CodeUnavailable, "activity integration unavailable")
+			return
+		}
 		platform.Error(w, http.StatusInternalServerError, platform.CodeInternal, "could not save gratitude")
 		return
 	}
-
-	// Best-effort side effects: XP and the generic tracker mirror. Neither may fail
-	// the write the user actually asked for.
-	if h.gamify != nil {
-		_, _ = h.gamify.AwardOnce(r.Context(), uid, gamify.AwardCommand{
-			Event:          gamify.EventTrackerEntry,
-			IdempotencyKey: "gratitude:" + e.ID.String(),
-			LocalDate:      e.EntryDate,
-		})
-	}
-	h.mirrorToTracker(r, uid, e)
 
 	platform.JSON(w, http.StatusCreated, toDTO(e))
 }

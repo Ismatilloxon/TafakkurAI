@@ -35,6 +35,7 @@ class ActivityLog(
     private val newId: () -> String = ::activityUuidV4,
     remoteChanges: Flow<Set<String>> = emptyFlow(),
     scope: CoroutineScope? = null,
+    private val enqueueForSync: Boolean = true,
 ) {
     private val _events = MutableStateFlow(loadRecent())
     val events: StateFlow<List<RecordedActivity>> = _events.asStateFlow()
@@ -92,7 +93,6 @@ class ActivityLog(
         val payload = activityPayload(event)
         if (payload.length > MAX_PAYLOAD_CHARS) return false
 
-        var stored: RecordedActivity? = null
         val durable = runCatching {
             db.transaction {
                 val outbox = db.syncEventQueries
@@ -104,7 +104,6 @@ class ActivityLog(
                 if (activity.selectById(id).executeAsOneOrNull() != null) return@transaction
                 val user = outbox.currentUser().executeAsOneOrNull().orEmpty()
                 val persistedEvent = event.copy(userId = user)
-                stored = persistedEvent
                 activity.insertEvent(
                     id = persistedEvent.id,
                     userId = persistedEvent.userId,
@@ -118,7 +117,14 @@ class ActivityLog(
                     schemaVersion = persistedEvent.schemaVersion.toLong(),
                     properties = syncJson.encodeToString(JsonObject.serializer(), persistedEvent.properties),
                 )
-                enqueue(outbox, persistedEvent, payload, queuedAt)
+                if (enqueueForSync) enqueue(outbox, persistedEvent, payload, queuedAt)
+                // A source feature may own an enclosing transaction. Publish only after
+                // that outermost transaction commits, otherwise a rolled-back source write
+                // could briefly create a habit or award another in-memory projection.
+                afterCommit {
+                    _events.value = (listOf(persistedEvent) + _events.value.filterNot { it.id == persistedEvent.id })
+                        .take(MAX_IN_MEMORY_EVENTS)
+                }
             }
             true
         }.getOrDefault(false)
@@ -132,15 +138,26 @@ class ActivityLog(
         // Replaying an existing event id is a successful no-op. Feature stores use this
         // return value inside their own transaction, so reporting false here would turn a
         // harmless replay into a rolled-back source-of-truth write.
-        val inserted = stored ?: return true
-        _events.value = (listOf(inserted) + _events.value.filterNot { it.id == inserted.id })
-            .take(MAX_IN_MEMORY_EVENTS)
         return true
     }
 
     /** Current local day's connected plan projection. */
-    fun todayPlan(date: String = localDate()): List<ActivityPlanProjection> =
-        projectTodayActivities(_events.value, date)
+    fun todayPlan(date: String = localDate()): List<ActivityPlanProjection> {
+        // The observable stream is a bounded invalidation window. Read this indexed civil
+        // date from the durable ledger so a long day cannot evict a session's original start
+        // or one of the learned items needed to reconcile offline completion.
+        val events = runCatching {
+            db.activityEventQueries.selectForDate(date, mapper = ::recordedActivityFromFields)
+                .executeAsList()
+        }.getOrElse { _events.value }
+        return projectTodayActivities(events, date)
+    }
+
+    /** Durable ordering survives process death and a clock moved backwards. */
+    fun latestFeatureTimestamp(feature: String): Long {
+        val owner = db.syncEventQueries.currentUser().executeAsOneOrNull().orEmpty()
+        return db.activityEventQueries.latestFeatureTimestamp(feature, owner).executeAsOneOrNull()?.MAX ?: 0L
+    }
 
     /** Re-read after a remote merge or account switch. */
     fun refresh() {

@@ -257,6 +257,9 @@ func (e *Event) validateActivityEvent() error {
 	// localDate is the product's civil-day attribution, not necessarily the wall-clock
 	// day of OccurredAt. A compensation made today can legitimately target yesterday's
 	// sleep or prayer row; requiring derivation from the instant would reject that fact.
+	if e.Feature == islamicStudyFeature {
+		return e.validateIslamicStudyActivity(activity)
+	}
 	return nil
 }
 

@@ -2,6 +2,10 @@ package com.example.tafakkurai.quran
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,21 +39,21 @@ class MushafPageViewModel(
     private val _state = MutableStateFlow(MushafUiState())
     val state: StateFlow<MushafUiState> = _state.asStateFlow()
 
+    private val pages = mutableMapOf<Int, MushafPage>()
+    private val ayahPages = mutableMapOf<Int, Int>()
+    private var opening: Job? = null
+    private var navigation: Job? = null
+    private var navigationId = 0L
+    private var requestedAyah: Int? = null
+
     init { open() }
 
     /** Jumps to the page an ayah is printed on — used to follow the recitation. */
     fun showAyah(ayahNumber: Int) {
-        val pages = _state.value.pageNumbers
-        if (pages.isEmpty()) return
-        viewModelScope.launch {
-            val target = pages.indexOfFirst { number ->
-                runCatching { repository.getPage(number) }.getOrNull()
-                    ?.lines?.filterIsInstance<MushafLine.Verse>()
-                    ?.any { line -> line.words.any { it.surahNumber == surahNumber && it.ayahNumber == ayahNumber } }
-                    ?: false
-            }
-            if (target >= 0 && target != _state.value.index) select(target)
-        }
+        if (ayahNumber < 1 || requestedAyah == ayahNumber) return
+        requestedAyah = ayahNumber
+        // Keep a request made before chapter metadata arrives, including after a failed open.
+        followAyah(ayahNumber)
     }
 
     fun next() = select(_state.value.index + 1)
@@ -57,43 +61,139 @@ class MushafPageViewModel(
     fun previous() = select(_state.value.index - 1)
 
     fun select(index: Int) {
-        val pages = _state.value.pageNumbers
-        if (index !in pages.indices || index == _state.value.index) return
-        _state.update { it.copy(index = index) }
-        loadCurrent()
+        if (index !in _state.value.pageNumbers.indices) return
+        requestedAyah = null
+        loadPage(index)
     }
 
-    fun retry() { if (_state.value.pageNumbers.isEmpty()) open() else loadCurrent() }
+    fun retry() {
+        when {
+            _state.value.pageNumbers.isEmpty() -> open()
+            requestedAyah != null -> followAyah(requestedAyah!!)
+            else -> loadPage(_state.value.index)
+        }
+    }
 
     private fun open() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            val range = runCatching { repository.pagesOf(surahNumber) }.getOrNull()
-            if (range == null) {
+        opening?.cancel()
+        opening = viewModelScope.launch {
+            _state.update { it.copy(page = null, isLoading = true, error = null) }
+            val range = try {
+                repository.pagesOf(surahNumber).also { require(!it.isEmpty()) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isLoading = false, error = "quran.mushaf.pages_load_failed") }
                 return@launch
             }
+            currentCoroutineContext().ensureActive()
             _state.update { it.copy(pageNumbers = range.toList(), index = 0) }
-            loadCurrent()
+            val ayah = requestedAyah
+            if (ayah != null) followAyah(ayah) else loadPage(0)
         }
     }
 
-    private fun loadCurrent() {
-        val number = _state.value.pageNumber ?: return
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            runCatching { repository.getPage(number) }
-                .onSuccess { page ->
-                    // Ignore a page that arrived after the reader turned past it.
-                    if (_state.value.pageNumber != number) return@onSuccess
-                    _state.update { it.copy(page = page, isLoading = false) }
-                }
-                .onFailure {
-                    if (_state.value.pageNumber != number) return@onFailure
-                    _state.update { it.copy(isLoading = false, error = "quran.mushaf.page_load_failed") }
-                }
-            // The next page is nearly always the next thing wanted; fetch it while reading.
-            (repository as? QuranComMushafPageRepository)?.prefetch(number + 1)
+    private fun loadPage(index: Int) {
+        val number = _state.value.pageNumbers.getOrNull(index) ?: return
+        val request = beginNavigation()
+        val cached = pages[number]
+        // A new page number must never be presented above the previous page's text.
+        _state.update { it.copy(index = index, page = cached, isLoading = cached == null, error = null) }
+        if (cached != null) return
+        navigation = viewModelScope.launch {
+            try {
+                val page = getPage(number)
+                if (request == navigationId) display(page)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failNavigation(request)
+            }
         }
     }
+
+    private fun followAyah(ayahNumber: Int) {
+        val request = beginNavigation()
+        if (_state.value.pageNumbers.isEmpty()) return
+        val current = _state.value.page
+        if (current != null && current.containsAyah(ayahNumber)) {
+            display(current)
+            return
+        }
+        val cached = ayahPages[ayahNumber]?.let(pages::get)
+        if (cached != null) {
+            display(cached)
+            return
+        }
+        _state.update { it.copy(isLoading = true, error = null) }
+        navigation = viewModelScope.launch {
+            try {
+                val page = findAyahPage(ayahNumber)
+                if (request == navigationId) display(page)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failNavigation(request)
+            }
+        }
+    }
+
+    private fun beginNavigation(): Long {
+        navigation?.cancel()
+        return ++navigationId
+    }
+
+    private fun display(page: MushafPage) {
+        val index = _state.value.pageNumbers.indexOf(page.number)
+        if (index < 0) return
+        _state.update { it.copy(index = index, page = page, isLoading = false, error = null) }
+    }
+
+    private fun failNavigation(request: Long) {
+        if (request != navigationId) return
+        _state.update { it.copy(page = null, isLoading = false, error = "quran.mushaf.page_load_failed") }
+    }
+
+    /** Quran verse order is monotonic across pages; finding a distant ayah needs only a few pages. */
+    private suspend fun findAyahPage(ayahNumber: Int): MushafPage {
+        val numbers = _state.value.pageNumbers
+        var first = 0
+        var last = numbers.lastIndex
+        while (first <= last) {
+            val middle = (first + last) / 2
+            val page = getPage(numbers[middle])
+            val ayahs = page.ayahNumbers()
+            require(ayahs.isNotEmpty())
+            when {
+                ayahNumber in ayahs -> return page
+                ayahNumber < ayahs.min() -> last = middle - 1
+                else -> first = middle + 1
+            }
+        }
+        error("quran.mushaf.page_load_failed")
+    }
+
+    private suspend fun getPage(number: Int): MushafPage {
+        pages[number]?.let { return it }
+        val page = repository.getPage(number)
+        // Some adapters do not cooperate with cancellation until the response has arrived.
+        currentCoroutineContext().ensureActive()
+        require(page.number == number)
+        pages[number] = page
+        page.ayahNumbers().forEach { ayah ->
+            ayahPages[ayah] = minOf(ayahPages[ayah] ?: number, number)
+        }
+        return page
+    }
+
+    private fun MushafPage.ayahNumbers(): Set<Int> = lines
+        .filterIsInstance<MushafLine.Verse>()
+        .flatMap { it.words }
+        .filter { it.surahNumber == surahNumber }
+        .mapTo(mutableSetOf()) { it.ayahNumber }
+
+    private fun MushafPage.containsAyah(ayahNumber: Int): Boolean = lines
+        .filterIsInstance<MushafLine.Verse>()
+        .any { line -> line.words.any { it.surahNumber == surahNumber && it.ayahNumber == ayahNumber } }
 }

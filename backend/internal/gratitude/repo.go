@@ -34,10 +34,18 @@ func scanEntry(row pgx.Row) (Entry, error) {
 // therefore updates the same row instead of creating a duplicate — the write path
 // is idempotent, which is what lets the client retry freely after a flaky network.
 func (r *Repo) Upsert(ctx context.Context, e Entry) (Entry, error) {
+	return upsertEntry(ctx, r.pool, e)
+}
+func (r *Repo) UpsertTx(ctx context.Context, tx pgx.Tx, e Entry) (Entry, error) {
+	return upsertEntry(ctx, tx, e)
+}
+func upsertEntry(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, e Entry) (Entry, error) {
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()
 	}
-	row := r.pool.QueryRow(ctx, `
+	row := q.QueryRow(ctx, `
 		INSERT INTO gratitude_entries
 			(id, user_id, client_id, mode, body, items, why, category, mood, emotions,
 			 photo_count, has_audio, has_video, location_label, favourite, entry_date)

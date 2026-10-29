@@ -1,6 +1,9 @@
 package com.example.tafakkurai
 
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
+import com.example.tafakkurai.ai.IosLocalAiCipher
+import com.example.tafakkurai.ai.IosOnDeviceLanguageModel
 import com.example.tafakkurai.db.DatabaseDriverFactory
 import com.example.tafakkurai.location.PrayerLocationManager
 import com.example.tafakkurai.quran.IosAudioFileStore
@@ -37,10 +40,12 @@ private fun iosApiBaseUrl(): String {
     return if (allowed.endsWith('/')) allowed else "$allowed/"
 }
 
-fun MainViewController() = ComposeUIViewController {
+/** Also used by native App Intents after process death, before any Compose view exists. */
+fun initializeIosApp() {
     if (KoinPlatform.getKoinOrNull() == null) {
         initKoin(
-            ApiConfig(baseUrl = iosApiBaseUrl()),
+            if (LocalOnlyMode.enabled) ApiConfig(baseUrl = "https://localhost.invalid/", backendEnabled = false)
+            else ApiConfig(baseUrl = iosApiBaseUrl()),
             Darwin.create(),
             // Keychain-backed, so the session outlives the process. The default
             // InMemoryTokenProvider dropped it on every launch.
@@ -48,6 +53,8 @@ fun MainViewController() = ComposeUIViewController {
             audioPlayer = IosAyahAudioPlayer(),
             audioFileStore = IosAudioFileStore(),
             healthBridge = HealthKitSleepBridge(),
+            languageModel = IosOnDeviceLanguageModel(),
+            aiCipher = IosLocalAiCipher(),
         ) {
             modules(module {
                 single { DatabaseDriverFactory() }
@@ -55,5 +62,13 @@ fun MainViewController() = ComposeUIViewController {
             })
         }
     }
+}
+
+// The default FocusableAboveKeyboard pans the whole root view up, which pushes headers under
+// the status bar. The app shell resizes with imePadding instead, like Android adjustResize.
+fun MainViewController() = ComposeUIViewController(
+    configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
+) {
+    initializeIosApp()
     App()
 }

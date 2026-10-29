@@ -75,7 +75,7 @@ func codeMessage(code string, ttl time.Duration) string {
 // retries an update it thinks failed, and a poison message would loop forever.
 func (b *Bot) Dispatch(ctx context.Context, u Update) {
 	msg := u.Message
-	if msg == nil || msg.From == nil || msg.From.IsBot {
+	if msg == nil || msg.From == nil || msg.From.IsBot || msg.Chat.Type != "private" || msg.Chat.ID != msg.From.ID {
 		return
 	}
 

@@ -31,6 +31,10 @@ INSERT OR IGNORE INTO activityEvent (
 selectById:
 SELECT * FROM activityEvent WHERE id = ?;
 
+latestFeatureTimestamp:
+SELECT MAX(occurredAt) FROM activityEvent
+WHERE feature = :feature AND userId = :userId;
+
 selectRecent:
 SELECT * FROM activityEvent ORDER BY occurredAt DESC LIMIT ?;
 

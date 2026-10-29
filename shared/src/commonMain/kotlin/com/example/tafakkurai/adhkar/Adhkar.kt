@@ -8,6 +8,10 @@ import com.example.tafakkurai.prayer.deviceDateKey
 import com.example.tafakkurai.spiritual.AdhkarPersistence
 import com.example.tafakkurai.spiritual.AdhkarWriteScope
 import com.example.tafakkurai.spiritual.AdhkarWriteTransaction
+import com.example.tafakkurai.surfaces.session.SurfaceSessionRepository
+import com.example.tafakkurai.surfaces.session.ActiveSurfaceSession
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.example.tafakkurai.sync.ActivityLog
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -215,6 +219,7 @@ class AdhkarStore(
     private val activity: ActivityLog? = null,
     private val writes: AdhkarWriteTransaction? = null,
     private val now: () -> Long = ::epochMillis,
+    private val sessions: SurfaceSessionRepository? = null,
 ) {
     private var marks by mutableStateOf<Map<String, Set<String>>>(emptyMap())
     private var loadedFor = ""
@@ -226,6 +231,9 @@ class AdhkarStore(
         val key = todayKey()
         marks = storage.marksFor(key)
         loadedFor = key
+        sessions?.find("adhkar")?.let { active ->
+            if (active.checkpoint.substringBefore('|') != key) sessions.end(active.id)
+        }
     }
 
     private fun ensureToday() {
@@ -248,6 +256,28 @@ class AdhkarStore(
     }
 
     fun percentOf(category: AdhkarCategory): Int = (progressOf(category) * 100).toInt()
+
+    val activeSessions: StateFlow<List<ActiveSurfaceSession>> = sessions?.sessions ?: MutableStateFlow(emptyList())
+
+    fun startSession(category: AdhkarCategory): Boolean {
+        ensureToday()
+        return sessions?.startProgress("adhkar", "adhkar.category.${category.id}", "adhkar",
+            doneCount(category), totalCount(category), checkpoint = "$loadedFor|${category.id}") != null
+    }
+
+    fun endSession() {
+        sessions?.find("adhkar")?.let { sessions.end(it.id) }
+    }
+
+    private fun projectSession(category: AdhkarCategory, nextCount: Int) {
+        val active = sessions?.find("adhkar") ?: return
+        val parts = active.checkpoint.split('|')
+        if (parts.getOrNull(0) != loadedFor) {
+            check(sessions.end(active.id))
+        } else if (parts.getOrNull(1) == category.id) {
+            check(sessions.updateProgress(active.id, nextCount.coerceIn(0, active.total), active.total))
+        }
+    }
 
     fun toggle(category: AdhkarCategory, itemId: String) {
         ensureToday()
@@ -304,6 +334,7 @@ class AdhkarStore(
                         localDateOverride = date,
                     ) ?: true,
                 ) { "Could not append adhkar ActivityEvent" }
+                projectSession(category, doneCount(category) + if (completed) 1 else -1)
             }
         }
         if (activity != null) return false

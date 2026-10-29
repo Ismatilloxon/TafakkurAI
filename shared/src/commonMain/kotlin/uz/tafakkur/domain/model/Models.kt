@@ -60,7 +60,9 @@ data class GoogleLogin(
 /** Sign-in intent handed to AuthRepository.signIn. */
 sealed interface AuthProvider {
     data class Google(val idToken: String) : AuthProvider
-    data class Apple(val idToken: String) : AuthProvider
+    data class Apple(val idToken: String, val authorizationCode: String? = null) : AuthProvider
+    /** Email/password authentication. [register] selects account creation vs sign-in. */
+    data class Email(val email: String, val password: String, val register: Boolean) : AuthProvider
     data class Phone(val verificationId: String, val code: String) : AuthProvider
 }
 

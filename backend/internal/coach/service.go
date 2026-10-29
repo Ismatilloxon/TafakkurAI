@@ -24,6 +24,11 @@ func NewService(repo *Repo, claude *Client) *Service {
 	return &Service{repo: repo, claude: claude}
 }
 
+// Available is checked before opening SSE and again before any persistence.
+func (s *Service) Available() bool {
+	return s.claude != nil && strings.TrimSpace(s.claude.apiKey) != ""
+}
+
 type MessageDTO struct {
 	ID        string `json:"id"`
 	Role      string `json:"role"`
@@ -41,6 +46,9 @@ type HistoryPage struct {
 // onDelta, then persists the assistant's reply. It returns the conversation id
 // (created here if the caller passed none).
 func (s *Service) StreamMessage(ctx context.Context, userID uuid.UUID, convID *uuid.UUID, text string, onDelta func(string) error) (uuid.UUID, error) {
+	if !s.Available() {
+		return uuid.Nil, ErrNotConfigured
+	}
 	var cid uuid.UUID
 	if convID != nil {
 		ok, err := s.repo.ConversationOwnedBy(ctx, *convID, userID)

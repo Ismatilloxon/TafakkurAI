@@ -1,0 +1,33 @@
+-- Device-specific session clocks, command receipts and minimal native projections.
+-- Never synchronize these rows; meaningful source actions use ActivityEvent/outbox.
+CREATE TABLE nativeSurfaceState (
+    stateKey TEXT NOT NULL PRIMARY KEY,
+    payload TEXT NOT NULL
+);
+
+selectAll:
+SELECT stateKey, payload FROM nativeSurfaceState ORDER BY stateKey;
+
+selectOne:
+SELECT payload FROM nativeSurfaceState WHERE stateKey = ?;
+
+put:
+INSERT OR REPLACE INTO nativeSurfaceState(stateKey, payload) VALUES (?, ?);
+
+remove:
+DELETE FROM nativeSurfaceState WHERE stateKey = ?;
+
+clear:
+DELETE FROM nativeSurfaceState;
+
+reviewDecks:
+SELECT d.id, d.name,
+       COUNT(f.id) AS total,
+       SUM(CASE WHEN f.due <= :at AND f.ignored = 0 THEN 1 ELSE 0 END) AS due
+FROM deck d LEFT JOIN flashcard f ON f.deckId = d.id
+GROUP BY d.id, d.name ORDER BY due DESC, d.createdAt DESC;
+
+dhikrRevision:
+SELECT id FROM activityEvent
+WHERE userId = :userId AND feature = 'dhikr' AND entityId = :entityId AND localDate = :localDate
+ORDER BY occurredAt DESC, id DESC LIMIT 1;

@@ -25,6 +25,7 @@ import platform.Foundation.create
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlock
 import platform.Security.kSecAttrAccount
@@ -60,32 +61,41 @@ actual class SecureStore : KeyValueStore {
         if (status != STATUS_SUCCESS) {
             // errSecItemNotFound is the normal "nothing stored yet" answer; anything else means
             // the Keychain is refusing us and the session will silently fail to persist.
-            if (status != STATUS_ITEM_NOT_FOUND) warn("read '$key'", status)
+            if (status != STATUS_ITEM_NOT_FOUND) throw SecureStorageException()
             return@memScoped null
         }
 
         // CFBridgingRelease takes ownership of the +1 reference SecItemCopyMatching returned.
-        val data = CFBridgingRelease(out.value) as? NSData ?: return@memScoped null
-        data.toUtf8String()
+        val data = CFBridgingRelease(out.value) as? NSData ?: throw SecureStorageException()
+        data.toUtf8String() ?: throw SecureStorageException()
     }
 
     actual override fun put(key: String, value: String?) {
-        // Delete-then-add rather than SecItemUpdate: one code path for insert and replace, and
-        // it is also how a null value deletes the entry.
         val existing = newQuery(key)
-        SecItemDelete(existing)
-        CFRelease(existing)
-        if (value == null) return
-
-        memScoped {
-            val add = newQuery(key)
+        try {
+            if (value == null) {
+                val status = SecItemDelete(existing)
+                if (status != STATUS_SUCCESS && status != STATUS_ITEM_NOT_FOUND) throw SecureStorageException()
+                return
+            }
+            // Update atomically. Failed replacement must preserve the earlier deletion JWT/key.
             val payload = CFBridgingRetain(value.toNSData())
-            CFDictionaryAddValue(add, kSecValueData, payload)
-            CFDictionaryAddValue(add, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlock)
-            val status = SecItemAdd(add, null)
-            payload?.let { CFRelease(it) }
-            CFRelease(add)
-            if (status != STATUS_SUCCESS) warn("write '$key'", status)
+            val changes = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)!!
+            try {
+                CFDictionaryAddValue(changes, kSecValueData, payload)
+                CFDictionaryAddValue(changes, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlock)
+                val updated = SecItemUpdate(existing, changes)
+                if (updated == STATUS_SUCCESS) return
+                if (updated != STATUS_ITEM_NOT_FOUND) throw SecureStorageException()
+                CFDictionaryAddValue(existing, kSecValueData, payload)
+                CFDictionaryAddValue(existing, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlock)
+                if (SecItemAdd(existing, null) != STATUS_SUCCESS) throw SecureStorageException()
+            } finally {
+                payload?.let { CFRelease(it) }
+                CFRelease(changes)
+            }
+        } finally {
+            CFRelease(existing)
         }
     }
 
@@ -109,10 +119,6 @@ actual class SecureStore : KeyValueStore {
         service?.let { CFRelease(it) }
         account?.let { CFRelease(it) }
         return query
-    }
-
-    private fun warn(what: String, status: Int) {
-        println("SecureStore: Keychain failed to $what (OSStatus $status)")
     }
 
     private companion object {

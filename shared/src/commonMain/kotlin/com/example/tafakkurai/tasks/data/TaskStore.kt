@@ -90,7 +90,8 @@ class TaskStore(
     ): Boolean {
         val index = _tasks.indexOfFirst { it.id == id }
         if (index < 0 || _tasks[index].completed == completed) return false
-        val stamp = now()
+        // A clock tie or adjustment must not let an earlier event win over this action.
+        val stamp = maxOf(now(), _tasks[index].updatedAt + 1L)
         val updated = _tasks[index].copy(
             completedAt = stamp.takeIf { completed },
             updatedAt = stamp,
@@ -113,7 +114,7 @@ class TaskStore(
 
     fun delete(id: String, actionOrigin: TaskOrigin = TaskOrigin.USER): Boolean {
         val task = byId(id) ?: return false
-        val stamp = now()
+        val stamp = maxOf(now(), task.updatedAt + 1L)
         val persisted = runCatching {
             db.transaction {
                 q.softDelete(stamp, id)
@@ -154,6 +155,7 @@ class TaskStore(
             feature = FEATURE,
             type = type,
             entityId = task.id,
+            occurredAtOverride = task.updatedAt,
             source = actionOrigin.id,
             properties = buildJsonObject {
                 put("task_id", task.id)

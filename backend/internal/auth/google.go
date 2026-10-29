@@ -188,7 +188,7 @@ func (g *GoogleOAuth) Poll(ctx context.Context, state string) (GooglePollRespons
 	if err != nil {
 		return GooglePollResponse{}, err
 	}
-	sess, err := issueSession(g.jwt, acc)
+	sess, err := issueSession(ctx, g.jwt, acc)
 	if err != nil {
 		return GooglePollResponse{}, err
 	}
@@ -244,12 +244,8 @@ func randomURLSafe(n int) (string, error) {
 
 // issueSession is the one place access + refresh tokens and the profile payload
 // are assembled, shared by every provider.
-func issueSession(jwt *Manager, acc user.Account) (SessionResponse, error) {
-	access, err := jwt.IssueAccess(acc.User.ID)
-	if err != nil {
-		return SessionResponse{}, err
-	}
-	refresh, err := jwt.IssueRefresh(acc.User.ID)
+func issueSession(ctx context.Context, jwt *Manager, acc user.Account) (SessionResponse, error) {
+	access, refresh, err := jwt.CreatePair(ctx, acc.User.ID)
 	if err != nil {
 		return SessionResponse{}, err
 	}

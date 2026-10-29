@@ -39,6 +39,7 @@ class SyncEngine(
     private val api: SyncApi,
     private val metadata: String,
     private val now: () -> Long = ::epochMillis,
+    private val backendEnabled: Boolean = true,
 ) {
     private val gate = Mutex()
     private val remoteActivityEvents = RemoteActivityEventApplier(db)
@@ -72,14 +73,20 @@ class SyncEngine(
      */
     fun attach(userId: String, timezone: String, onSkipped: (String, String) -> Unit = { _, _ -> }) {
         if (userId.isBlank()) return
-        this.userId = userId
         val q = db.syncEventQueries
+        q.seedSession()
+        val boundUser = q.currentUser().executeAsOneOrNull().orEmpty()
+        check(boundUser.isBlank() || boundUser == userId) { "Account preparation is required before switching sync identity" }
+        q.setCapture(0)
+        q.setSession(userId, timezone)
+        this.userId = userId
 
-        runCatching { q.seedSession() }
-        runCatching { q.setCapture(0) }
-        runCatching { q.setSession(userId, timezone) }
-        runCatching { q.adoptAnonymousActivities(userId, userId, now()) }
-        runCatching { db.activityEventQueries.adoptAnonymousUser(userId) }
+        // Local profiles retain their durable activity ledger without capture or transport.
+        if (!backendEnabled) {
+            SyncSchema.installTriggers(driver, emptyList(), policy = { SyncSchema.Policy(it, false) })
+            tables = emptyMap()
+            return
+        }
 
         val policies: Map<String, SyncSchema.Policy> = runCatching {
             q.policies { entity, feature, enabled ->
@@ -97,7 +104,6 @@ class SyncEngine(
         tables = captured.associateBy { it.name }
 
         outbox.recoverInflight(now())
-        outbox.dropExhausted(MAX_RETRIES)
 
         for (table in captured) {
             val key = "backfill:$userId:${table.name}"
@@ -106,26 +112,46 @@ class SyncEngine(
             outbox.bump(key)
         }
 
-        runCatching { q.setCapture(1) }
+        q.setCapture(1)
     }
 
     /**
-     * Sign-out. Capture stops, and this account's queue and cursor are deleted so the
-     * next account cannot inherit them.
+     * Stops capture. Expired sessions retain their account-scoped queue and source rows,
+     * quarantined until the same account authenticates again. An explicit local wipe may
+     * discard them only after the user has chosen to remove the account's local data.
      *
      * The feature tables themselves are cleared by [wipeLocalData], which is a separate
      * decision: on a shared device it must happen, on a single-user device keeping the
      * rows means the next launch is instant instead of blank.
      */
     fun detach(clearAccountQueue: Boolean = true) {
-        runCatching {
+        try {
+            db.syncEventQueries.seedSession()
             db.syncEventQueries.setCapture(0)
             db.syncEventQueries.setSession("", "UTC")
+        } finally {
+            if (clearAccountQueue && userId.isNotBlank()) outbox.clearAccount(userId)
+            userId = ""
+            tables = emptyMap()
         }
-        if (clearAccountQueue && userId.isNotBlank()) outbox.clearAccount(userId)
-        userId = ""
-        tables = emptyMap()
     }
+
+    /** Quiesces an in-flight sync before a destructive server request; local work is retained. */
+    suspend fun pauseForAccountDeletion() = gate.withLock {
+        detach(clearAccountQueue = false)
+    }
+
+    /** Account binding changes share the same lock as upload/pull and remain quarantined on failure. */
+    suspend fun prepareAccountBinding(block: suspend () -> Unit) = gate.withLock {
+        detach(clearAccountQueue = false)
+        block()
+    }
+
+    /** Generic row inspection for the account privacy boundary, without reading private payloads. */
+    fun hasLocalAccountRows(excludingTables: Set<String> = emptySet()): Boolean =
+        SyncSchema.localAccountTableNames(driver).filterNot { it in excludingTables }.any { name ->
+            driver.rawQuery("SELECT 1 FROM \"$name\" LIMIT 1", 1).isNotEmpty()
+        } || driver.rawQuery("SELECT 1 FROM syncEvent LIMIT 1", 1).isNotEmpty()
 
     /**
      * Deletes every account-data table's rows without emitting a single sync event.
@@ -139,16 +165,19 @@ class SyncEngine(
      */
     fun wipeLocalData() {
         val q = db.syncEventQueries
-        runCatching { q.setCapture(0) }
-        try {
-            q.transaction {
-                for (name in SyncSchema.localAccountTableNames(driver)) {
-                    driver.exec("DELETE FROM \"$name\"")
-                }
+        q.setCapture(0)
+        q.transaction {
+            for (name in SyncSchema.localAccountTableNames(driver)) {
+                driver.exec("DELETE FROM \"$name\"")
             }
-        } finally {
-            runCatching { q.setCapture(1) }
+            q.deleteAllEvents()
+            q.deleteAllCursors()
+            q.resetMetrics()
+            q.setSession("", "UTC")
         }
+        // Wiping never re-arms capture. Only a prepared authenticated attach may do that.
+        userId = ""
+        tables = emptyMap()
     }
 
     /**
@@ -170,15 +199,16 @@ class SyncEngine(
         revokeRemoteSession: suspend () -> Unit = {},
     ) {
         runCatching { sync(SyncReason.Manual) }
-        // Revoke while credentials and the old local rows still exist. The auth repository
-        // clears secure tokens even when the network call fails; its mutation audit row is
-        // deliberately created before the local wipe below, so no sign-out residue survives.
-        runCatching { revokeRemoteSession() }
-        try {
-            if (wipeLocal) wipeLocalData()
-        } finally {
-            // A failed local wipe must never leave capture armed under a signed-out account.
-            detach(clearAccountQueue = true)
+        gate.withLock {
+            // An in-flight pull cannot write rows back after this wipe. Revoke while the
+            // old credentials still exist; any mutation audit row is removed by the wipe.
+            runCatching { revokeRemoteSession() }
+            try {
+                if (wipeLocal) wipeLocalData()
+            } finally {
+                // A failed local wipe must never leave capture armed under a signed-out account.
+                detach(clearAccountQueue = wipeLocal)
+            }
         }
     }
 
@@ -196,6 +226,7 @@ class SyncEngine(
      * exception to handle at four different call sites.
      */
     suspend fun sync(reason: SyncReason): SyncOutcome = gate.withLock {
+        if (!backendEnabled) return SyncOutcome.NotSignedIn
         val user = userId
         if (user.isBlank()) return SyncOutcome.NotSignedIn
         val started = now()
@@ -207,6 +238,9 @@ class SyncEngine(
 
         try {
             pushed = push(user)
+            // Deferred/rejected local work must not be overwritten by older server rows.
+            if (outbox.pendingCount(user) > 0L) error("Local changes are awaiting delivery")
+            requireActiveAccount(user)
             pulled = pull(user)
         } catch (t: Throwable) {
             // Cancellation must propagate — it means the app is going away, not that
@@ -232,16 +266,17 @@ class SyncEngine(
         var rounds = 0
         while (rounds < MAX_PUSH_ROUNDS) {
             rounds++
+            requireActiveAccount(user)
             val claimed = outbox.claim(user, BATCH_SIZE, now())
             if (claimed.isEmpty()) return total
 
             val outgoing = claimed.mapNotNull { event -> toDto(event)?.let { event to it } }
             val outgoingIds = outgoing.mapTo(hashSetOf()) { it.first.id }
             claimed.filterNot { it.id in outgoingIds }.forEach {
-                // The referenced table disappeared and there is no inline activity payload.
-                // It can never become deliverable, so do not wedge it in the retry queue.
-                outbox.ack(it.id)
-                outbox.bump(SyncOutbox.M_DROPPED)
+                // Keep unavailable source work for diagnosis/recovery instead of claiming
+                // that a missing local table proves the user's change was delivered.
+                outbox.requeue(it.id, "Source unavailable", now())
+                outbox.bump(SyncOutbox.M_RETRIED)
             }
             val dtos = outgoing.map { it.second }
             if (dtos.isEmpty()) {
@@ -249,9 +284,9 @@ class SyncEngine(
             }
 
             val response = try {
+                requireActiveAccount(user)
                 api.push(dtos)
             } catch (t: Throwable) {
-                if (t is kotlinx.coroutines.CancellationException) throw t
                 // Whole batch undelivered: put every claimed event back and stop. Retrying
                 // immediately would hit the same dead network.
                 outgoing.forEach { (event, _) -> outbox.requeue(event.id, t.message, now()) }
@@ -265,13 +300,14 @@ class SyncEngine(
             val verdicts = response.results.associateBy { it.id }
             for ((event, _) in outgoing) {
                 val verdict = verdicts[event.id]
-                if (verdict != null && verdict.status in EventStatus.TERMINAL) {
+                val delivered = verdict?.status == EventStatus.APPLIED || verdict?.status == EventStatus.DUPLICATE ||
+                    (verdict?.status == EventStatus.STALE && event.payload == null)
+                if (delivered) {
                     outbox.ack(event.id)
-                    when (verdict.status) {
+                    when (verdict?.status) {
                         EventStatus.APPLIED -> outbox.bump(SyncOutbox.M_APPLIED)
                         EventStatus.DUPLICATE -> outbox.bump(SyncOutbox.M_DUPLICATE)
                         EventStatus.STALE -> outbox.bump(SyncOutbox.M_STALE)
-                        EventStatus.REJECTED -> outbox.bump(SyncOutbox.M_REJECTED)
                     }
                     total++
                 } else {
@@ -280,6 +316,7 @@ class SyncEngine(
                     // change is not.
                     outbox.requeue(event.id, verdict?.reason, now())
                     outbox.bump(SyncOutbox.M_RETRIED)
+                    if (verdict?.status == EventStatus.REJECTED) outbox.bump(SyncOutbox.M_REJECTED)
                 }
             }
 
@@ -349,7 +386,9 @@ class SyncEngine(
         var pages = 0
 
         while (pages < MAX_PULL_PAGES) {
+            requireActiveAccount(user)
             val page = api.pull(cursor, PULL_LIMIT)
+            requireActiveAccount(user)
             pages++
             outbox.bump(SyncOutbox.M_PULL_PAGES)
 
@@ -404,7 +443,7 @@ class SyncEngine(
                 }
             }
         } finally {
-            runCatching { q.setCapture(1) }
+            runCatching { q.setCapture(if (userId == user) 1 else 0) }
         }
 
         if (touched.isNotEmpty()) _remoteChanges.tryEmit(touched)
@@ -426,8 +465,10 @@ class SyncEngine(
         const val MAX_PUSH_ROUNDS = 20
         const val MAX_PULL_PAGES = 20
 
-        /** After this many failures an event is assumed permanently unacceptable. */
-        const val MAX_RETRIES = 10
+    }
+
+    private fun requireActiveAccount(expectedUser: String) {
+        check(userId == expectedUser && expectedUser.isNotBlank()) { "Sync account is no longer active" }
     }
 }
 

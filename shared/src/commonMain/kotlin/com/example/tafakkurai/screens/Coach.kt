@@ -1,6 +1,7 @@
 package com.example.tafakkurai.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -10,6 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -54,7 +58,7 @@ fun CoachScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(c.green))
-                    TfText(tr("coach.mode"), color = c.green, size = 12f)
+                    TfText(tr("ai.private"), color = c.green, size = 12f)
                 }
             }
         }
@@ -66,15 +70,20 @@ fun CoachScreen(
 private fun ColumnScope.ChatTab(vm: CoachViewModel, onOpenSettings: () -> Unit) {
     val strings = LocalStrings.current
     val listState = rememberLazyListState()
+    val focusManager = LocalFocusManager.current
     val visibleItems = vm.messages.size + if (
-        vm.proposal != null || vm.execution != null || vm.cloudUnavailable || vm.cloudDisabled
+        vm.proposal != null || vm.execution != null || vm.errorKey != null
     ) 1 else 0
-    LaunchedEffect(visibleItems, vm.messages.lastOrNull()?.text, vm.proposal, vm.execution) {
+    // The list shrinks when the keyboard opens; keep the latest message in view.
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    LaunchedEffect(visibleItems, vm.messages.lastOrNull()?.text, vm.proposal, vm.execution, imeVisible) {
         if (visibleItems > 0) listState.animateScrollToItem(visibleItems - 1)
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = HPAD.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth()
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
+            .padding(horizontal = HPAD.dp),
         contentPadding = PaddingValues(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -100,29 +109,26 @@ private fun ColumnScope.ChatTab(vm: CoachViewModel, onOpenSettings: () -> Unit) 
         vm.execution?.let { result ->
             item(key = "coach-execution") { ExecutionCard(vm, result, strings) }
         }
-        if (vm.cloudUnavailable) {
-            item(key = "coach-cloud-error") {
-                NoticeCard(strings["coach.cloud_unavailable"], onDismiss = vm::dismissFeedback)
+        vm.errorKey?.let { key ->
+            item(key = "coach-local-error") {
+                NoticeCard(strings[key], onDismiss = vm::dismissFeedback,
+                    actionLabel = strings["coach.open_settings"], onAction = onOpenSettings)
             }
         }
-        if (vm.cloudDisabled) {
-            item(key = "coach-cloud-disabled") {
-                NoticeCard(
-                    text = strings["coach.cloud_disabled"],
-                    onDismiss = vm::dismissFeedback,
-                    actionLabel = strings["coach.open_settings"],
-                    onAction = onOpenSettings,
-                )
+        vm.modelStatus?.let { status ->
+            item(key = "model-status") {
+                TfText(strings["ai.model.${status.name.lowercase()}"], color = LocalTf.current.fg3, size = 12f)
             }
         }
     }
     val suggestions = listOf(
         strings["coach.suggestion.task"],
         strings["coach.suggestion.habit"],
-        strings["coach.suggestion.hifz"],
+        strings["ai.suggestion.learning"],
         strings["coach.suggestion.flashcards"],
     )
     SuggestRow(suggestions) { vm.send(it) }
+    if (vm.streaming) TfSecondaryButton(strings["ai.stop"], vm::stop)
     ChatInput(
         draft = vm.draft,
         onDraft = { vm.draft = it },
@@ -298,4 +304,6 @@ private fun issueMessage(issue: LocalActionIssue, args: List<String>, strings: S
     LocalActionIssue.UNKNOWN_SURAH -> strings["coach.issue.unknown_surah"]
     LocalActionIssue.ACTION_FAILED -> strings["coach.issue.failed"]
     LocalActionIssue.UNSUPPORTED_ACTION -> strings["coach.issue.unsupported"]
+    LocalActionIssue.INVALID_ARGUMENTS -> strings["coach.issue.invalid_arguments"]
+    LocalActionIssue.NEEDS_CLARIFICATION -> strings["coach.issue.needs_clarification"]
 }

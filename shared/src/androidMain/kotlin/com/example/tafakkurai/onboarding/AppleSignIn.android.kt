@@ -7,3 +7,5 @@ package com.example.tafakkurai.onboarding
  * rather than dropping the user behind the wall with no session.
  */
 actual suspend fun appleSignIn(): AppleCredential = throw ProviderNotConfigured(AuthProvider.APPLE)
+
+actual fun appleSignInSupported(): Boolean = false

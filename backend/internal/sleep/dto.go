@@ -2,6 +2,7 @@ package sleep
 
 import (
 	"encoding/json"
+	"github.com/tafakkur/backend/internal/activity"
 	"time"
 )
 
@@ -9,6 +10,7 @@ import (
 
 // UpsertSessionInput is the write body. Keyed on client_id, so POSTing it twice is one row.
 type UpsertSessionInput struct {
+	activity.CommandContext
 	ClientID   string  `json:"client_id" validate:"required,max=64"`
 	ExternalID *string `json:"external_id" validate:"omitempty,max=200"`
 

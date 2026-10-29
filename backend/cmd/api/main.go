@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/tafakkur/backend/internal/account"
 	"github.com/tafakkur/backend/internal/auth"
 	"github.com/tafakkur/backend/internal/coach"
 	"github.com/tafakkur/backend/internal/config"
@@ -81,12 +82,25 @@ func run() error {
 	}
 	userH := user.NewHandler(userSvc, mediaSvc)
 
-	jwtMgr := auth.NewManager(cfg)
+	jwtMgr := auth.NewManager(cfg, auth.NewRepo(pool))
+	accountMedia, _ := mediaSvc.(account.MediaCleaner)
+	accountSvc := account.NewService(account.NewRepo(pool), accountMedia)
+	accountH := account.NewHandler(accountSvc, jwtMgr)
 	verifier := auth.NewVerifier(cfg)
+	appleLifecycle, err := auth.NewAppleLifecycle(auth.NewRepo(pool), verifier, cfg)
+	if err != nil {
+		return err
+	}
+	accountSvc.SetProviderCleaner(appleLifecycle)
 	authSvc := auth.NewService(
 		userSvc, jwtMgr, verifier,
-		auth.NewOTP(auth.NewRepo(pool), cfg, auth.NewSMSSender(cfg)),
+		auth.NewOTP(auth.NewRepo(pool), cfg, auth.NewSMSSender(cfg)), cfg.PhoneLoginEnabled,
 	)
+	authSvc.SetAppleLifecycle(appleLifecycle)
+	cleanupCtx, stopCleanup := context.WithCancel(ctx)
+	cleanupDone := make(chan struct{})
+	go func() { defer close(cleanupDone); accountSvc.Run(cleanupCtx) }()
+	defer func() { stopCleanup(); <-cleanupDone }()
 
 	googleOAuth := auth.NewGoogleOAuth(auth.NewRepo(pool), userSvc, jwtMgr, verifier, cfg)
 	if !googleOAuth.Enabled() {
@@ -162,6 +176,7 @@ func run() error {
 		Verifier:        jwtMgr,
 		Ready:           pool.Ping,
 		Auth:            authH,
+		Account:         accountH,
 		User:            userH,
 		Prayer:          prayerH,
 		Coach:           coachH,

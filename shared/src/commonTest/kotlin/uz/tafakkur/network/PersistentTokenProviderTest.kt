@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
 
 /**
  * Token bookkeeping for the provider that keeps a session alive across cold launches.
@@ -17,8 +19,14 @@ import kotlin.test.assertTrue
 class PersistentTokenProviderTest {
 
     private class FakeStore(val values: MutableMap<String, String> = mutableMapOf()) : KeyValueStore {
-        override fun get(key: String): String? = values[key]
+        var failWrites = false
+        var failReads = false
+        override fun get(key: String): String? {
+            if (failReads) throw SecureStorageException()
+            return values[key]
+        }
         override fun put(key: String, value: String?) {
+            if (failWrites) throw SecureStorageException()
             if (value == null) values.remove(key) else values[key] = value
         }
     }
@@ -70,5 +78,45 @@ class PersistentTokenProviderTest {
         assertFalse(provider.isLoggedIn())
         // Not just the in-memory mirror — the next launch must see nothing either.
         assertTrue(store.values.isEmpty(), "tokens were left behind in storage: ${store.values.keys}")
+    }
+
+    @Test fun deletionRecoveryCredentialsSurviveNormalAuthClearAndColdLaunch() {
+        val store = FakeStore()
+        val provider = PersistentTokenProvider(store)
+        provider.update("access", "refresh")
+        store.put(ACCOUNT_DELETION_ATTEMPT_KEY, "saved-deletion")
+        assertSame(store, provider.accountDeletionStore())
+        provider.clear()
+        val relaunched = PersistentTokenProvider(store)
+        assertTrue(relaunched.hasPendingAccountDeletion())
+        assertEquals("saved-deletion", store.get(ACCOUNT_DELETION_ATTEMPT_KEY))
+        assertNull(relaunched.accessToken())
+    }
+
+    @Test fun unreadableRecoveryStorageQuarantinesAccountActions() {
+        val store = FakeStore().apply { failReads = true }
+        val provider = PersistentTokenProvider(store)
+        assertNull(provider.accessToken())
+        assertTrue(provider.hasPendingAccountDeletion())
+    }
+
+    @Test fun failedCredentialWriteDoesNotPublishUnpersistedAuthState() {
+        val store = FakeStore()
+        val provider = PersistentTokenProvider(store).apply { update("original", "refresh") }
+        store.failWrites = true
+        assertFailsWith<SecureStorageException> { provider.update("new", "new-refresh") }
+        assertEquals("original", provider.accessToken())
+        assertEquals(AuthSessionState.AUTHENTICATED, provider.sessionState.value)
+    }
+
+    @Test fun failedCredentialClearRetainsRecoveryAndDoesNotReportSignedOut() {
+        val store = FakeStore()
+        val provider = PersistentTokenProvider(store).apply { update("original", "refresh") }
+        store.put(ACCOUNT_DELETION_ATTEMPT_KEY, "saved-deletion")
+        store.failWrites = true
+        assertFailsWith<SecureStorageException> { provider.clear() }
+        assertEquals("original", provider.accessToken())
+        assertEquals(AuthSessionState.AUTHENTICATED, provider.sessionState.value)
+        assertTrue(provider.hasPendingAccountDeletion())
     }
 }

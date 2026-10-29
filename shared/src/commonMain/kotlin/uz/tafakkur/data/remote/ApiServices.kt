@@ -2,10 +2,13 @@ package uz.tafakkur.data.remote
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.auth.AuthCircuitBreaker
 import io.ktor.client.request.accept
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
+import io.ktor.client.request.delete
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
@@ -56,6 +59,30 @@ import uz.tafakkur.data.dto.TrackerEntryDto
 import uz.tafakkur.data.dto.UpdateProfileDto
 import uz.tafakkur.data.dto.UserProfileDto
 import uz.tafakkur.network.SseFrame
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
+
+@Serializable
+private data class DeleteAccountRequestDto(val confirmation: String = "DELETE")
+
+@Serializable
+private data class CancelAccountDeletionRequestDto(val confirmation: String = "CANCEL")
+
+@Serializable
+data class AccountDeletionCancellationResponseDto(
+    val status: String,
+    @SerialName("request_id") val requestId: String,
+    @SerialName("deleted_at") val deletedAt: String? = null,
+    @SerialName("apple_revocation_required") val appleRevocationRequired: Boolean? = null,
+)
+
+@Serializable
+data class AccountDeletionResponseDto(
+    val status: String,
+    @SerialName("request_id") val requestId: String,
+    @SerialName("deleted_at") val deletedAt: String,
+    @SerialName("apple_revocation_required") val appleRevocationRequired: Boolean,
+)
 
 class AuthApi(private val client: HttpClient) {
     suspend fun startOtp(phone: String): OtpStartResponseDto =
@@ -83,6 +110,31 @@ class AuthApi(private val client: HttpClient) {
 
 class UserApi(private val client: HttpClient) {
     suspend fun me(): MeResponseDto = client.get("v1/me").body()
+
+    suspend fun deleteAccount(accessToken: String, requestKey: String): AccountDeletionResponseDto =
+        client.delete("v1/me") {
+            // Deletion recovery uses the original authorized JWT even after session revocation.
+            // This marker bypasses bearer replacement and refresh, not the backend's validation.
+            attributes.put(AuthCircuitBreaker, Unit)
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
+            header("Idempotency-Key", requestKey)
+            setBody(DeleteAccountRequestDto())
+        }.body()
+
+    suspend fun accountDeletionReceipt(accessToken: String, requestKey: String): AccountDeletionResponseDto =
+        client.get("v1/me/deletion") {
+            attributes.put(AuthCircuitBreaker, Unit)
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
+            header("Idempotency-Key", requestKey)
+        }.body()
+
+    suspend fun cancelAccountDeletion(accessToken: String, requestKey: String): AccountDeletionCancellationResponseDto =
+        client.post("v1/me/deletion/cancel") {
+            attributes.put(AuthCircuitBreaker, Unit)
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
+            header("Idempotency-Key", requestKey)
+            setBody(CancelAccountDeletionRequestDto())
+        }.body()
 
     suspend fun updateProfile(dto: UpdateProfileDto): UserProfileDto =
         client.put("v1/me/profile") { setBody(dto) }.body()

@@ -2,8 +2,6 @@ package com.example.tafakkurai.quran
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -49,11 +47,8 @@ class AndroidAyahAudioPlayer(context: Context) : AyahAudioPlayer {
             listener?.onError(error.localizedMessage ?: "Couldn't play this ayah")
         }
 
-        /**
-         * The only reliable way to tell an in-app tap from the notification, a headset
-         * button or an incoming call: ExoPlayer reports *why* playWhenReady changed, and
-         * only the reasons below come from outside the app.
-         */
+        // Audio-focus and noisy-output interruptions originate in ExoPlayer itself.
+        // MediaSession transport buttons are forwarded explicitly by its player wrapper.
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             val external = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE ||
                 reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
@@ -69,6 +64,7 @@ class AndroidAyahAudioPlayer(context: Context) : AyahAudioPlayer {
             // how to resolve — so they come back in as external commands.
             QuranPlayback.onSkipNext = { listener?.onExternalNext() }
             QuranPlayback.onSkipPrevious = { listener?.onExternalPrevious() }
+            QuranPlayback.onSystemPlayPause = { playing -> listener?.onExternalPlayPause(playing) }
         }
     }
 
@@ -92,6 +88,9 @@ class AndroidAyahAudioPlayer(context: Context) : AyahAudioPlayer {
     }
 
     override fun play() {
+        // A paused service may have been stopped after the app task was dismissed.
+        // Resuming its retained track still needs a registered system media session.
+        startPlaybackService()
         player.play()
     }
 
@@ -102,8 +101,9 @@ class AndroidAyahAudioPlayer(context: Context) : AyahAudioPlayer {
     override fun stop() {
         player.stop()
         player.clearMediaItems()
-        // Nothing is playing any more — drop the notification and the foreground state.
-        appContext.stopService(Intent(appContext, QuranPlaybackService::class.java))
+        // Media3 removes the notification when the playlist clears. This method also runs
+        // between ayahs, so stopping the service here races the following load()/play().
+        // Keep its session attached; release()/task removal own service teardown.
     }
 
     override fun seekTo(positionMs: Long) {
@@ -128,15 +128,14 @@ class AndroidAyahAudioPlayer(context: Context) : AyahAudioPlayer {
     }
 
     private fun startPlaybackService() {
+        if (QuranPlayback.serviceAttached) return
         val intent = Intent(appContext, QuranPlaybackService::class.java)
-        // A start attempt can be refused (background start limits); playback in-app still
-        // works, so this never takes the reader down with it.
+        // The initial request comes from the visible reader. Media3 promotes the service
+        // when playback actually begins. Forcing foreground startup while a CDN request
+        // is still buffering creates a five-second deadline and can kill the whole app.
+        // Ayah advances reuse the already attached service, including in the background.
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(appContext, intent)
-            } else {
-                appContext.startService(intent)
-            }
+            appContext.startService(intent)
         }
     }
 }
@@ -152,6 +151,9 @@ internal object QuranPlayback {
 
     private var exoPlayer: ExoPlayer? = null
 
+    /** Main-thread lifecycle state; avoids restarting the service between each ayah. */
+    var serviceAttached: Boolean = false
+
     @Volatile
     private var hasNext: Boolean = false
 
@@ -163,6 +165,9 @@ internal object QuranPlayback {
 
     @Volatile
     var onSkipPrevious: (() -> Unit)? = null
+
+    @Volatile
+    var onSystemPlayPause: ((Boolean) -> Unit)? = null
 
     fun player(context: Context): ExoPlayer =
         exoPlayer ?: ExoPlayer.Builder(context.applicationContext)
@@ -191,5 +196,6 @@ internal object QuranPlayback {
         exoPlayer = null
         onSkipNext = null
         onSkipPrevious = null
+        onSystemPlayPause = null
     }
 }

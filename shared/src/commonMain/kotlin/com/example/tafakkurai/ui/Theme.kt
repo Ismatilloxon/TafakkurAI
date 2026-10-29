@@ -124,16 +124,19 @@ val TfThemes: Map<String, TfColors> = mapOf(
     ),
 )
 
-data class ThemeMeta(val key: String, val name: String, val concept: String, val mode: String)
+/** One switchable palette; its display name is the localized `palette.<key>` string. */
+data class ThemeMeta(val key: String, val mode: String) {
+    val nameKey: String get() = "palette.$key"
+}
 
 val ThemeMetaList = listOf(
-    ThemeMeta("sukut", "Sukut", "Moonlit night", "dark"),
-    ThemeMeta("fajr", "Fajr", "Warm dawn", "dark"),
-    ThemeMeta("maghrib", "Maghrib", "Sunset earth", "dark"),
-    ThemeMeta("zumurrad", "Zumurrad", "Emerald luxe", "dark"),
-    ThemeMeta("sama", "Sama", "Soft sky", "dark"),
-    ThemeMeta("noor", "Noor", "Printed mushaf", "light"),
-    ThemeMeta("sahifa", "Sahifa", "Cool paper", "light"),
+    ThemeMeta("sukut", "dark"),
+    ThemeMeta("fajr", "dark"),
+    ThemeMeta("maghrib", "dark"),
+    ThemeMeta("zumurrad", "dark"),
+    ThemeMeta("sama", "dark"),
+    ThemeMeta("noor", "light"),
+    ThemeMeta("sahifa", "light"),
 )
 
 /** Typeface roles. Real SF Pro / Inter / New York aren't bundled — nearest system families. */

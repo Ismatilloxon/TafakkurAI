@@ -28,9 +28,10 @@ fun TfConfirmationDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     destructive: Boolean = false,
+    busy: Boolean = false,
 ) {
     val c = LocalTf.current
-    Dialog(onDismissRequest = onCancel) {
+    Dialog(onDismissRequest = { if (!busy) onCancel() }) {
         Card(Modifier.fillMaxWidth().widthIn(max = 360.dp), pad = 22, radius = 20) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TfText(
@@ -50,12 +51,13 @@ fun TfConfirmationDialog(
                     modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TfSecondaryButton(cancelLabel, onCancel, Modifier.weight(1f))
+                    TfSecondaryButton(cancelLabel, onCancel, Modifier.weight(1f), enabled = !busy)
                     TfPrimaryButton(
                         label = confirmLabel,
                         onClick = onConfirm,
                         modifier = Modifier.weight(1f),
                         destructive = destructive,
+                        enabled = !busy,
                     )
                 }
             }

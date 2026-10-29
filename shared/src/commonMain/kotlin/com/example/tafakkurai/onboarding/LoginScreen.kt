@@ -6,11 +6,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,8 +17,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -33,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.rememberUrlOpener
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.components.TfProviderButton
+import com.example.tafakkurai.onboarding.domain.AccountReplacementRequiresConfirmation
 import kotlinx.coroutines.launch
 import com.example.tafakkurai.i18n.tr
 import org.koin.mp.KoinPlatform.getKoin
@@ -40,22 +37,24 @@ import uz.tafakkur.core.feedback.SnackbarController
 import uz.tafakkur.core.feedback.SnackbarType
 
 /**
- * Login: breathing-orb hero, three provider buttons and a privacy footer.
- * Apple/Google authenticate directly; phone opens number entry.
+ * Login: breathing-orb hero, Telegram/email/Apple/Google provider buttons and a privacy footer.
+ * Telegram leads because it needs no password and no typed phone number — the bot collects
+ * the contact and replies with a one-time code ([TelegramLoginScreen]).
  */
 @Composable
 fun LoginScreen(
     auth: OnboardingAuth,
     onAuthed: () -> Unit,
-    onPhone: () -> Unit,
     onTelegram: () -> Unit,
+    onEmail: () -> Unit,
 ) {
     val c = LocalTf.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { getKoin().get<SnackbarController>() }
     val openUrl = rememberUrlOpener()
     var loading by remember { mutableStateOf<AuthProvider?>(null) }
-    val busy = loading != null
+    var replacementRequired by remember { mutableStateOf(false) }
+    val busy = loading != null || replacementRequired
 
     fun direct(provider: AuthProvider) {
         if (busy) return
@@ -64,6 +63,8 @@ fun LoginScreen(
             try {
                 auth.signInWith(provider)
                 onAuthed()
+            } catch (_: AccountReplacementRequiresConfirmation) {
+                replacementRequired = true
             } catch (e: AppleSignInCancelled) {
                 // Dismissing the Apple sheet is a decision, not a failure — say nothing and
                 // leave the user on the login screen with the button re-enabled.
@@ -95,6 +96,8 @@ fun LoginScreen(
                 // button keeps spinning, so the user knows the app is still expecting them.
                 if (auth.awaitGoogleApproval()) onAuthed()
                 else snackbar.show(SnackbarType.WARNING, textKey = "login.google_timeout")
+            } catch (_: AccountReplacementRequiresConfirmation) {
+                replacementRequired = true
             } catch (e: ProviderNotConfigured) {
                 snackbar.show(SnackbarType.WARNING, textKey = "login.provider_unavailable")
             } catch (e: Exception) {
@@ -104,6 +107,12 @@ fun LoginScreen(
             }
         }
     }
+
+    if (replacementRequired) AccountReplacementConfirmation(
+        auth = auth,
+        onCompleted = { replacementRequired = false; onAuthed() },
+        onDismissed = { replacementRequired = false },
+    )
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
@@ -126,34 +135,34 @@ fun LoginScreen(
 
         // ── Provider buttons ──
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Primary path: no phone number, no third-party SDK — the backend issues a
-            // one-time code and the bot confirms it (POST /v1/auth/telegram/start → /poll).
-            AuthButton(
-                bg = TELEGRAM_BUTTON_BG, border = null, label = tr("login.telegram"),
-                labelColor = Color.White, spinnerColor = Color.White,
-                loading = false, enabled = !busy,
+            TfProviderButton(
+                bg = TELEGRAM_BLUE, border = null, label = tr("login.telegram"),
+                labelColor = Color.White, enabled = !busy,
                 leading = { TelegramMark(Color.White, 19) },
                 onClick = { if (!busy) onTelegram() },
             )
-            AuthButton(
-                bg = c.card, border = c.line, label = tr("login.phone"),
-                labelColor = c.fg, spinnerColor = c.fg,
-                loading = false, enabled = !busy,
-                leading = { PhoneGlyph(c.fg, 19) },
-                onClick = { if (!busy) onPhone() },
+            TfProviderButton(
+                bg = c.card, border = c.line, label = tr("login.email"),
+                labelColor = c.fg, enabled = !busy,
+                leading = { TfIcon("mail", size = 19, color = c.fg) },
+                onClick = { if (!busy) onEmail() },
             )
-            AuthButton(
-                bg = Color.White, border = null, label = tr("login.apple"),
-                labelColor = Color.Black, spinnerColor = Color.Black,
-                loading = loading == AuthProvider.APPLE, enabled = !busy,
-                leading = { AppleMark(Color.Black, 19) },
+            if (appleSignInSupported()) TfProviderButton(
+                bg = Color.White, border = null,
+                label = tr(if (loading == AuthProvider.APPLE) "login.signing_in" else "login.apple"),
+                labelColor = Color.Black, enabled = !busy,
+                leading = {
+                    if (loading == AuthProvider.APPLE) Spinner(Color.Black) else AppleMark(Color.Black, 19)
+                },
                 onClick = { direct(AuthProvider.APPLE) },
             )
-            AuthButton(
-                bg = c.card, border = c.line, label = tr("login.google"),
-                labelColor = c.fg, spinnerColor = c.fg,
-                loading = loading == AuthProvider.GOOGLE, enabled = !busy,
-                leading = { GoogleMark(18) },
+            TfProviderButton(
+                bg = c.card, border = c.line,
+                label = tr(if (loading == AuthProvider.GOOGLE) "login.signing_in" else "login.google"),
+                labelColor = c.fg, enabled = !busy,
+                leading = {
+                    if (loading == AuthProvider.GOOGLE) Spinner(c.fg) else GoogleMark(18)
+                },
                 onClick = { google() },
             )
         }
@@ -174,42 +183,6 @@ fun LoginScreen(
     }
 }
 
-@Composable
-private fun AuthButton(
-    bg: Color,
-    border: Color?,
-    label: String,
-    labelColor: Color,
-    spinnerColor: Color,
-    loading: Boolean,
-    enabled: Boolean,
-    leading: @Composable () -> Unit,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .then(pressScale(onClick, 0.97f))
-            .clip(shape)
-            .background(bg)
-            .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
-            .alpha(if (enabled) 1f else 0.6f)
-            .padding(vertical = 15.dp, horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Spinner(spinnerColor)
-                TfText(tr("login.signing_in"), color = labelColor, size = 15.5f, weight = FontWeight.SemiBold)
-            }
-        } else {
-            Box(Modifier.align(Alignment.CenterStart)) { leading() }
-            TfText(label, color = labelColor, size = 15.5f, weight = FontWeight.SemiBold)
-        }
-    }
-}
-
 // ── Loading spinner ──────────────────────────────────────────────────────────
 @Composable
 fun Spinner(color: Color, size: Int = 18) {
@@ -220,8 +193,7 @@ fun Spinner(color: Color, size: Int = 18) {
     }
 }
 
-private val TELEGRAM_BUTTON_BG = Color(0xFF2AABEE)
-
+// ── Brand / auth glyphs (no matching entries in the icon registry) ────────────
 /** Paper-plane mark, drawn rather than bundled — the icon registry has no Telegram entry. */
 @Composable
 private fun TelegramMark(color: Color, size: Int) {
@@ -239,7 +211,6 @@ private fun TelegramMark(color: Color, size: Int) {
     }
 }
 
-// ── Brand / auth glyphs (no matching entries in the icon registry) ────────────
 @Composable
 private fun AppleMark(color: Color, size: Int) {
     Canvas(Modifier.size(size.dp)) {
@@ -271,19 +242,6 @@ private fun GoogleMark(size: Int) {
         drawArc(blue, startAngle = -35f, sweepAngle = 55f, useCenter = false, topLeft = tl, size = sz, style = Stroke(stroke))
         // blue crossbar of the G
         drawRect(blue, topLeft = Offset(this.size.width * 0.5f, this.size.height * 0.42f), size = Size(this.size.width * 0.5f - inset, stroke))
-    }
-}
-
-@Composable
-private fun PhoneGlyph(color: Color, size: Int) {
-    Canvas(Modifier.size(size.dp)) {
-        val w = this.size.width; val h = this.size.height
-        val body = androidx.compose.ui.geometry.RoundRect(
-            left = w * 0.28f, top = h * 0.08f, right = w * 0.72f, bottom = h * 0.92f,
-            radiusX = w * 0.10f, radiusY = w * 0.10f,
-        )
-        drawPath(Path().apply { addRoundRect(body) }, color = color, style = Stroke(width = w * 0.09f))
-        drawCircle(color, radius = w * 0.035f, center = Offset(w * 0.5f, h * 0.80f))
     }
 }
 

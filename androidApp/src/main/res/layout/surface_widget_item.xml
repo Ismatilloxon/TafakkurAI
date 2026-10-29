@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingVertical="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout android:id="@+id/surface_item_content" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:orientation="vertical" android:gravity="center_vertical" android:importantForAccessibility="yes">
+        <TextView android:id="@+id/surface_item_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/surface_text" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/surface_item_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/surface_secondary_text" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <!-- The shared command supplies this label at render time, before the action becomes visible. -->
+    <ImageButton tools:ignore="ContentDescription" android:id="@+id/surface_item_action" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@drawable/surface_action_background" android:padding="13dp" android:visibility="gone" />
+</LinearLayout>

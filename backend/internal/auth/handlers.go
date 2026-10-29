@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -225,6 +226,10 @@ func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp, err := h.svc.Refresh(r.Context(), req.RefreshToken)
+	if errors.Is(err, platform.ErrAuthUnavailable) {
+		platform.Error(w, http.StatusServiceUnavailable, platform.CodeUnavailable, "authentication temporarily unavailable")
+		return
+	}
 	if err != nil {
 		platform.Error(w, http.StatusUnauthorized, platform.CodeUnauthorized, "invalid refresh token")
 		return
@@ -232,14 +237,25 @@ func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 	platform.JSON(w, http.StatusOK, resp)
 }
 
-// logout is a no-op for stateless JWTs; the client discards its tokens. Swap in
-// a refresh-token denylist here if you need server-side revocation.
+// logout revokes both tokens in the caller’s session. Other sessions are unaffected.
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.Logout(r.Context(), strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))); err != nil {
+		writeAuthError(w, err)
+		return
+	}
 	platform.JSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func writeAuthError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, ErrPhoneLoginDisabled):
+		platform.Error(w, http.StatusForbidden, "phone_login_disabled", "phone login disabled")
+	case errors.Is(err, ErrEmailInvalidCredentials):
+		platform.Error(w, http.StatusUnauthorized, platform.CodeUnauthorized, "invalid email or password")
+	case errors.Is(err, ErrEmailUnavailable):
+		platform.Error(w, http.StatusServiceUnavailable, platform.CodeUnavailable, "email sign-in temporarily unavailable")
+	case errors.Is(err, ErrAppleUnavailable):
+		platform.Error(w, http.StatusServiceUnavailable, platform.CodeUnavailable, "Apple sign-in temporarily unavailable")
 	case errors.Is(err, ErrBadProviderInput):
 		platform.Error(w, http.StatusBadRequest, platform.CodeBadRequest, "missing or invalid provider fields")
 	case errors.Is(err, ErrProviderNotConfigured):
@@ -277,6 +293,8 @@ func writeAuthError(w http.ResponseWriter, err error) {
 		platform.Error(w, http.StatusBadGateway, platform.CodeInternal, "could not complete google sign-in")
 	case errors.Is(err, user.ErrPhoneTaken):
 		platform.Error(w, http.StatusConflict, platform.CodeConflict, "phone already linked to another account")
+	case errors.Is(err, user.ErrEmailTaken):
+		platform.Error(w, http.StatusConflict, platform.CodeConflict, "email already registered")
 	case errors.Is(err, user.ErrNotFound):
 		platform.Error(w, http.StatusNotFound, platform.CodeNotFound, "user not found")
 	default:

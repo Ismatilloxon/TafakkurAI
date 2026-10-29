@@ -69,6 +69,7 @@ fun TfSecondaryButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val c = LocalTf.current
     Box(
@@ -77,8 +78,8 @@ fun TfSecondaryButton(
             .clip(RoundedCornerShape(12.dp))
             .background(c.card3)
             .border(0.5.dp, c.line, RoundedCornerShape(12.dp))
-            .then(pressScale(onClick, 0.97f))
-            .semantics { role = Role.Button; contentDescription = label }
+            .then(if (enabled) pressScale(onClick, 0.97f) else Modifier)
+            .semantics { role = Role.Button; contentDescription = label; if (!enabled) disabled() }
             .padding(horizontal = 15.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {

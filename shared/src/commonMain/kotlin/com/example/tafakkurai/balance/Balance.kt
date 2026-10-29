@@ -60,10 +60,11 @@ data class BalanceInput(
     val physicalActivitiesToday: Int? = null,
     val socialActivitiesToday: Int? = null,
     val financialActivitiesToday: Int? = null,
+    val productivityActivitiesToday: Int? = null,
 )
 
 /**
- * Turns raw activity into the five axes.
+ * Turns raw activity into the six axes.
  *
  * Each dimension is a weighted blend of its inputs, and every input saturates: reading 400
  * ayahs is not four times "more educational" than 100, so the curve flattens rather than
@@ -110,6 +111,11 @@ fun computeBalance(input: BalanceInput): List<BalanceScore> {
     )
 
     return listOf(
+        BalanceScore(
+            "productivity", "Productivity",
+            input.productivityActivitiesToday?.let { saturate(it, full = DAILY_ACTIVITY_TARGET) },
+            "",
+        ),
         BalanceScore(
             "physical", "Physical", physical,
             if (physical == null) "Not tracked yet — no activity or sleep data recorded."

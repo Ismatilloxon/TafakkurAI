@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/tafakkur/backend/internal/account"
 	"github.com/tafakkur/backend/internal/auth"
 	"github.com/tafakkur/backend/internal/coach"
 	"github.com/tafakkur/backend/internal/config"
@@ -33,6 +34,7 @@ type Deps struct {
 	Ready    func(ctx context.Context) error
 
 	Auth      *auth.Handler
+	Account   *account.Handler
 	User      *user.Handler
 	Prayer    *prayer.Handler
 	Coach     *coach.Handler
@@ -91,6 +93,9 @@ func NewRouter(d Deps) http.Handler {
 		// Public (no access token required).
 		r.Group(func(pub chi.Router) {
 			d.Auth.RegisterPublic(pub)
+			if d.Account != nil {
+				d.Account.Register(pub)
+			}
 		})
 		// Protected (valid access token required).
 		r.Group(func(pr chi.Router) {

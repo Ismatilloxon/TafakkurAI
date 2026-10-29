@@ -50,6 +50,7 @@ private val iconMap: Map<String, DrawableResource> = mapOf(
     "repeat" to Res.drawable.ic_repeat,
     "hash" to Res.drawable.ic_hash,
     "messageCircle" to Res.drawable.ic_message_circle,
+    "mail" to Res.drawable.ic_mail,
     "thumbsUp" to Res.drawable.ic_thumbs_up,
     "trendingUp" to Res.drawable.ic_trending_up,
     "trendingDown" to Res.drawable.ic_trending_down,

@@ -26,8 +26,7 @@ class SyncOutbox(private val db: TafakkurDb) {
      * worth surfacing in a debug screen: a number that never returns to zero is the
      * single clearest symptom that sync is broken.
      */
-    fun pendingCount(userId: String): Long =
-        runCatching { q.pendingCount(userId).executeAsOne() }.getOrDefault(0L)
+    fun pendingCount(userId: String): Long = q.pendingCount(userId).executeAsOne()
 
     /**
      * Moves up to [limit] of the oldest pending events into flight and returns them.
@@ -37,20 +36,20 @@ class SyncOutbox(private val db: TafakkurDb) {
      * but sending them in order means that guard almost never has to fire.
      */
     fun claim(userId: String, limit: Int, now: Long): List<Claimed> {
-        runCatching { q.claim(now, userId, limit.toLong()) }
-        return runCatching {
+        return q.transactionWithResult {
+            q.claim(now, userId, now, limit.toLong())
             q.selectInflight(
                 userId = userId,
                 mapper = { id, _, feature, entity, entityId, operation, payload, metadata, deviceTime, timezone, retryCount ->
                     Claimed(id, feature, entity, entityId, operation, payload, metadata, deviceTime, timezone, retryCount)
                 },
             ).executeAsList()
-        }.getOrDefault(emptyList())
+        }
     }
 
-    /** The event is finished — delivered, duplicate, stale or permanently rejected. */
+    /** The server confirmed delivery (or superseded mutable state), so the work is finished. */
     fun ack(id: String) {
-        runCatching { q.ack(id) }
+        q.ack(id)
     }
 
     /**
@@ -60,8 +59,10 @@ class SyncOutbox(private val db: TafakkurDb) {
      * to that row.
      */
     fun requeue(id: String, error: String?, now: Long) {
-        runCatching { q.requeueSupersededDrop(id) }
-        runCatching { q.requeue(error, now, id) }
+        q.transaction {
+            q.requeueSupersededDrop(id)
+            q.requeue(error, now, id)
+        }
     }
 
     /**
@@ -70,19 +71,10 @@ class SyncOutbox(private val db: TafakkurDb) {
      * and relies on the server's idempotency to be harmless if it was in fact delivered.
      */
     fun recoverInflight(now: Long) {
-        runCatching { q.recoverInflightDrop() }
-        runCatching { q.recoverInflight(now) }
-    }
-
-    /**
-     * Discards events that have failed [maxRetries] times.
-     *
-     * Without this, one permanently-rejected event is retried on every flush for the
-     * life of the install. The row it described is still in the local database and will
-     * be re-emitted by the next backfill, so this loses a delivery attempt, not data.
-     */
-    fun dropExhausted(maxRetries: Int) {
-        runCatching { q.dropExhausted(maxRetries.toLong()) }
+        q.transaction {
+            q.recoverInflightDrop()
+            q.recoverInflight(now)
+        }
     }
 
     /** Sign-out: this account's queue and cursor leave with it. */

@@ -35,23 +35,26 @@ actual class SecureStore(context: Context) : KeyValueStore {
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_BITS, iv))
             cipher.doFinal(body).decodeToString()
         }.getOrElse {
+            if (key == ACCOUNT_DELETION_ATTEMPT_KEY) throw SecureStorageException()
             // Key invalidated (device credential removed, app restored to a new device …).
             // Treat it as "no session" rather than crashing the launch path.
-            prefs.edit().remove(key).apply()
+            if (!prefs.edit().remove(key).commit()) throw SecureStorageException()
             null
         }
     }
 
     actual override fun put(key: String, value: String?) {
         if (value == null) {
-            prefs.edit().remove(key).apply()
+            if (!prefs.edit().remove(key).commit()) throw SecureStorageException()
             return
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val body = cipher.doFinal(value.encodeToByteArray())
         val blob = cipher.iv + body
-        prefs.edit().putString(key, Base64.encodeToString(blob, Base64.NO_WRAP)).apply()
+        if (!prefs.edit().putString(key, Base64.encodeToString(blob, Base64.NO_WRAP)).commit()) {
+            throw SecureStorageException()
+        }
     }
 
     private fun secretKey(): SecretKey {

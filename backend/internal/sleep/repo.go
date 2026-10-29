@@ -53,10 +53,18 @@ func collect(rows pgx.Rows) ([]Session, error) {
 // The expression mirrors Session.Strength(): source rank, then staging, then vitals, then
 // duration, with updated_at as the final tiebreak.
 func (r *Repo) Upsert(ctx context.Context, s Session) (Session, error) {
+	return upsertSession(ctx, r.pool, s)
+}
+func (r *Repo) UpsertTx(ctx context.Context, tx pgx.Tx, s Session) (Session, error) {
+	return upsertSession(ctx, tx, s)
+}
+func upsertSession(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, s Session) (Session, error) {
 	if s.ID == uuid.Nil {
 		s.ID = uuid.New()
 	}
-	row := r.pool.QueryRow(ctx, `
+	row := q.QueryRow(ctx, `
 		INSERT INTO sleep_sessions
 			(id, user_id, client_id, external_id, kind, source,
 			 start_at, end_at, in_bed_start_at, in_bed_end_at, segments, vitals, date_key,
@@ -103,7 +111,15 @@ var ErrSuperseded = errors.New("a stronger session is already stored")
 // FindByExternalID resolves the cross-device import case: the same underlying health record
 // uploaded from two devices arrives with two client ids but one external id.
 func (r *Repo) FindByExternalID(ctx context.Context, userID uuid.UUID, external string) (Session, error) {
-	s, err := scanSession(r.pool.QueryRow(ctx,
+	return findByExternalID(ctx, r.pool, userID, external)
+}
+func (r *Repo) FindByExternalIDTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, external string) (Session, error) {
+	return findByExternalID(ctx, tx, userID, external)
+}
+func findByExternalID(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, userID uuid.UUID, external string) (Session, error) {
+	s, err := scanSession(q.QueryRow(ctx,
 		`SELECT `+sessionCols+` FROM sleep_sessions
 		 WHERE user_id = $1 AND external_id = $2`, userID, external))
 	if errors.Is(err, pgx.ErrNoRows) {

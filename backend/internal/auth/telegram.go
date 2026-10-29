@@ -116,22 +116,7 @@ func (t *TelegramLogin) Verify(ctx context.Context, code string) (SessionRespons
 	if err != nil {
 		return SessionResponse{}, err
 	}
-	access, err := t.jwt.IssueAccess(acc.User.ID)
-	if err != nil {
-		return SessionResponse{}, err
-	}
-	refresh, err := t.jwt.IssueRefresh(acc.User.ID)
-	if err != nil {
-		return SessionResponse{}, err
-	}
-	return SessionResponse{
-		AccessToken:     access,
-		RefreshToken:    refresh,
-		TokenType:       "Bearer",
-		ExpiresIn:       int64(t.jwt.AccessTTL().Seconds()),
-		User:            user.ToUserProfileDTO(acc),
-		NeedsOnboarding: !acc.Profile.OnboardingDone,
-	}, nil
+	return issueSession(ctx, t.jwt, acc)
 }
 
 func displayName(ac authCode) string {

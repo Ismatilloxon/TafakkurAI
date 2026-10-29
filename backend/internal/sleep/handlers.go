@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tafakkur/backend/internal/activity"
 
 	"github.com/tafakkur/backend/internal/gamify"
 	"github.com/tafakkur/backend/internal/platform"
@@ -58,6 +59,15 @@ func (h *Handler) upsert(w http.ResponseWriter, r *http.Request) {
 
 	session, err := h.svc.Upsert(r.Context(), uid, in)
 	switch {
+	case errors.Is(err, activity.ErrInvalidCommand):
+		platform.Error(w, 422, platform.CodeValidation, "valid activity context is required")
+		return
+	case errors.Is(err, activity.ErrConflict):
+		platform.Error(w, 409, platform.CodeConflict, "activity identity was already used by another command")
+		return
+	case errors.Is(err, activity.ErrUnavailable):
+		platform.Error(w, 503, platform.CodeUnavailable, "activity integration unavailable")
+		return
 	case errors.Is(err, ErrSuperseded):
 		// Not a failure. A stronger record for this night is already stored, and the client
 		// should stop resending — 409 with an explicit code says exactly that.
@@ -69,18 +79,6 @@ func (h *Handler) upsert(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		platform.Error(w, http.StatusInternalServerError, platform.CodeInternal, "could not save sleep session")
 		return
-	}
-
-	// Best-effort side effects. Neither may fail the write the user actually asked for.
-	if session.Kind == KindNight {
-		if h.gamify != nil {
-			_, _ = h.gamify.AwardOnce(r.Context(), uid, gamify.AwardCommand{
-				Event:          gamify.EventTrackerEntry,
-				IdempotencyKey: "sleep-session:" + session.ID.String(),
-				LocalDate:      session.DateKey,
-			})
-		}
-		h.mirrorToTracker(r, uid, session)
 	}
 
 	platform.JSON(w, http.StatusOK, toDTO(session))

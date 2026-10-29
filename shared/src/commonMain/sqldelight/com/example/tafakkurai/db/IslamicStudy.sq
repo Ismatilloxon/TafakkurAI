@@ -1,0 +1,46 @@
+CREATE TABLE islamicStudyStart (
+    kind TEXT NOT NULL,
+    categoryId TEXT NOT NULL,
+    localDate TEXT NOT NULL,
+    eventId TEXT NOT NULL,
+    startedAt INTEGER NOT NULL,
+    timezone TEXT NOT NULL,
+    PRIMARY KEY(kind, categoryId, localDate)
+);
+
+CREATE TABLE islamicStudyReview (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    categoryId TEXT NOT NULL,
+    itemId TEXT NOT NULL,
+    learned INTEGER NOT NULL CHECK(learned IN (0, 1)),
+    occurredAt INTEGER NOT NULL,
+    localDate TEXT NOT NULL,
+    timezone TEXT NOT NULL
+);
+
+CREATE INDEX islamicStudyReview_scope ON islamicStudyReview(kind, categoryId, localDate, learned);
+
+selectStarts:
+SELECT * FROM islamicStudyStart ORDER BY startedAt ASC;
+
+selectStart:
+SELECT * FROM islamicStudyStart WHERE kind = ? AND categoryId = ? AND localDate = ?;
+
+insertStart:
+INSERT OR IGNORE INTO islamicStudyStart(kind, categoryId, localDate, eventId, startedAt, timezone)
+VALUES (?, ?, ?, ?, ?, ?);
+
+selectLearned:
+SELECT kind, categoryId, itemId, localDate FROM islamicStudyReview WHERE learned = 1;
+
+selectDayLearned:
+SELECT DISTINCT itemId FROM islamicStudyReview
+WHERE kind = ? AND categoryId = ? AND localDate = ? AND learned = 1;
+
+selectReview:
+SELECT * FROM islamicStudyReview WHERE id = ?;
+
+insertReview:
+INSERT INTO islamicStudyReview(id, kind, categoryId, itemId, learned, occurredAt, localDate, timezone)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);

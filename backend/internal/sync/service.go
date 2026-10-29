@@ -76,8 +76,8 @@ func (s *service) Metrics() Snapshot { return s.metrics.Snapshot() }
 //  2. collapse updates *within* the batch — two events for one row in one statement
 //     would abort the UPSERT ("cannot affect row a second time"). The client's outbox
 //     already coalesces, so this is defence against a buggy or older client.
-//  3. one transaction — claim ids, bulk-project state, and award one idempotent daily
-//     progression command per distinct ActivityEvent local date before one commit.
+//  3. one transaction — claim ids, bulk-project state, and apply semantic progression
+//     commands from the immutable activity's local date before one commit.
 func (s *service) ApplyBatch(ctx context.Context, userID uuid.UUID, events []Event) (BatchResult, error) {
 	started := s.now()
 	s.metrics.Batches.Add(1)
@@ -179,6 +179,15 @@ func (s *service) ApplyBatch(ctx context.Context, userID uuid.UUID, events []Eve
 		return res, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	for _, e := range valid {
+		if _, ok := e.studySession(); !ok {
+			continue
+		}
+		if err := s.repo.lockStudyProjection(ctx, tx, userID); err != nil {
+			return res, err
+		}
+		break
+	}
 
 	// 3a: idempotency. Replays never re-apply; a UUID with changed semantics is rejected.
 	claims, err := s.repo.ClaimEvents(ctx, tx, userID, valid)
@@ -209,7 +218,8 @@ func (s *service) ApplyBatch(ctx context.Context, userID uuid.UUID, events []Eve
 	}
 
 	byStrategy := make(map[Strategy][]Event, 4)
-	activityDates := make(map[string]time.Time)
+	activityAwards := make(map[string]gamify.AwardCommand)
+	studySessions := make(map[studySession]bool)
 	for _, e := range valid {
 		index := indices[e.ID]
 		switch claims[e.ID] {
@@ -222,8 +232,11 @@ func (s *service) ApplyBatch(ctx context.Context, userID uuid.UUID, events []Eve
 			// best-effort progression write. Re-running the date command repairs that
 			// historical gap, and gamification's own ledger makes the repair a no-op
 			// when the original award did commit.
-			if localDate, ok := e.activityLocalDate(); ok {
-				activityDates[localDate.Format(time.DateOnly)] = localDate
+			if command, ok := e.activityAward(); ok {
+				activityAwards[command.IdempotencyKey] = command
+			}
+			if session, ok := e.studySession(); ok {
+				studySessions[session] = true
 			}
 			continue
 		case claimFresh:
@@ -267,8 +280,11 @@ func (s *service) ApplyBatch(ctx context.Context, userID uuid.UUID, events []Eve
 			k := applyKey{entity: e.Entity, entityID: e.EntityID}
 			if written[k] {
 				setVerdict(index, ResultApplied, "")
-				if localDate, ok := e.activityLocalDate(); ok {
-					activityDates[localDate.Format(time.DateOnly)] = localDate
+				if command, ok := e.activityAward(); ok {
+					activityAwards[command.IdempotencyKey] = command
+				}
+				if session, ok := e.studySession(); ok {
+					studySessions[session] = true
 				}
 				continue
 			}
@@ -280,32 +296,38 @@ func (s *service) ApplyBatch(ctx context.Context, userID uuid.UUID, events []Eve
 
 	// 3c: progression participates in this exact transaction. Generic table/settings
 	// sync never earns XP; only a validated, successfully projected ActivityEvent does.
-	if len(activityDates) > 0 {
-		dateKeys := make([]string, 0, len(activityDates))
-		for key := range activityDates {
-			dateKeys = append(dateKeys, key)
+	completedStudies, err := s.repo.studyCompletionAwards(ctx, tx, userID, studySessions)
+	if err != nil {
+		return res, err
+	}
+	for _, command := range completedStudies {
+		activityAwards[command.IdempotencyKey] = command
+	}
+	if len(activityAwards) > 0 {
+		commands := make([]gamify.AwardCommand, 0, len(activityAwards))
+		for _, command := range activityAwards {
+			commands = append(commands, command)
 		}
-		sort.Strings(dateKeys)
-
-		commands := make([]gamify.AwardCommand, 0, len(dateKeys))
-		for _, key := range dateKeys {
-			commands = append(commands, gamify.AwardCommand{
-				Event:          gamify.EventDailyCheckin,
-				IdempotencyKey: "sync:daily:" + key,
-				LocalDate:      activityDates[key],
-			})
-		}
+		sort.Slice(commands, func(i, j int) bool {
+			if commands[i].LocalDate.Equal(commands[j].LocalDate) {
+				return commands[i].IdempotencyKey < commands[j].IdempotencyKey
+			}
+			return commands[i].LocalDate.Before(commands[j].LocalDate)
+		})
 		atomicGamify, ok := s.gamify.(transactionalGamifier)
 		if !ok {
 			s.metrics.Failures.Add(1)
 			return res, errors.New("transactional gamification is unavailable")
 		}
-		st, err := atomicGamify.AwardBatchTx(ctx, tx, userID, commands)
-		if err != nil {
-			s.metrics.Failures.Add(1)
-			return res, err
+		for offset := 0; offset < len(commands); offset += gamify.MaxAwardBatch {
+			end := min(offset+gamify.MaxAwardBatch, len(commands))
+			st, err := atomicGamify.AwardBatchTx(ctx, tx, userID, commands[offset:end])
+			if err != nil {
+				s.metrics.Failures.Add(1)
+				return res, err
+			}
+			res.Gamify = &st
 		}
-		res.Gamify = &st
 	}
 
 	res.Cursor, err = s.repo.HeadSeqTx(ctx, tx, userID)

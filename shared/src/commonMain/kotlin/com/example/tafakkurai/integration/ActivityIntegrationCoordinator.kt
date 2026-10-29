@@ -6,6 +6,8 @@ import com.example.tafakkurai.i18n.Language
 import com.example.tafakkurai.i18n.LanguageStore
 import com.example.tafakkurai.i18n.Strings
 import com.example.tafakkurai.learning.domain.QuranQuizRepository
+import com.example.tafakkurai.learning.domain.IslamicStudyCatalog
+import com.example.tafakkurai.learning.domain.StudyKind
 import com.example.tafakkurai.sync.ActivityLog
 import com.example.tafakkurai.sync.ActivityPlanProjection
 import com.example.tafakkurai.sync.RecordedActivity
@@ -83,7 +85,7 @@ private fun RecordedActivity.affectsConnectedSystem(): Boolean = feature in CONN
 private val CONNECTED_FEATURES = setOf(
     "gratitude", "hifz", "quran", "dhikr", "adhkar", "prayer", "sleep", "finance",
     "tasks", "productivity", "social", "thoughts", "journal", "tafakkur", "reflect",
-    "flashcards", "learn", "learning", "sport", "physical",
+    "flashcards", "learn", "learning", "sport", "physical", "islamic_study",
 )
 
 private fun quizSource(event: RecordedActivity): Pair<Int, String>? {
@@ -121,6 +123,20 @@ internal fun connectedHabitSpec(route: String): ConnectedHabitSpec? = CONNECTED_
 
 /** Learning intentions keep their exact surah boundary instead of sharing one generic habit. */
 internal fun connectedHabitSpec(projection: ActivityPlanProjection): ConnectedHabitSpec? {
+    if (projection.route.startsWith("study:")) {
+        val segments = projection.route.split(':')
+        if (segments.size != 3) return null
+        val kind = StudyKind.entries.firstOrNull { it.id == segments[1] } ?: return null
+        val category = IslamicStudyCatalog.category(kind, segments[2]) ?: return null
+        if (projection.titleKey != category.titleKey) return null
+        return ConnectedHabitSpec(
+            key = projection.route,
+            titleKey = category.titleKey,
+            categoryId = if (kind.id == "arabic") "study" else "islam",
+            icon = if (kind.id == "arabic") "graduationCap" else "bookOpen",
+            colorKey = if (kind.id == "arabic") "cyan" else "green",
+        )
+    }
     val habitRoute = if (projection.route.startsWith("quran:quiz:")) "learn" else projection.route
     val base = connectedHabitSpec(habitRoute) ?: return null
     val surah = projection.titleArgument?.takeIf { value ->

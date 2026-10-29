@@ -1,6 +1,7 @@
 package com.example.tafakkurai
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,47 +10,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.tafakkurai.db.DatabaseDriverFactory
-import com.example.tafakkurai.location.PrayerLocationManager
-import com.example.tafakkurai.quran.AndroidAudioFileStore
-import com.example.tafakkurai.quran.AndroidAyahAudioPlayer
-import com.example.tafakkurai.sync.AndroidConnectivity
-import io.ktor.client.engine.okhttp.OkHttp
-import org.koin.core.context.GlobalContext
-import org.koin.dsl.module
-import uz.tafakkur.di.initKoin
-import uz.tafakkur.network.ApiConfig
-import uz.tafakkur.network.PersistentTokenProvider
-import uz.tafakkur.network.SecureStore
+import com.example.tafakkurai.surfaces.AndroidNativeSurfaces
+import com.example.tafakkurai.surfaces.NativeSurfaceBridge
 
 class MainActivity : ComponentActivity() {
 
     private val locationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { /* result applied on next current() call */ }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { AndroidNativeSurfaces.refresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        if (GlobalContext.getOrNull() == null) {
-            // BuildConfig keeps emulator development local while release builds
-            // use the public HTTPS backend.
-            initKoin(
-                ApiConfig(baseUrl = BuildConfig.TAFAKKUR_API_BASE_URL),
-                OkHttp.create(),
-                // AndroidKeyStore-backed, so the session outlives the process. The default
-                // InMemoryTokenProvider dropped it on every launch.
-                tokenProvider = PersistentTokenProvider(SecureStore(applicationContext)),
-                audioPlayer = AndroidAyahAudioPlayer(applicationContext),
-                audioFileStore = AndroidAudioFileStore(applicationContext),
-                connectivity = AndroidConnectivity(applicationContext),
-            ) {
-                modules(module {
-                    single { DatabaseDriverFactory(applicationContext) }
-                    single { PrayerLocationManager(applicationContext) }
-                })
-            }
-        }
+        intent?.data?.toString()?.let(NativeSurfaceBridge::openUrl)
 
         locationPermission.launch(
             buildList {
@@ -66,6 +39,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             App()
         }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.data?.toString()?.let(NativeSurfaceBridge::openUrl)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AndroidNativeSurfaces.refresh()
     }
 }
 

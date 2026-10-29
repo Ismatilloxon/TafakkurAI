@@ -161,7 +161,9 @@ object SleepScoring {
 
     /** Sleep efficiency. 92% and above is a full score; 85% is the clinical "good" line. */
     internal fun efficiencyScore(efficiency: Double): Int {
-        val raw = if (efficiency >= 0.92) 100.0 else 100.0 - (0.92 - efficiency) * 350.0
+        // Calculate in percentage points so an exact 85% does not land just below
+        // the 75.5 rounding boundary because of binary subtraction of 0.92 - 0.85.
+        val raw = if (efficiency >= 0.92) 100.0 else 100.0 - (92.0 - efficiency * 100.0) * 3.5
         return raw.coerceIn(0.0, 100.0).roundToInt()
     }
 

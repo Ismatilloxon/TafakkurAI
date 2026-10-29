@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Observable authentication state used by the app shell to close an expired session. */
 enum class AuthSessionState { AUTHENTICATED, SIGNED_OUT }
 
+const val ACCOUNT_DELETION_ATTEMPT_KEY = "account.deletionAttempt.v1"
+
 /**
  * Stores the access + refresh tokens. The in-memory default is fine for a first
  * run; back it with a secure, persistent store per platform (EncryptedSharedPrefs
@@ -18,6 +20,9 @@ interface TokenProvider {
     fun refreshToken(): String?
     fun update(access: String?, refresh: String?)
     fun clear()
+    /** Durable platform store for account teardown recovery; never a database or plain preferences. */
+    fun accountDeletionStore(): KeyValueStore? = null
+    fun hasPendingAccountDeletion(): Boolean = false
     fun isLoggedIn(): Boolean = accessToken() != null
 }
 

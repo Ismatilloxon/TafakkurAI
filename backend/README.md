@@ -23,7 +23,7 @@ internal/
   platform/   pgx pool, migration runner, HTTP/JSON/error helpers, ctx, request helpers
   ratelimit/  in-memory token-bucket limiter
   server/     chi router, middleware, route mounting
-  auth/       Google/Apple JWKS verify, phone OTP, JWT issue/verify
+  auth/       email/password, Google/Apple JWKS verify, phone OTP, JWT issue/verify
   user/       users + profiles + interests (owns those tables)
   prayer/     astronomical prayer-time calc + tracker endpoint
   feed/       thoughts: posts, feed, likes
@@ -105,6 +105,9 @@ See `.env.example` for the full list.
 
 - **google** — `id_token` verified against Google JWKS (`aud = GOOGLE_CLIENT_ID`, issuer + expiry checked).
 - **apple** — `id_token` verified against Apple JWKS (`aud = APPLE_BUNDLE_ID`).
+- **email** — send `{ provider:"email", email, password, action:"register" }` to create an account, or
+  `{ provider:"email", email, password, action:"login" }` to return. Passwords are bcrypt-hashed;
+  email matching is case-insensitive. The legacy `register:true` field is also accepted.
 - **phone** — two steps: `POST /v1/auth/otp/start { phone }` → `{ verification_id }`; then `POST /v1/auth/session { provider:"phone", verification_id, otp_code }`. Codes are bcrypt-hashed, expire (`OTP_TTL`), and are attempt-limited.
 
 All `/v1/**` except `/v1/auth/*` require `Authorization: Bearer <access_token>`.
@@ -119,7 +122,7 @@ All `/v1/**` except `/v1/auth/*` require `Authorization: Bearer <access_token>`.
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/auth/otp/start` | `{ phone }` | `{ verification_id }` |
-| POST | `/auth/session` | `{ provider, id_token?, phone?, otp_code?, verification_id? }` | `{ access_token, refresh_token, token_type, expires_in, user, needs_onboarding }` |
+| POST | `/auth/session` | `{ provider, id_token?, email?, password?, action?, register?, phone?, otp_code?, verification_id? }` | `{ access_token, refresh_token, token_type, expires_in, user, needs_onboarding }` |
 | POST | `/auth/refresh` | `{ refresh_token }` | `{ access_token, token_type, expires_in }` |
 | POST | `/auth/logout` | — | `{ ok: true }` |
 

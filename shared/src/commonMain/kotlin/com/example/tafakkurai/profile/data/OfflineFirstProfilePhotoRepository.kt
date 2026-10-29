@@ -27,6 +27,7 @@ class OfflineFirstProfilePhotoRepository(
     private val downloader: PublicProfilePhotoDownloader,
     private val connectivity: Connectivity,
     appScope: CoroutineScope,
+    private val backendEnabled: Boolean = true,
 ) : ProfilePhotoRepository {
     private val uploadGate = Mutex()
     private val downloadGate = Mutex()
@@ -36,14 +37,18 @@ class OfflineFirstProfilePhotoRepository(
     init {
         // Reachability is only a trigger, never a source of truth. A false positive simply leaves
         // the revision pending; a false negative is covered by foreground/profile refreshes.
-        appScope.launch {
-            connectivity.online.filter { it }.collect { retryPending() }
+        if (backendEnabled) {
+            appScope.launch {
+                connectivity.online.filter { it }.collect { retryPending() }
+            }
         }
     }
 
     override suspend fun saveSelection(bytes: ByteArray): Boolean = local.save(bytes)
 
     override suspend fun retryPending(): ProfilePhotoUploadResult = uploadGate.withLock {
+        // In local mode no revision is eligible for upload, including foreground/reconnect calls.
+        if (!backendEnabled) return@withLock ProfilePhotoUploadResult.NothingPending
         val pending = local.pending() ?: return@withLock ProfilePhotoUploadResult.NothingPending
         if (!connectivity.isOnline()) return@withLock ProfilePhotoUploadResult.Deferred
 
@@ -69,6 +74,7 @@ class OfflineFirstProfilePhotoRepository(
     }
 
     override suspend fun refreshFromRemote(remoteUrl: String?) {
+        if (!backendEnabled) return
         val canonicalUrl = remoteUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return
         downloadGate.withLock {
             if (!connectivity.isOnline() || !local.needsRemote(canonicalUrl)) return@withLock

@@ -78,7 +78,25 @@ class PrivateAccountGateway(
     private val preferences: PrefPersistence,
     private val profilePhoto: ProfilePhotoRepository,
     private val memoryResetter: LocalAccountMemoryResetter,
-) : SettingsAccountGateway {
+    private val tokens: uz.tafakkur.network.TokenProvider,
+    private val localChat: com.example.tafakkurai.ai.domain.LocalChatRepository,
+) : SettingsAccountGateway, com.example.tafakkurai.settings.domain.DeletedAccountLocalDataGateway {
+    override suspend fun clearDeletedAccount() {
+        val preserved = (DEVICE_PREFERENCE_KEYS + listOf(AppPrefs.LANGUAGE, AppPrefs.INSTALL_MARKER, AppPrefs.ONBOARDING_SEEN))
+            .mapNotNull { key -> preferences.get(key)?.let { key to it } }
+        syncScheduler.stop()
+        syncEngine.detach(clearAccountQueue = false)
+        // No remote sign-out or sync: uploading after server deletion can recreate private data.
+        syncEngine.wipeLocalData()
+        syncEngine.detach(clearAccountQueue = true)
+        preserved.forEach { (key, value) -> preferences.put(key, value) }
+        preferences.remove(AppPrefs.DISPLAY_NAME)
+        preferences.remove(AppPrefs.USER_ID)
+        profilePhoto.clear()
+        localChat.clear()
+        memoryResetter.reloadFromEmptyDatabase()
+    }
+
     override suspend fun signOut() {
         val language = preferences.get(AppPrefs.LANGUAGE)
         val installMarker = preferences.get(AppPrefs.INSTALL_MARKER) ?: "1"
@@ -89,7 +107,16 @@ class PrivateAccountGateway(
         var wipeFailure: Throwable? = null
 
         try {
-            syncEngine.signOut(wipeLocal = true, revokeRemoteSession = { logout() })
+            if (com.example.tafakkurai.LocalOnlyMode.enabled) {
+                localChat.clear()
+                syncScheduler.stop()
+                syncEngine.detach(clearAccountQueue = true)
+                syncEngine.wipeLocalData()
+                syncEngine.detach(clearAccountQueue = true)
+                tokens.clear()
+            } else {
+                syncEngine.signOut(wipeLocal = true, revokeRemoteSession = { logout() })
+            }
         } catch (failure: Throwable) {
             wipeFailure = failure
         } finally {
@@ -102,6 +129,7 @@ class PrivateAccountGateway(
                 // private-photo deletion into a successful sign-out result.
                 wipeFailure?.addSuppressed(failure) ?: run { wipeFailure = failure }
             }
+            localChat.clear()
             memoryResetter.reloadFromEmptyDatabase()
             preferences.put(AppPrefs.INSTALL_MARKER, installMarker)
             language?.let { preferences.put(AppPrefs.LANGUAGE, it) }

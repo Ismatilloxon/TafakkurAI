@@ -55,6 +55,8 @@ kotlin {
             // notification/lock-screen player and the foreground-service lifetime.
             implementation(libs.media3.exoplayer)
             implementation(libs.media3.session)
+            // Local-only native LLM runtime. Model weights are packaged separately; no build hook.
+            implementation("com.google.ai.edge.litertlm:litertlm-android:0.17.0")
         }
         iosMain.dependencies {
             implementation("io.ktor:ktor-client-darwin:3.0.1")
@@ -86,6 +88,9 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
             implementation("io.ktor:ktor-client-mock:3.0.1")
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.kotlin.testJunit)
         }
     }
 }

@@ -1,0 +1,44 @@
+CREATE TABLE localAiMessage (
+  id TEXT NOT NULL PRIMARY KEY,
+  ownerId TEXT NOT NULL,
+  role TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  createdAt INTEGER NOT NULL
+);
+CREATE INDEX localAiMessage_owner_time ON localAiMessage(ownerId, createdAt);
+
+CREATE TABLE localAiPreference (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+messages:
+SELECT * FROM localAiMessage WHERE ownerId = ? ORDER BY createdAt DESC, rowid DESC LIMIT 100;
+
+insertMessage:
+INSERT OR IGNORE INTO localAiMessage(id, ownerId, role, payload, createdAt) VALUES (?, ?, ?, ?, ?);
+
+updatePayload:
+UPDATE localAiMessage SET payload = ? WHERE id = ? AND ownerId = ?;
+
+trimMessages:
+DELETE FROM localAiMessage WHERE ownerId = ? AND id NOT IN (
+  SELECT id FROM localAiMessage WHERE ownerId = ? ORDER BY createdAt DESC, rowid DESC LIMIT 100
+);
+
+clearMessages:
+DELETE FROM localAiMessage WHERE ownerId = ?;
+
+storageBytes:
+SELECT COALESCE(SUM(length(payload)), 0) FROM localAiMessage WHERE ownerId = ?;
+
+getPreference:
+SELECT value FROM localAiPreference WHERE key = ?;
+
+setPreference:
+INSERT OR REPLACE INTO localAiPreference(key, value) VALUES (?, ?);
+
+activityCounts:
+SELECT feature, COUNT(*) AS eventCount FROM activityEvent
+WHERE userId = ? AND localDate >= ? AND localDate <= ? AND feature NOT IN ('ai', 'coach', 'settings', 'auth')
+GROUP BY feature ORDER BY eventCount DESC, feature LIMIT 12;

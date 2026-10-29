@@ -1,0 +1,66 @@
+-- This table is device-private derived state and must be excluded from SyncSchema.
+CREATE TABLE localAiModel (
+    ownerId TEXT NOT NULL PRIMARY KEY,
+    payload TEXT NOT NULL
+);
+
+selectModel:
+SELECT payload FROM localAiModel WHERE ownerId = ?;
+
+putModel:
+INSERT OR REPLACE INTO localAiModel(ownerId, payload) VALUES (?, ?);
+
+deleteModel:
+DELETE FROM localAiModel WHERE ownerId = ?;
+
+selectHifzItems:
+SELECT surah, ayah, due, state FROM hifzCard ORDER BY surah, ayah;
+
+-- Join current entities so deleting a source cannot leave its personal training history active.
+selectHifzOutcomes:
+SELECT r.id, r.surah, r.ayah, r.rating, r.reviewedAt
+FROM hifzReview r
+JOIN hifzCard c ON c.surah = r.surah AND c.ayah = r.ayah
+ORDER BY r.reviewedAt DESC, r.id DESC LIMIT 5000;
+
+selectFlashcardItems:
+SELECT c.id, c.deckId, c.due, c.state, d.name
+FROM flashcard c JOIN deck d ON d.id = c.deckId
+WHERE c.ignored = 0 ORDER BY c.deckId, c.id;
+
+selectFlashcardOutcomes:
+SELECT r.id, r.cardId, r.rating, r.reviewedAt, r.elapsedDays, c.deckId
+FROM reviewLog r
+JOIN flashcard c ON c.id = r.cardId
+JOIN deck d ON d.id = c.deckId
+WHERE c.ignored = 0
+ORDER BY r.reviewedAt DESC, r.id DESC LIMIT 5000;
+
+selectQuizOutcomes:
+SELECT a.* FROM quranQuizAttempt a
+WHERE EXISTS (SELECT 1 FROM quranQuizGoal g WHERE g.surahNumber = a.surahNumber)
+ORDER BY a.completedAt DESC, a.id DESC LIMIT 5000;
+
+selectStudyOutcomes:
+SELECT r.* FROM islamicStudyReview r
+WHERE EXISTS (
+    SELECT 1 FROM islamicStudyStart s WHERE s.kind = r.kind AND s.categoryId = r.categoryId
+)
+ORDER BY r.occurredAt DESC, r.id DESC LIMIT 5000;
+
+selectReadItems:
+SELECT surah, ayah, readAt FROM quranRead ORDER BY surah, ayah;
+
+-- API Hifz grades are durable activity facts, not generic hifzReview rows. Include
+-- removal facts in the same chronological window so old grades cannot revive a
+-- deleted source. Any removal newer than a selected grade is selected with it.
+selectRemoteHifzEvidence:
+SELECT id, userId, type, entityId, occurredAt, source, schemaVersion, properties
+FROM activityEvent
+WHERE userId = :ownerId AND userId != '' AND feature = 'hifz'
+  AND occurredAt > 0 AND occurredAt <= :at
+  AND ((type = 'ayah_reviewed' AND source = 'api')
+       OR type IN ('ayah_removed', 'surah_removed', 'hifz_cleared'))
+ORDER BY occurredAt DESC,
+  CASE WHEN type = 'ayah_reviewed' THEN 1 ELSE 0 END ASC,
+  id DESC LIMIT 5000;

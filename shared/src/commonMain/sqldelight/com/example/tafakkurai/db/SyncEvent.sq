@@ -110,11 +110,22 @@ SELECT count(*) FROM syncEvent WHERE userId = ? AND status = 'pending';
 -- Claim the oldest pending events for this account. Marking them inflight (rather
 -- than reading them in place) means a local change arriving mid-upload creates a NEW
 -- pending row instead of mutating the one being sent.
+-- Failed deliveries stay durable and become eligible after a bounded exponential delay.
+-- A rejected immutable activity must never disappear merely because its retry budget elapsed.
 claim:
 UPDATE syncEvent SET status = 'inflight', updatedAt = ?
 WHERE id IN (
     SELECT id FROM syncEvent
     WHERE userId = ? AND status = 'pending'
+      AND (retryCount = 0 OR updatedAt <= ? - CASE
+          WHEN retryCount = 1 THEN 15000
+          WHEN retryCount = 2 THEN 30000
+          WHEN retryCount = 3 THEN 60000
+          WHEN retryCount = 4 THEN 120000
+          WHEN retryCount = 5 THEN 240000
+          WHEN retryCount = 6 THEN 480000
+          ELSE 900000
+      END)
     ORDER BY createdAt ASC
     LIMIT ?
 );
@@ -133,9 +144,8 @@ ORDER BY createdAt ASC;
 -- is why, uniquely, they carry their payload inline.
 --
 -- userId is read from syncSession rather than passed in, so an event can never be attributed
--- to the wrong account by a caller that cached a stale id. Events recorded just before the
--- first authenticated attach temporarily get userId ''; SyncEngine.attach adopts only these
--- inline activity rows once /v1/me identifies the account.
+-- to the wrong account by a caller that cached a stale id. Anonymous rows remain unowned;
+-- authenticating never implicitly uploads them into a newly selected account.
 --
 -- INSERT OR IGNORE, not OR REPLACE: the caller supplies a fresh uuid per event, so a
 -- collision means a genuine duplicate (a redelivered call) and dropping it is the point.
@@ -151,17 +161,7 @@ INSERT OR IGNORE INTO syncEvent (
     ?, NULL, ?, ?, 'pending', 0, ?, ?
 );
 
--- A first-run login can record its final mutation before /v1/me has returned the user id.
--- Adopt only inline activity rows; trigger-generated state rows cannot exist while capture is
--- disabled and must never be silently moved between accounts.
-adoptAnonymousActivities:
-UPDATE syncEvent
-SET userId = ?,
-    dedupeKey = ? || char(31) || entity || char(31) || entityId,
-    updatedAt = ?
-WHERE userId = '' AND status = 'pending' AND payload IS NOT NULL;
-
--- Delivered (or rejected as permanently invalid): the row has done its job.
+-- Delivered: the row has done its job. Rejection is not delivery.
 ack:
 DELETE FROM syncEvent WHERE id = ?;
 
@@ -171,30 +171,32 @@ DELETE FROM syncEvent WHERE id = ?;
 requeueSupersededDrop:
 DELETE FROM syncEvent
 WHERE status = 'inflight' AND id = ?
+  AND payload IS NULL
   AND dedupeKey IN (SELECT dedupeKey FROM syncEvent WHERE status = 'pending');
 
 requeue:
 UPDATE syncEvent
-SET status = 'pending', retryCount = retryCount + 1, lastError = ?, updatedAt = ?
+SET status = 'pending', retryCount = MIN(retryCount + 1, 63), lastError = ?, updatedAt = ?
 WHERE id = ? AND status = 'inflight';
 
 -- Crash recovery, run once at startup: anything left inflight was never acked.
 recoverInflightDrop:
 DELETE FROM syncEvent
 WHERE status = 'inflight'
+  AND payload IS NULL
   AND dedupeKey IN (SELECT dedupeKey FROM syncEvent WHERE status = 'pending');
 
 recoverInflight:
 UPDATE syncEvent SET status = 'pending', updatedAt = ? WHERE status = 'inflight';
 
--- Poison-pill guard. An event that has failed this many times is dropped rather than
--- retried forever: keeping it would block nothing (the queue is not ordered per row)
--- but it would resend the same rejected payload on every flush for the life of the app.
-dropExhausted:
-DELETE FROM syncEvent WHERE retryCount >= ?;
-
 deleteForUser:
 DELETE FROM syncEvent WHERE userId = ?;
+
+deleteAllEvents:
+DELETE FROM syncEvent;
+
+deleteAllCursors:
+DELETE FROM syncCursor;
 
 -- ==== cursor ====
 

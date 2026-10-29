@@ -1,5 +1,7 @@
 package com.example.tafakkurai.sync
 
+import com.example.tafakkurai.progression.domain.LocalProgressionAccumulator
+import com.example.tafakkurai.progression.domain.ProgressionActivity
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
@@ -11,8 +13,9 @@ class ActivityProjectionTest {
 
     @Test
     fun latestEventWinsSoUndoRemovesCompletedPlanItem() {
-        val marked = event("quran", "ayah_marked_read", 10)
-        val unmarked = event("quran", "ayah_unmarked_read", 20)
+        val scope = buildJsonObject { put("surah", 1); put("ayah", 1) }
+        val marked = event("quran", "ayah_marked_read", 10, scope)
+        val unmarked = event("quran", "ayah_unmarked_read", 20, scope)
 
         assertTrue(projectTodayActivities(listOf(marked), DATE).single().completed)
         assertTrue(projectTodayActivities(listOf(marked, unmarked), DATE).isEmpty())
@@ -95,6 +98,82 @@ class ActivityProjectionTest {
         assertEquals("physical", item.aspect)
         assertEquals("sport", item.route)
         assertTrue(item.completed)
+    }
+
+    @Test
+    fun canonical_and_legacy_task_categories_retain_their_actual_balance_dimension() {
+        val expectations = listOf(
+            Triple("faith", "spiritual", "quran"), Triple("islam", "spiritual", "quran"),
+            Triple("worship", "spiritual", "quran"), Triple("health", "physical", "sport"),
+            Triple("workout", "physical", "sport"), Triple("sleep", "physical", "sport"),
+            Triple("study", "educational", "learn"), Triple("reading", "educational", "learn"),
+            Triple("english", "educational", "learn"), Triple("programming", "productivity", "do"),
+            Triple("work", "productivity", "do"), Triple("finance", "financial", "finance"),
+            Triple("family", "social", "social"),
+        )
+        expectations.forEachIndexed { index, (category, aspect, route) ->
+            val completed = event("tasks", "task_completed", index.toLong() + 1,
+                buildJsonObject { put("title", "Recorded $category activity"); put("category", category) })
+            val row = projectTodayActivities(listOf(completed), DATE).single()
+            assertEquals(aspect, row.aspect, category)
+            assertEquals(route, row.route, category)
+            assertTrue(row.completed, category)
+            val pending = projectTodayActivities(listOf(completed.copy(type = "task_created")), DATE).single()
+            assertEquals(aspect, pending.aspect, category)
+            assertFalse(pending.completed, category)
+        }
+    }
+
+    @Test
+    fun habit_categories_and_synced_worship_alias_project_into_the_same_recorded_dimensions() {
+        mapOf("islam" to "spiritual", "worship" to "spiritual", "workout" to "physical",
+            "sleep" to "physical", "reading" to "educational", "english" to "educational",
+            "programming" to "productivity", "family" to "social", "business" to "financial")
+            .entries.forEachIndexed { index, (category, aspect) ->
+                val completed = event("habits", "habit_completed", index.toLong() + 1,
+                    buildJsonObject { put("title", "Real habit"); put("category", category) })
+                val row = projectTodayActivities(listOf(completed), DATE).single()
+                assertEquals(aspect, row.aspect, category)
+                assertEquals("habits", row.route)
+                assertTrue(row.completed)
+            }
+    }
+
+    @Test
+    fun worship_health_and_learning_events_replay_without_duplicate_plan_items_or_xp() {
+        val completed = listOf("faith", "health", "study").mapIndexed { index, category ->
+            event("tasks", "task_completed", index.toLong() + 10,
+                buildJsonObject { put("title", "Real $category activity"); put("category", category) })
+        }
+        val created = completed.map { it.copy(id = "create:${it.id}", type = "task_created", occurredAt = it.occurredAt - 1) }
+        val stream = created + completed
+        val expected = projectTodayActivities(stream, DATE)
+        assertEquals(listOf("spiritual", "physical", "educational"), expected.map { it.aspect })
+        assertEquals(expected, projectTodayActivities((stream + stream).reversed(), DATE))
+        val progression = LocalProgressionAccumulator()
+        (stream + stream + completed.map { it.copy(id = "retry:${it.id}") }).forEach { recorded ->
+            progression.add(ProgressionActivity(recorded.id, recorded.feature, recorded.type,
+                recorded.entityId, recorded.localDate, mapOf("category" to recorded.properties.getValue("category").toString())))
+        }
+        assertEquals(15L, progression.snapshot(DATE).totalXp)
+        assertEquals(1, progression.snapshot(DATE).gamification.streak)
+        assertTrue(progression.snapshot(DATE).activeToday)
+    }
+
+    @Test
+    fun completing_an_ai_task_later_projects_the_same_connected_route_as_logging_completion() {
+        for (category in listOf("health", "faith", "study")) {
+            val properties = buildJsonObject { put("title", "Real $category intention"); put("category", category) }
+            val created = event("tasks", "task_created", 10, properties)
+            val logged = created.copy(type = "task_completed")
+            val toggled = created.copy(id = "toggle:$category", type = "task_completion_changed", occurredAt = 20,
+                properties = buildJsonObject { put("title", "Real $category intention"); put("category", category); put("completed", true) })
+            val expected = projectTodayActivities(listOf(logged), DATE).single()
+                .copy(id = toggled.id, occurredAt = toggled.occurredAt)
+            val actual = projectTodayActivities(listOf(created, toggled), DATE).single()
+            assertEquals(expected, actual, category)
+            assertEquals(listOf(actual), projectTodayActivities(listOf(toggled, created, toggled, created), DATE), category)
+        }
     }
 
     @Test

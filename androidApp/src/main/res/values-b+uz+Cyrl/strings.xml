@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">TafakkurAI</string>
+    <string name="widget_today">Бугунги режа</string>
+    <string name="widget_prayer">Намоз вақтлари</string>
+    <string name="widget_quran">Қуръонни давом эттириш</string>
+    <string name="widget_habits">Одатлар</string>
+    <string name="widget_dhikr">Зикр ва азкор</string>
+    <string name="widget_reviews">Такрорлашлар</string>
+    <string name="widget_learning">Таълим мақсадлари</string>
+    <string name="widget_journal">Шукроналик ва кундалик</string>
+    <string name="widget_finance">Молия</string>
+    <string name="widget_balance">Кунлик мувозанат</string>
+    <string name="surface_open">TafakkurAI’ни очиш</string>
+    <string name="surface_sign_in">Натижаларингизни кўриш учун ҳисобингизга киринг.</string>
+    <string name="surface_stale">Виджетни янгилаш учун иловани очинг.</string>
+    <string name="surface_empty">Ҳали қайдлар йўқ. Бошлаш учун иловани очинг.</string>
+    <string name="surface_action_failed">Амални сақлаб бўлмади. Иловани очиб, қайта уриниб кўринг.</string>
+    <string name="surface_progress_percent">%1$d%% бажарилди</string>
+    <string name="surface_completed_item">%1$s, бажарилди</string>
+    <string name="surface_sessions_channel">Фаол машғулотлар</string>
+    <string name="surface_sessions_description">Диққат, танаффус, намозгача саноқ, зикр ва ўқиш машғулотлари.</string>
+    <string name="surface_session_active">Машғулот давом этмоқда. Тафсилотлар учун иловани очинг.</string>
+    <string name="surface_time_remaining">%1$s қолди</string>
+    <string name="widget_today_description">Бугунги режани кўринг ва вазифаларни бажаринг.</string>
+    <string name="widget_prayer_description">Кейинги намоз вақтини кўринг ва ўқилган намозларни белгиланг.</string>
+    <string name="widget_quran_description">Қуръонни сақланган жойдан давом эттиринг.</string>
+    <string name="widget_habits_description">Одатларни белгиланг ва кетма-кетликни кўринг.</string>
+    <string name="widget_dhikr_description">Зикр саноғи ва азкор бажарилишини кузатинг.</string>
+    <string name="widget_reviews_description">Карточкалар ва ҳифз такрорлашларини кўринг.</string>
+    <string name="widget_learning_description">Фаол таълим мақсадларингизни кузатинг.</string>
+    <string name="widget_journal_description">Шукроналик ёки кундалик ёзувини очинг.</string>
+    <string name="widget_finance_description">Қайд этилган харажат, бюджет ва жамғарма натижаларини кўринг.</string>
+    <string name="widget_balance_description">Қайд этилган фаолият асосида олтита мувозанат йўналишини кўринг.</string>
+</resources>

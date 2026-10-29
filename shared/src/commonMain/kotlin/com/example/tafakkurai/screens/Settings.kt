@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,7 +25,7 @@ import com.example.tafakkurai.ui.Fonts
 import com.example.tafakkurai.ui.LocalTf
 import com.example.tafakkurai.ui.Overline
 import com.example.tafakkurai.ui.TfText
-import com.example.tafakkurai.ui.components.TfConfirmationDialog
+import com.example.tafakkurai.ui.components.TfSignOutSection
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
 import com.example.tafakkurai.ui.components.TfSettingsChoiceRow
@@ -43,11 +40,18 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenAppearance: () -> Unit,
     onLoggedOut: () -> Unit,
+    aiSettings: com.example.tafakkurai.ai.presentation.LocalAiSettingsViewModel,
+    publicLinks: com.example.tafakkurai.settings.domain.SettingsPublicLinks = com.example.tafakkurai.settings.domain.SettingsPublicLinks(),
 ) {
     val c = LocalTf.current
     val state = viewModel.state
     val sync by viewModel.syncStatus.collectAsState()
-    var confirmSignOut by remember { mutableStateOf(false) }
+    val deletion by viewModel.deletionState.collectAsState()
+
+    if (deletion.pendingRequest) {
+        com.example.tafakkurai.settings.presentation.SettingsDeletionRecoveryScreen(viewModel, onLoggedOut, publicLinks)
+        return
+    }
 
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("settings.title"), onBack)
@@ -63,26 +67,12 @@ fun SettingsScreen(
                     weight = FontWeight.Bold,
                     family = Fonts.display,
                 )
-                TfText(tr("settings.subtitle"), color = c.fg2, size = 13.5f, lineHeight = 1.5f)
+                TfText(tr(if (com.example.tafakkurai.LocalOnlyMode.enabled) "ai.settings.subtitle" else "settings.subtitle"), color = c.fg2, size = 13.5f, lineHeight = 1.5f)
             }
 
-            InsetCard {
-                Overline(tr("settings.ai.section"), c.accent)
-                TfSettingsToggleRow(
-                    title = tr("settings.ai.cloud_title"),
-                    detail = tr("settings.ai.cloud_detail"),
-                    checked = state.cloudConversationEnabled,
-                    onCheckedChange = viewModel::setCloudConversationEnabled,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                TfText(
-                    tr("settings.ai.local_note"),
-                    color = c.fg3,
-                    size = 11.5f,
-                    lineHeight = 1.45f,
-                    modifier = Modifier.padding(top = 5.dp),
-                )
-            }
+            com.example.tafakkurai.ai.presentation.LocalAiSettingsCard(aiSettings)
+
+            com.example.tafakkurai.surfaces.presentation.NativeSurfacePrivacyCard()
 
             InsetCard {
                 Overline(tr("settings.interface.section"))
@@ -90,7 +80,13 @@ fun SettingsScreen(
                     icon = "sliders",
                     title = tr("settings.appearance"),
                     detail = tr("settings.appearance_detail"),
-                    value = tr(if (tweaks.mode == "light") "appearance.light" else "appearance.dark"),
+                    value = tr(
+                        when (tweaks.mode) {
+                            com.example.tafakkurai.ui.AppearanceMode.LIGHT -> "appearance.light"
+                            com.example.tafakkurai.ui.AppearanceMode.DARK -> "appearance.dark"
+                            else -> "appearance.system"
+                        },
+                    ),
                     onClick = onOpenAppearance,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -111,7 +107,7 @@ fun SettingsScreen(
                 }
             }
 
-            InsetCard {
+            if (!com.example.tafakkurai.LocalOnlyMode.enabled) InsetCard {
                 Overline(tr("settings.sync.section"), c.teal)
                 Row(
                     Modifier.fillMaxWidth().padding(top = 10.dp),
@@ -144,57 +140,22 @@ fun SettingsScreen(
                 )
             }
 
-            if (state.signOutFailed) {
-                InsetCard {
-                    TfText(tr("settings.signout.failed"), color = c.danger, size = 13f, lineHeight = 1.45f)
-                    TfSecondaryButton(
-                        label = tr("common.close"),
-                        onClick = viewModel::dismissSignOutError,
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    )
-                }
-            }
+            TfSignOutSection(
+                state = state,
+                onSignOut = { viewModel.signOut(onLoggedOut) },
+                onDismissError = viewModel::dismissSignOutError,
+            )
 
-            InsetCard {
-                Overline(tr("settings.account.section"))
-                if (state.signingOut) {
-                    TfPrimaryButton(
-                        label = tr("settings.signout.progress"),
-                        onClick = { viewModel.signOut(onLoggedOut) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        enabled = false,
-                        destructive = true,
-                    )
-                } else {
-                    TfSettingsLinkRow(
-                        icon = "user",
-                        title = tr("settings.signout.title"),
-                        detail = tr("settings.signout.detail"),
-                        onClick = { confirmSignOut = true },
-                        modifier = Modifier.padding(top = 4.dp),
-                        destructive = true,
-                    )
-                }
-            }
+            if (!com.example.tafakkurai.LocalOnlyMode.enabled) com.example.tafakkurai.ui.components.TfAccountDeletionSection(
+                deletion, viewModel::deleteAccount, viewModel::refreshDeletionReceipt,
+                onAcknowledge = { viewModel.acknowledgeDeletion(onLoggedOut) },
+            )
+            com.example.tafakkurai.ui.components.TfPublicLegalLinks(publicLinks)
 
-            PrivacyFooter(tr("settings.privacy.footer"))
+            PrivacyFooter(tr(if (com.example.tafakkurai.LocalOnlyMode.enabled) "ai.settings.footer" else "settings.privacy.footer"))
         }
     }
 
-    if (confirmSignOut) {
-        TfConfirmationDialog(
-            title = tr("settings.signout.confirm_title"),
-            message = tr("settings.signout.confirm_message"),
-            confirmLabel = tr("settings.signout.confirm"),
-            cancelLabel = tr("common.cancel"),
-            onConfirm = {
-                confirmSignOut = false
-                viewModel.signOut(onLoggedOut)
-            },
-            onCancel = { confirmSignOut = false },
-            destructive = true,
-        )
-    }
 }
 
 @Composable

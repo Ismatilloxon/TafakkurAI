@@ -270,3 +270,12 @@ Keep the previous reviewed source and image until the new HTTPS, readiness, migr
 restart, and database checks pass. Application rollback is a source/image rollback;
 database schema rollback is fix-forward unless a separately reviewed data-safe down
 migration exists.
+
+## Auth rollout in progress (2026-09-05)
+
+See [AUTH_ROLLOUT.md](AUTH_ROLLOUT.md) for the current blockers and verified results.
+Google Web OAuth credentials and session migration 0015 are deployed. Old JWTs without
+session IDs are rejected; users must sign in again. Google start returns 200 and the
+Simulator opens the Google sign-in page; successful user login is still pending.
+Local tests use fake providers and do not prove production provider delivery. Telegram
+requires a newly regenerated token. Device-only login has not been implemented.

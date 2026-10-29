@@ -42,7 +42,7 @@ fun FlashcardDecksScreen(
 ) {
     val c = LocalTf.current
     val vm: FlashcardsViewModel = viewModel(key = "flashcard-decks:$sessionKey:$subjectId") {
-        FlashcardsViewModel(getKoin().get())
+        FlashcardsViewModel(getKoin().get(), getKoin().get())
     }
     var adding by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -126,7 +126,7 @@ fun FlashcardDeckScreen(
 ) {
     val c = LocalTf.current
     val vm: FlashcardsViewModel = viewModel(key = "flashcard-deck:$sessionKey:$deckId") {
-        FlashcardsViewModel(getKoin().get())
+        FlashcardsViewModel(getKoin().get(), getKoin().get())
     }
     var filter by remember { mutableStateOf(ReviewFilter.DUE) }
     var direction by remember { mutableStateOf(ReviewDirection.FRONT_BACK) }
@@ -316,13 +316,16 @@ fun FlashcardReviewScreen(
 ) {
     val c = LocalTf.current
     val vm: FlashcardsViewModel = viewModel(key = "flashcard-review:$sessionKey:$deckId") {
-        FlashcardsViewModel(getKoin().get())
+        FlashcardsViewModel(getKoin().get(), getKoin().get())
     }
     LaunchedEffect(deckId, filter, direction) { vm.startSession(deckId, filter, direction) }
     val card = vm.current
 
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("flashcards.review.title"), onBack)
+        vm.errorKey?.let { errorKey ->
+            TfText(tr(errorKey), color = c.danger, size = 13f, modifier = Modifier.padding(horizontal = HPAD.dp))
+        }
         when {
             vm.queue.isEmpty() -> ScrollBody {
                 InsetCard {

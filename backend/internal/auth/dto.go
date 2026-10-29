@@ -3,11 +3,23 @@ package auth
 import "github.com/tafakkur/backend/internal/user"
 
 type SessionRequest struct {
-	Provider       string `json:"provider" validate:"required,oneof=google apple phone"`
-	IDToken        string `json:"id_token"`
-	Phone          string `json:"phone"`
-	OTPCode        string `json:"otp_code"`
-	VerificationID string `json:"verification_id"`
+	Provider          string `json:"provider" validate:"required,oneof=google apple phone email"`
+	IDToken           string `json:"id_token"`
+	AuthorizationCode string `json:"authorization_code" validate:"omitempty,max=4096"`
+	Phone             string `json:"phone"`
+	OTPCode           string `json:"otp_code"`
+	VerificationID    string `json:"verification_id"`
+	// Email credentials use the same session endpoint as the OAuth providers.
+	// Action is required for registration and defaults to login for backwards
+	// compatible clients that only send provider/email/password.
+	Action string `json:"action" validate:"omitempty,oneof=login register"`
+	Mode   string `json:"mode" validate:"omitempty,oneof=login register"`
+	// Register is retained for clients that used the original boolean-shaped
+	// email request. Action/mode take precedence when they agree with it.
+	Register    bool   `json:"register"`
+	Email       string `json:"email" validate:"omitempty,email,max=254"`
+	Password    string `json:"password" validate:"omitempty,min=8,max=72"`
+	DisplayName string `json:"display_name" validate:"omitempty,min=1,max=80"`
 }
 
 type OTPStartRequest struct {

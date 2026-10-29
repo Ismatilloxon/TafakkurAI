@@ -48,6 +48,9 @@ internal object SyncSchema {
         // Lawfully supplied book/source text stays on-device. Resulting flashcards sync,
         // but copying the original source into a generic cloud outbox would violate privacy.
         "vocabularySource",
+        // AI conversations, controls, and fitted personal weights never enter the outbox.
+        "localAiMessage", "localAiPreference", "localAiModel",
+        "nativeSurfaceState",
     )
 
     /** Millis since the Unix epoch, in SQL. `strftime('%s')` would lose the sub-second part. */

@@ -15,6 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tafakkurai.ui.Fonts
@@ -30,6 +32,8 @@ fun TfTextField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     imeAction: ImeAction = ImeAction.Done,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    obscured: Boolean = false,
     onImeAction: () -> Unit = {},
 ) {
     val c = LocalTf.current
@@ -45,12 +49,13 @@ fun TfTextField(
             singleLine = singleLine,
             textStyle = TextStyle(color = c.fg, fontSize = 14.5.sp, fontFamily = Fonts.sans),
             cursorBrush = SolidColor(c.accent),
-            keyboardOptions = KeyboardOptions(imeAction = imeAction),
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
             keyboardActions = KeyboardActions(
                 onDone = { onImeAction() },
                 onGo = { onImeAction() },
                 onSend = { onImeAction() },
             ),
+            visualTransformation = if (obscured) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             modifier = Modifier.fillMaxWidth(),
         )
     }

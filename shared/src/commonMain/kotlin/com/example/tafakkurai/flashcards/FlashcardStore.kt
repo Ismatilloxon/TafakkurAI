@@ -3,6 +3,9 @@ package com.example.tafakkurai.flashcards
 import com.example.tafakkurai.db.Deck
 import com.example.tafakkurai.db.Flashcard
 import com.example.tafakkurai.db.TafakkurDb
+import com.example.tafakkurai.flashcards.domain.ReviewRecord
+import com.example.tafakkurai.flashcards.importing.ImportDraft
+import com.example.tafakkurai.flashcards.importing.ImportSource
 import com.example.tafakkurai.sync.ActivityLog
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,6 +25,9 @@ data class VocabularyImportResult(
     val skipped: Int,
 )
 
+/** What [FlashcardStore.undoGrade] needs to put a graded card back exactly as it was. */
+data class GradeReceipt(val before: Flashcard, val logId: String, val schedule: Schedule)
+
 /** Feature-owned input model; callers map their parsed source into this boundary. */
 data class FlashcardImportDraft(
     val front: String,
@@ -36,6 +42,7 @@ class FlashcardStore(
     private val activity: ActivityLog? = null,
 ) {
     private val q get() = db.flashcardsQueries
+    private val extras get() = db.flashcardExtrasQueries
 
     private fun newId() = buildString {
         val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -45,6 +52,8 @@ class FlashcardStore(
 
     // decks ------------------------------------------------------------
     fun decks(subjectId: String): List<Deck> = q.decksBySubject(subjectId).executeAsList()
+
+    fun deckById(id: String): Deck? = extras.deckById(id).executeAsOneOrNull()
 
     fun createDeck(subjectId: String, name: String): String {
         val id = newId()
@@ -67,6 +76,8 @@ class FlashcardStore(
 
     fun deleteDeck(id: String) {
         db.transaction {
+            extras.deleteNotesForDeck(id)
+            extras.deleteDeckMeta(id)
             q.deleteDeck(id)
             recordActivityOrThrow("deck_deleted", id) { put("deck_id", id) }
         }
@@ -80,10 +91,25 @@ class FlashcardStore(
     // cards ------------------------------------------------------------
     fun cards(deckId: String): List<Flashcard> = q.cardsByDeck(deckId).executeAsList()
 
-    fun addCard(deckId: String, front: String, back: String, tags: String = ""): String {
+    fun cardById(id: String): Flashcard? = extras.cardById(id).executeAsOneOrNull()
+
+    /** Every card in every deck of [subjectId], for the library overview. */
+    fun cardsForSubject(subjectId: String): List<Flashcard> = extras.cardsBySubject(subjectId).executeAsList()
+
+    /** Private notes keyed by card id. */
+    fun notes(deckId: String): Map<String, String> =
+        extras.notesByDeck(deckId).executeAsList().associate { it.cardId to it.note }
+
+    /** Reviews of cards that still exist in [subjectId], newest data first is not guaranteed. */
+    fun reviewsSince(subjectId: String, sinceMillis: Long): List<ReviewRecord> =
+        extras.reviewsSince(subjectId, sinceMillis).executeAsList()
+            .map { ReviewRecord(it.rating.toInt(), it.reviewedAt, it.deckId) }
+
+    fun addCard(deckId: String, front: String, back: String, tags: String = "", note: String = ""): String {
         val id = newId()
         db.transaction {
             q.insertCard(id, deckId, front, back, tags, now())
+            if (note.isNotBlank()) extras.setCardNote(id, note.trim())
             recordActivityOrThrow("card_created", id) {
                 put("card_id", id)
                 put("deck_id", deckId)
@@ -168,9 +194,15 @@ class FlashcardStore(
         return deduplicateImportDrafts(existingFronts, drafts, MAX_BULK_CARDS)
     }
 
-    fun updateCard(id: String, front: String, back: String, tags: String) {
+    /** [note] null leaves the existing note untouched; blank removes it. */
+    fun updateCard(id: String, front: String, back: String, tags: String, note: String? = null) {
         db.transaction {
             q.updateCardContent(front, back, tags, id)
+            when {
+                note == null -> Unit
+                note.isBlank() -> extras.deleteCardNote(id)
+                else -> extras.setCardNote(id, note.trim())
+            }
             recordActivityOrThrow("card_updated", id) { put("card_id", id) }
         }
     }
@@ -197,6 +229,7 @@ class FlashcardStore(
 
     fun deleteCard(id: String) {
         db.transaction {
+            extras.deleteCardNote(id)
             q.deleteCard(id)
             recordActivityOrThrow("card_deleted", id) { put("card_id", id) }
         }
@@ -218,8 +251,12 @@ class FlashcardStore(
     }
 
     /** Apply an Anki-style grade; returns the new schedule. */
-    fun grade(card: Flashcard, rating: Rating): Schedule {
+    fun grade(card: Flashcard, rating: Rating): Schedule = gradeWithReceipt(card, rating).schedule
+
+    /** Grades like [grade] and returns what [undoGrade] needs to reverse it. */
+    fun gradeWithReceipt(card: Flashcard, rating: Rating): GradeReceipt {
         val t = now()
+        val logId = newId()
         val sched = Fsrs.next(
             state = CardState.of(card.state.toInt()),
             stability = card.stability,
@@ -240,14 +277,87 @@ class FlashcardStore(
                 id = card.id,
             )
             val elapsed = card.lastReview?.let { (t - it).toDouble() / 86_400_000 } ?: 0.0
-            q.insertLog(newId(), card.id, rating.value.toLong(), t, elapsed, sched.intervalDays)
+            q.insertLog(logId, card.id, rating.value.toLong(), t, elapsed, sched.intervalDays)
             recordActivityOrThrow("card_reviewed", card.id) {
                 put("card_id", card.id)
                 put("rating", rating.value)
                 put("due", sched.dueMillis)
             }
         }
-        return sched
+        return GradeReceipt(card, logId, sched)
+    }
+
+    /** Restores the card's previous schedule and removes the review it produced. */
+    fun undoGrade(receipt: GradeReceipt) {
+        val card = receipt.before
+        db.transaction {
+            extras.restoreCardSchedule(
+                state = card.state,
+                stability = card.stability,
+                difficulty = card.difficulty,
+                due = card.due,
+                lastReview = card.lastReview,
+                reps = card.reps,
+                lapses = card.lapses,
+                lastRating = card.lastRating,
+                id = card.id,
+            )
+            extras.deleteReviewLog(receipt.logId)
+            recordActivityOrThrow("card_review_undone", card.id) {
+                put("card_id", card.id)
+                put("review_id", receipt.logId)
+            }
+        }
+    }
+
+    /**
+     * Saves reviewed import drafts into an existing deck in one transaction. Fronts already
+     * in the deck, or repeated within [drafts], are skipped and counted.
+     */
+    fun importIntoDeck(
+        deckId: String,
+        subjectId: String,
+        drafts: List<ImportDraft>,
+        sourceTitle: String,
+        source: ImportSource,
+    ): VocabularyImportResult? {
+        val existing = cards(deckId).mapTo(hashSetOf()) { normalizeFront(it.front) }
+        val unique = linkedMapOf<String, ImportDraft>()
+        drafts.take(MAX_BULK_CARDS).forEach { draft ->
+            val front = draft.front.trim().take(160)
+            val back = draft.back.trim().take(600)
+            val key = normalizeFront(front)
+            if (front.isNotBlank() && back.isNotBlank() && key !in existing && key !in unique) {
+                unique[key] = draft.copy(front = front, back = back)
+            }
+        }
+        if (unique.isEmpty()) return VocabularyImportResult(deckId, 0, drafts.size)
+        val stamp = now()
+        val persisted = runCatching {
+            db.transaction {
+                unique.values.forEach { draft ->
+                    val id = newId()
+                    val tags = draft.tags.joinToString(",") { it.replace(",", " ").trim() }.take(400)
+                    q.insertCard(id, deckId, draft.front, draft.back, tags, stamp)
+                    if (draft.note.isNotBlank()) extras.setCardNote(id, draft.note.trim().take(600))
+                }
+                val recorded = activity?.record(
+                    feature = "flashcards",
+                    type = "cards_imported",
+                    entityId = deckId,
+                    source = source.eventSource,
+                    properties = buildJsonObject {
+                        put("deck_id", deckId)
+                        put("subject_id", subjectId)
+                        put("source_title", sourceTitle.take(200))
+                        put("count", unique.size)
+                    },
+                ) ?: true
+                check(recorded) { "Could not append flashcard import ActivityEvent" }
+            }
+        }.isSuccess
+        if (!persisted) return null
+        return VocabularyImportResult(deckId, unique.size, drafts.size - unique.size)
     }
 
     fun previewLabel(card: Flashcard, rating: Rating): String = Fsrs.previewLabel(

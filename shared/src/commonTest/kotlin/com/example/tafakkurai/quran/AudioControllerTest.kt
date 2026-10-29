@@ -11,8 +11,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Records what the platform layer was asked to do, and lets a test drive its callbacks. */
-private class FakeAyahAudioPlayer(
-    private val failWith: String? = null,
+internal class FakeAyahAudioPlayer(
+    var failWith: String? = null,
+    var readyImmediately: Boolean = true,
 ) : AyahAudioPlayer {
     override val isSupported: Boolean = true
     override var listener: AyahAudioPlayerListener? = null
@@ -26,7 +27,9 @@ private class FakeAyahAudioPlayer(
 
     override fun load(url: String) {
         loadedUrls += url
-        if (failWith != null) listener?.onError(failWith) else listener?.onReady(duration)
+        val error = failWith
+        if (error != null) listener?.onError(error)
+        else if (readyImmediately) listener?.onReady(duration)
     }
 
     override fun play() { playing = true }
@@ -56,11 +59,12 @@ private fun withController(
     queueSurah: Int = 114,
     reciter: Reciter = DEFAULT_RECITER,
     onAyahStarted: (Int, Int) -> Unit = { _, _ -> },
+    localUrlFor: (String) -> String? = { null },
     block: (AudioController) -> Unit,
 ) {
     val scope = CoroutineScope(Dispatchers.Unconfined)
     try {
-        val controller = AudioController(player, scope, onAyahStarted)
+        val controller = AudioController(player, scope, onAyahStarted, localUrlFor)
         controller.setQueue(BundledQuranRepository { reciter }.buildAyahs(queueSurah, reciter), reciter)
         block(controller)
     } finally {
@@ -69,6 +73,31 @@ private fun withController(
 }
 
 class AudioControllerTest {
+
+    @Test
+    fun system_metadata_follows_selected_language_and_keeps_transport_state() {
+        val player = FakeAyahAudioPlayer()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        var language = com.example.tafakkurai.i18n.Language.ENGLISH
+        try {
+            val controller = AudioController(player, scope, language = { language })
+            controller.setQueue(BundledQuranRepository().buildAyahs(2), DEFAULT_RECITER)
+            controller.playAyah(2, 2)
+            com.example.tafakkurai.i18n.Language.entries.forEach { selected ->
+                language = selected
+                controller.togglePlayPause()
+                val info = player.nowPlaying.last()
+                assertEquals(com.example.tafakkurai.i18n.Strings.of(selected)
+                    .format("quran.reader.track_ayah", "Al-Baqarah", 2), info.title)
+                assertFalse(info.isPlaying)
+                assertTrue(info.hasNext)
+                controller.playAyah(2, 1, basmala = true)
+                assertEquals(com.example.tafakkurai.i18n.Strings.of(selected)
+                    .format("quran.reader.track_bismillah", "Al-Baqarah"), player.nowPlaying.last().title)
+                controller.playAyah(2, 2)
+            }
+        } finally { scope.cancel() }
+    }
 
     @Test
     fun tapping_an_ayah_loads_that_ayahs_audio() {
@@ -109,6 +138,74 @@ class AudioControllerTest {
             assertFalse(player.playing)
 
             controller.playAyah(114, 2) // and back again
+            assertTrue(controller.state.value.isPlaying)
+        }
+    }
+
+    @Test
+    fun reader_taps_keep_the_current_ayah_playing_and_resume_after_explicit_pause() {
+        val player = FakeAyahAudioPlayer()
+        withController(player) { controller ->
+            controller.ensureAyahPlaying(114, 3)
+            controller.ensureAyahPlaying(114, 3)
+            assertTrue(controller.state.value.isPlaying)
+            assertEquals(1, player.loadedUrls.size)
+
+            controller.togglePlayPause()
+            assertFalse(controller.state.value.isPlaying)
+            controller.ensureAyahPlaying(114, 3)
+            assertTrue(controller.state.value.isPlaying)
+            assertEquals(1, player.loadedUrls.size)
+
+            player.finish()
+            assertEquals(4, controller.state.value.track?.ayahNumber)
+            assertTrue(controller.state.value.isPlaying)
+        }
+    }
+
+    @Test
+    fun repeated_reader_taps_while_loading_do_not_reload_or_report_listening_early() {
+        val player = FakeAyahAudioPlayer(readyImmediately = false)
+        val started = mutableListOf<Pair<Int, Int>>()
+        withController(player, onAyahStarted = { s, a -> started += s to a }) { controller ->
+            controller.ensureAyahPlaying(114, 2)
+            controller.ensureAyahPlaying(114, 2)
+            assertEquals(PlaybackState.LOADING, controller.state.value.playback)
+            assertEquals(1, player.loadedUrls.size)
+            assertTrue(started.isEmpty())
+
+            player.listener?.onReady(player.duration)
+            assertEquals(listOf(114 to 2), started)
+            assertTrue(controller.state.value.isPlaying)
+        }
+    }
+
+    @Test
+    fun cached_ayah_is_played_locally_and_continues_to_the_next_cached_ayah() {
+        val player = FakeAyahAudioPlayer()
+        withController(player, localUrlFor = { "file:///cached/${it.substringAfterLast('/')}" }) { controller ->
+            controller.ensureAyahPlaying(114, 3)
+            player.finish()
+
+            assertEquals(listOf("file:///cached/114003.mp3", "file:///cached/114004.mp3"), player.loadedUrls)
+            assertTrue(controller.state.value.isPlaying)
+        }
+    }
+
+    @Test
+    fun failed_reader_play_can_retry_same_selection_without_recording_a_failed_listen() {
+        val player = FakeAyahAudioPlayer(failWith = "Network unreachable")
+        val started = mutableListOf<Pair<Int, Int>>()
+        withController(player, onAyahStarted = { s, a -> started += s to a }) { controller ->
+            controller.ensureAyahPlaying(114, 3)
+            assertEquals(PlaybackState.ERROR, controller.state.value.playback)
+            assertEquals(3, controller.state.value.track?.ayahNumber)
+            assertTrue(started.isEmpty())
+
+            player.failWith = null
+            controller.ensureAyahPlaying(114, 3)
+            assertEquals(listOf(114 to 3), started)
+            assertEquals(2, player.loadedUrls.size)
             assertTrue(controller.state.value.isPlaying)
         }
     }
@@ -316,6 +413,12 @@ class AudioControllerTest {
 
             assertEquals(6, controller.state.value.track?.ayahNumber)
             assertEquals(PlaybackState.PAUSED, controller.state.value.playback)
+            assertFalse(player.nowPlaying.last().isPlaying)
+
+            player.position = player.duration
+            controller.ensureAyahPlaying(114, 6)
+            assertEquals(0L, player.position)
+            assertTrue(controller.state.value.isPlaying)
         }
     }
 
@@ -336,12 +439,36 @@ class AudioControllerTest {
     }
 
     @Test
+    fun changing_reciter_replaces_the_active_ayah_and_preserves_paused_state() {
+        val player = FakeAyahAudioPlayer()
+        withController(player) { controller ->
+            controller.ensureAyahPlaying(114, 3)
+            val sudais = reciterOf("sudais")
+            controller.setQueue(BundledQuranRepository().buildAyahs(114, sudais), sudais)
+            assertEquals(3, controller.state.value.track?.ayahNumber)
+            assertEquals(sudais.name, controller.state.value.track?.reciterName)
+            assertTrue(player.loadedUrls.last().contains(sudais.cdnFolder))
+            assertTrue(controller.state.value.isPlaying)
+
+            controller.togglePlayPause()
+            val loads = player.loadedUrls.size
+            controller.setQueue(BundledQuranRepository().buildAyahs(114), DEFAULT_RECITER)
+            assertEquals(PlaybackState.PAUSED, controller.state.value.playback)
+            assertEquals(loads, player.loadedUrls.size)
+            assertEquals(DEFAULT_RECITER.name, controller.state.value.track?.reciterName)
+            controller.ensureAyahPlaying(114, 3)
+            assertTrue(player.loadedUrls.last().contains(DEFAULT_RECITER.cdnFolder))
+            assertTrue(controller.state.value.isPlaying)
+        }
+    }
+
+    @Test
     fun a_failed_load_surfaces_an_error_state_not_silent_dead_controls() {
         withController(FakeAyahAudioPlayer(failWith = "Network unreachable")) { controller ->
             controller.playAyah(114, 1)
 
             assertEquals(PlaybackState.ERROR, controller.state.value.playback)
-            assertEquals("Network unreachable", controller.state.value.error)
+            assertEquals("quran.reader.audio_unavailable", controller.state.value.error)
             assertFalse(controller.state.value.isPlaying)
         }
     }

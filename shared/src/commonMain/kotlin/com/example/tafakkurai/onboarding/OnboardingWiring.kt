@@ -2,6 +2,9 @@ package com.example.tafakkurai.onboarding
 
 import com.example.tafakkurai.AppPrefs
 import com.example.tafakkurai.spiritual.PrefPersistence
+import com.example.tafakkurai.onboarding.domain.AuthenticatedAccountPreparer
+import com.example.tafakkurai.onboarding.domain.AccountReplacementRequiresConfirmation
+import uz.tafakkur.domain.model.AuthSession
 import uz.tafakkur.network.TokenProvider
 import uz.tafakkur.domain.usecase.SignInUseCase
 import uz.tafakkur.domain.usecase.StartPhoneOtpUseCase
@@ -10,6 +13,8 @@ import uz.tafakkur.domain.usecase.VerifyTelegramCodeUseCase
 import uz.tafakkur.domain.usecase.StartGoogleLoginUseCase
 import uz.tafakkur.domain.usecase.PollGoogleLoginUseCase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import uz.tafakkur.domain.model.AuthProvider as DomainAuthProvider
 
 /**
@@ -64,8 +69,13 @@ class BackendOnboardingAuth(
     private val verifyTelegram: VerifyTelegramCodeUseCase,
     private val startGoogle: StartGoogleLoginUseCase,
     private val pollGoogle: PollGoogleLoginUseCase,
-    private val prefs: PrefPersistence,
+    private val accountPreparer: AuthenticatedAccountPreparer,
+    private val tokens: TokenProvider,
 ) : OnboardingAuth {
+
+    /** Credentials stay only in memory while device-data replacement waits for user consent. */
+    private var pendingAccountSession: AuthSession? = null
+    private val replacementGate = Mutex()
 
     /** Handed back by `POST /v1/auth/otp/start` and required to redeem the code. */
     private var verificationId: String? = null
@@ -76,6 +86,7 @@ class BackendOnboardingAuth(
     private var googleBudgetMs: Long = 0
 
     override suspend fun startGoogleLogin(): String {
+        cancelPendingAccountReplacement()
         val start = startGoogle()
         googleState = start.state
         // A server that asks for an implausibly fast cadence would turn this loop into a
@@ -96,6 +107,8 @@ class BackendOnboardingAuth(
             // expires, then report the timeout once.
             val session = try {
                 pollGoogle(state)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 null
             }
@@ -117,37 +130,57 @@ class BackendOnboardingAuth(
     }
 
     override suspend fun verifyTelegramCode(code: String): Boolean = try {
-        // Stores the tokens through TokenProvider, so the session survives a cold launch.
+        cancelPendingAccountReplacement()
+        // Activate the returned session only after local account ownership is established.
         rememberSession(verifyTelegram(code))
         true
-    } catch (e: Exception) {
-        // A wrong or expired code is the expected failure here; the screen keeps the user
-        // on the field rather than treating it as an outage.
-        false
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failure: uz.tafakkur.core.feedback.AppException) {
+        if (failure.error.status == 401 || failure.error.status == 410) false else throw failure
     }
 
     override suspend fun signInWith(provider: AuthProvider) {
+        cancelPendingAccountReplacement()
         when (provider) {
-            // The sheet suspends here until the user approves or dismisses it; SignInUseCase
-            // then stores the tokens through TokenProvider, so the session survives a cold launch.
-            AuthProvider.APPLE ->
-                rememberSession(signIn(DomainAuthProvider.Apple(idToken = appleSignIn().idToken)))
+            // The sheet suspends here until the user approves or dismisses it; local account
+            // preparation must finish before the returned credentials become active.
+            AuthProvider.APPLE -> {
+                val credential = appleSignIn()
+                rememberSession(signIn(DomainAuthProvider.Apple(
+                    idToken = credential.idToken,
+                    authorizationCode = credential.authorizationCode,
+                )))
+            }
 
             else -> throw ProviderNotConfigured(provider)
         }
     }
 
+    override suspend fun signInWithEmail(email: String, password: String, register: Boolean) {
+        cancelPendingAccountReplacement()
+        rememberSession(signIn(DomainAuthProvider.Email(
+            email = email.trim(),
+            password = password,
+            register = register,
+        )))
+    }
+
     override suspend fun sendOtp(phoneE164: String) {
+        cancelPendingAccountReplacement()
         verificationId = startPhoneOtp(phoneE164)
     }
 
     override suspend fun verifyOtp(code: String): Boolean {
         val id = verificationId ?: return false
         return try {
-            // SignInUseCase stores the tokens through TokenProvider, so a successful call here
-            // is what makes the session survive the next cold launch.
+            // A successful preparation makes the session survive the next cold launch.
             rememberSession(signIn(DomainAuthProvider.Phone(verificationId = id, code = code)))
             true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (confirmation: AccountReplacementRequiresConfirmation) {
+            throw confirmation
         } catch (e: Exception) {
             // NetworkExecutor has already mapped, logged and shown the failure; the screen only
             // needs to know to keep the user on the code field.
@@ -155,9 +188,44 @@ class BackendOnboardingAuth(
         }
     }
 
-    /** Cache identity from the auth response so sync can attach without a second request. */
-    private fun rememberSession(session: uz.tafakkur.domain.model.AuthSession) {
-        prefs.put(AppPrefs.USER_ID, session.user.uid)
-        prefs.put(AppPrefs.DISPLAY_NAME, session.user.displayName)
+    /** Establish local ownership before exposing or caching the newly authenticated account. */
+    private suspend fun rememberSession(session: AuthSession) {
+        pendingAccountSession = null
+        try {
+            accountPreparer.prepareAuthenticatedAccount(session.user.uid, session.user.displayName)
+            tokens.update(session.accessToken, session.refreshToken)
+        } catch (confirmation: AccountReplacementRequiresConfirmation) {
+            pendingAccountSession = session
+            // The preparer already clears these credentials; keep this seam fail-closed even
+            // with another implementation of the domain port.
+            tokens.clear()
+            throw confirmation
+        } catch (failure: Throwable) {
+            tokens.clear()
+            throw failure
+        }
+    }
+
+    override suspend fun confirmAccountReplacement(): Boolean = replacementGate.withLock {
+        val session = pendingAccountSession ?: return@withLock false
+        try {
+            accountPreparer.prepareAuthenticatedAccount(session.user.uid, session.user.displayName, replaceLocalData = true)
+            if (pendingAccountSession !== session) return@withLock false
+            tokens.update(session.accessToken, session.refreshToken)
+        } catch (failure: Throwable) {
+            // Keep the in-memory pending attempt available for retry; the app remains signed out.
+            tokens.clear()
+            throw failure
+        }
+        pendingAccountSession = null
+        googleState = null
+        true
+    }
+
+    override fun cancelPendingAccountReplacement() {
+        if (pendingAccountSession == null) return
+        pendingAccountSession = null
+        googleState = null
+        tokens.clear()
     }
 }

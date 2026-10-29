@@ -1,0 +1,4 @@
+CREATE TABLE localAiModel (
+    ownerId TEXT NOT NULL PRIMARY KEY,
+    payload TEXT NOT NULL
+);

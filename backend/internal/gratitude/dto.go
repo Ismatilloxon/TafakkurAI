@@ -1,10 +1,14 @@
 package gratitude
 
-import "time"
+import (
+	"github.com/tafakkur/backend/internal/activity"
+	"time"
+)
 
 // ---- requests ----
 
 type CreateEntryInput struct {
+	activity.CommandContext
 	ClientID      string   `json:"client_id" validate:"omitempty,max=64"`
 	Mode          string   `json:"mode" validate:"omitempty,oneof=quick three reflect"`
 	Text          string   `json:"text" validate:"required,max=8000"`

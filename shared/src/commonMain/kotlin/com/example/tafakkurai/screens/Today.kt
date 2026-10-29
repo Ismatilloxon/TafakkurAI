@@ -18,6 +18,8 @@ import com.example.tafakkurai.adhkar.AdhkarStore
 import com.example.tafakkurai.dhikr.DhikrStore
 import com.example.tafakkurai.gratitude.GratitudeStore
 import com.example.tafakkurai.habits.HabitStore
+import com.example.tafakkurai.habits.connectedHabitId
+import com.example.tafakkurai.integration.connectedHabitSpec
 import com.example.tafakkurai.finance.domain.formatMoney
 import com.example.tafakkurai.finance.domain.FinanceRepository
 import com.example.tafakkurai.prayer.LocationPrayerScheduleRepository
@@ -744,8 +746,16 @@ private fun ConnectedTodayPlan(onOpenModule: (String) -> Unit) {
                 )
             }
 
+        val projectedActivities = activity.todayPlan(date)
+        val studiedHabitIds = projectedActivities.asSequence()
+            .filter { it.route.startsWith("study:") }
+            .mapNotNull { connectedHabitSpec(it)?.key }
+            .map(::connectedHabitId)
+            .toSet()
         val habitStats = habits.statsAll()
-        val habitRows = habits.scheduledOn(date).map { habit ->
+        // A started study category already has its precise time and destination below.
+        // Keep its recurring habit visible on days when no session has started yet.
+        val habitRows = habits.scheduledOn(date).filterNot { it.id in studiedHabitIds }.map { habit ->
             ConnectedPlanRow(
                 id = "habit:${habit.id}:$date",
                 item = DayPlanItem(
@@ -773,7 +783,7 @@ private fun ConnectedTodayPlan(onOpenModule: (String) -> Unit) {
             )
         }
 
-        val eventRows = activity.todayPlan(date)
+        val eventRows = projectedActivities
             // Prayer and habits already come from their richer source-of-truth rows above.
             .filterNot {
                 it.route == "prayer" || it.route == "habits" || it.planKey.startsWith("task:")
@@ -824,23 +834,11 @@ private fun ConnectedTodayPlan(onOpenModule: (String) -> Unit) {
     }
 }
 
-private fun habitAspect(categoryId: String): String = when (categoryId) {
-    "health", "fitness", "sleep", "physical" -> "physical"
-    "relationships", "family", "social" -> "social"
-    "money", "finance", "financial" -> "financial"
-    "quran", "faith", "spiritual" -> "spiritual"
-    "learning", "study", "educational" -> "educational"
-    else -> "productivity"
-}
+private fun habitAspect(categoryId: String): String =
+    com.example.tafakkurai.sync.habitBalanceAspect(categoryId)
 
-private fun taskAspect(categoryId: String): String = when (categoryId) {
-    "health", "fitness", "sport" -> "physical"
-    "family", "relationships", "social" -> "social"
-    "money", "finance" -> "financial"
-    "quran", "faith" -> "spiritual"
-    "learning", "study" -> "educational"
-    else -> "productivity"
-}
+private fun taskAspect(categoryId: String): String =
+    com.example.tafakkurai.sync.taskBalanceAspect(categoryId)
 
 private const val MAX_TODAY_PLAN_ROWS = 10
 

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.example.tafakkurai.i18n.Language
+import com.example.tafakkurai.i18n.Strings
 
 enum class PlaybackState { IDLE, LOADING, PLAYING, PAUSED, ERROR }
 
@@ -71,6 +73,7 @@ class AudioController(
      * Returning null simply streams, so playback never depends on the download finishing.
      */
     private val localUrlFor: (String) -> String? = { null },
+    private val language: () -> Language = { Language.ENGLISH },
 ) {
     private val _state = MutableStateFlow(AudioUiState(isSupported = player.isSupported))
     val state: StateFlow<AudioUiState> = _state.asStateFlow()
@@ -94,6 +97,11 @@ class AudioController(
             override fun onReady(durationMs: Long) {
                 _state.update { it.copy(durationMs = durationMs, playback = PlaybackState.PLAYING, error = null) }
                 player.play()
+                // An unavailable file has never been listened to. Wait for platform
+                // readiness before recording the listening action and resume point.
+                _state.value.track?.takeUnless { it.isBasmala }?.let {
+                    onAyahStarted(it.surahNumber, it.ayahNumber)
+                }
                 startTicker()
                 publishNowPlaying()
             }
@@ -118,6 +126,7 @@ class AudioController(
                     _state.update {
                         it.copy(playback = PlaybackState.PAUSED, positionMs = it.durationMs)
                     }
+                    publishNowPlaying()
                 }
             }
 
@@ -171,10 +180,24 @@ class AudioController(
     /** Called whenever the reader loads a surah or the user changes qari. */
     fun setQueue(ayahs: List<Ayah>, reciter: Reciter) {
         activate()
+        val voiceChanged = this.reciter.id != reciter.id
         queue = ayahs
         this.reciter = reciter
-        // A primed track holds a url for the old qari; re-point it at the new one.
         val track = _state.value.track
+        if (voiceChanged && track != null) {
+            if (_state.value.isPlaying || _state.value.isLoading) {
+                if (track.isBasmala) playBasmala(track.surahNumber)
+                else urlFor(track.surahNumber, track.ayahNumber)?.let { url ->
+                    start(track.copy(url = url, reciterName = reciter.name))
+                }
+            } else {
+                // A paused player stays paused, with the selected voice ready to load.
+                stop()
+                prime(track.surahNumber, track.ayahNumber)
+            }
+            return
+        }
+        // A primed track holds a url for the old qari; re-point it at the new one.
         if (loadedUrl == null && track != null) {
             val url = urlFor(track.surahNumber, track.ayahNumber) ?: return
             _state.update { it.copy(track = track.copy(url = url, reciterName = reciter.name)) }
@@ -263,6 +286,28 @@ class AudioController(
     }
 
     /**
+     * A reader text tap selects an ayah and starts/resumes its recitation. Repeated taps
+     * leave a playing or buffering ayah alone; only the explicit player control pauses.
+     * Memorisation controls may still use [playAyah]'s toggle behaviour.
+     */
+    fun ensureAyahPlaying(surahNumber: Int, ayahNumber: Int) {
+        activate()
+        val state = _state.value
+        val track = state.track
+        if (track?.surahNumber == surahNumber && track.ayahNumber == ayahNumber) {
+            when (state.playback) {
+                PlaybackState.PLAYING, PlaybackState.LOADING -> return
+                PlaybackState.PAUSED, PlaybackState.ERROR -> {
+                    togglePlayPause()
+                    return
+                }
+                PlaybackState.IDLE -> Unit
+            }
+        }
+        playAyah(surahNumber, ayahNumber)
+    }
+
+    /**
      * The Basmala in the selected qari's voice. Al-Fatihah's first ayah *is* the Basmala,
      * so it is the same recording — no separate file and no second CDN to depend on.
      */
@@ -298,8 +343,6 @@ class AudioController(
             repeatLap = repeatLap,
             repeatTarget = repeatTarget,
         )
-        // The Basmala is not an ayah of this surah, so it must not count as one read.
-        if (!track.isBasmala) onAyahStarted(track.surahNumber, track.ayahNumber)
         loadedUrl = track.url
         // Before the load so the system notification names the right ayah from the start.
         publishNowPlaying()
@@ -327,11 +370,17 @@ class AudioController(
                 // A primed track has nothing decoded yet — load it, which starts playback.
                 if (loadedUrl != track.url) {
                     _state.update { it.copy(playback = PlaybackState.LOADING, error = null) }
-                    onAyahStarted(track.surahNumber, track.ayahNumber)
                     loadedUrl = track.url
                     publishNowPlaying()
                     player.load(track.url)
                     return
+                }
+                // Replaying the final ayah after the surah ended starts at its beginning.
+                if (_state.value.durationMs > 0L &&
+                    _state.value.positionMs >= _state.value.durationMs
+                ) {
+                    player.seekTo(0L)
+                    _state.update { it.copy(positionMs = 0L) }
                 }
                 player.play()
                 _state.update { it.copy(playback = PlaybackState.PLAYING) }
@@ -450,10 +499,11 @@ class AudioController(
         val state = _state.value
         val track = state.track ?: return
         val last = if (queue.isNotEmpty()) queue.size else ayahCountOf(track.surahNumber)
+        val strings = Strings.of(language())
         player.updateNowPlaying(
             NowPlaying(
-                title = if (track.isBasmala) "${track.surahName} · Bismillah"
-                else "${track.surahName} · Ayah ${track.ayahNumber}",
+                title = if (track.isBasmala) strings.format("quran.reader.track_bismillah", track.surahName)
+                else strings.format("quran.reader.track_ayah", track.surahName, track.ayahNumber),
                 artist = track.reciterName,
                 album = track.surahName,
                 isPlaying = state.isPlaying,

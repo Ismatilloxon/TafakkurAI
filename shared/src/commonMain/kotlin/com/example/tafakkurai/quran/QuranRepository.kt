@@ -16,8 +16,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The only thing the Qurʼan UI knows about where text comes from. Swapping the
- * bundled excerpt for a full mushaf API is a DI change, not a UI change.
+ * The only thing the Qurʼan UI knows about where text comes from. The complete
+ * Arabic mushaf is available through [BundledQuranRepository] without a network.
  */
 interface QuranRepository {
     suspend fun getSurahs(): List<Surah>
@@ -29,14 +29,15 @@ interface QuranRepository {
 }
 
 /**
- * Offline implementation. The surah index is complete (all 114), the *text* is the
- * verified excerpt in [BundledAyahText]; every other ayah comes back with null text
- * so the reader can say plainly that it has not been downloaded.
+ * Offline implementation. All 114 surahs / 6,236 Arabic ayahs are bundled verbatim
+ * from Tanzil. Only reviewed English meaning excerpts are bundled; another selected
+ * translation returns null instead of silently displaying English or generated text.
  *
  * [currentReciter] is a function, not a value, so changing qari immediately changes
  * the audio urls the next read produces without rebuilding the repository.
  */
 class BundledQuranRepository(
+    private val currentTranslation: () -> TranslationEdition = { DEFAULT_TRANSLATION },
     private val currentReciter: () -> Reciter = { DEFAULT_RECITER },
 ) : QuranRepository {
 
@@ -54,13 +55,16 @@ class BundledQuranRepository(
     fun buildAyahs(surahId: Int, reciter: Reciter = currentReciter()): List<Ayah> {
         val count = ayahCountOf(surahId)
         if (count == 0) return emptyList()
+        val hasEnglishMeaning = currentTranslation().editionCode == "en.sahih"
         return (1..count).map { n ->
             Ayah(
                 id = Ayah.idOf(surahId, n),
                 surahId = surahId,
                 number = n,
                 arabicText = BundledAyahText.arabicOf(surahId, n),
-                translation = BundledAyahText.englishOf(surahId, n),
+                translation = if (hasEnglishMeaning) {
+                    BundledAyahText.englishOf(surahId, n)
+                } else null,
                 audioUrl = QuranAudioSource.urlFor(reciter, surahId, n),
             )
         }

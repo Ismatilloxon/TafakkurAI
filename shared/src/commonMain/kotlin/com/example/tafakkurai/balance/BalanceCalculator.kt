@@ -10,6 +10,9 @@ import com.example.tafakkurai.prayer.PrayerMarkStore
 import com.example.tafakkurai.quran.QuranProgressStore
 import com.example.tafakkurai.sync.ActivityLog
 import com.example.tafakkurai.sync.RecordedActivity
+import com.example.tafakkurai.sync.isValidIslamicStudyActivity
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Reads the app's stores and produces the balance radar.
@@ -35,7 +38,13 @@ class BalanceCalculator(
         val marks = PRAYER_KEYS.map { prayers.stateOf(it) }
         val stats = gratitude.stats()
         val date = localDate()
-        val connected = activity?.todayPlan(date).orEmpty().filter { it.completed }
+        val plan = activity?.todayPlan(date).orEmpty()
+        val connected = plan.filter { it.completed }
+        // Starting an intentional study session is recorded evidence. Count each spiritual
+        // category once even while its day's review plan is still in progress.
+        val spiritualActivities = plan.count {
+            it.aspect == "spiritual" && (it.completed || it.route == "quran" || it.route.startsWith("study:"))
+        }
         val educationalActivities = activity?.events?.value
             ?.asSequence()
             ?.filter { it.localDate == date && it.contributesToEducationalBalance() }
@@ -60,10 +69,11 @@ class BalanceCalculator(
             cardsLearned = 0,
             cardsDue = 0,
             educationalActivitiesToday = educationalActivities,
-            spiritualActivitiesToday = connected.count { it.aspect == "spiritual" }.takeIf { it > 0 },
+            spiritualActivitiesToday = spiritualActivities.takeIf { it > 0 },
             physicalActivitiesToday = connected.count { it.aspect == "physical" }.takeIf { it > 0 },
             socialActivitiesToday = connected.count { it.aspect == "social" }.takeIf { it > 0 },
             financialActivitiesToday = connected.count { it.aspect == "financial" }.takeIf { it > 0 },
+            productivityActivitiesToday = connected.count { it.aspect == "productivity" }.takeIf { it > 0 },
         )
     }
 
@@ -77,10 +87,14 @@ class BalanceCalculator(
  * screen, and mutable plan rows cannot affect balance. Imports count once as the recorded import
  * action; their claimed card count is deliberately not trusted as extra activity.
  */
-private fun RecordedActivity.contributesToEducationalBalance(): Boolean = when (feature) {
+internal fun RecordedActivity.contributesToEducationalBalance(): Boolean = when (feature) {
+    "quran" -> type in QURAN_BALANCE_EVENT_TYPES && runCatching {
+        properties["surah"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..114 } != null
+    }.getOrDefault(false)
     "learn", "learning" -> type in LEARNING_BALANCE_EVENT_TYPES
     "hifz" -> type == "ayah_reviewed"
     "flashcards" -> type == "card_reviewed" || type == "cards_imported"
+    "islamic_study" -> isValidIslamicStudyActivity()
     else -> false
 }
 
@@ -89,3 +103,5 @@ private val LEARNING_BALANCE_EVENT_TYPES = setOf(
     "lesson_completed",
     "quiz_completed",
 )
+
+private val QURAN_BALANCE_EVENT_TYPES = setOf("surah_started", "ayah_marked_read", "ayah_listened")

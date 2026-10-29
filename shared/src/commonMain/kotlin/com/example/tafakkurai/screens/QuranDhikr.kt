@@ -1,18 +1,14 @@
 package com.example.tafakkurai.screens
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,8 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,24 +37,15 @@ import com.example.tafakkurai.adhkar.adhkarFor
 import com.example.tafakkurai.dhikr.DHIKR_CATALOG
 import com.example.tafakkurai.dhikr.DhikrStore
 import com.example.tafakkurai.dhikr.QUICK_TARGETS
-import com.example.tafakkurai.i18n.LocalStrings
+import com.example.tafakkurai.surfaces.session.SurfaceSessionRepository
+import com.example.tafakkurai.surfaces.session.SurfaceSessionControls
 import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.learning.domain.StudyKind
 import com.example.tafakkurai.quran.hifz.HifzStore
-import com.example.tafakkurai.quran.AyahReaderViewModel
-import com.example.tafakkurai.quran.AyahUiModel
-import com.example.tafakkurai.quran.MushafEdition
-import com.example.tafakkurai.quran.MushafPageViewModel
-import com.example.tafakkurai.quran.PlaybackState
-import com.example.tafakkurai.quran.PrefetchState
 import com.example.tafakkurai.quran.QuranUiEvent
 import com.example.tafakkurai.quran.QuranUiState
 import com.example.tafakkurai.quran.QuranViewModel
-import com.example.tafakkurai.quran.ReaderUiEvent
-import com.example.tafakkurai.quran.Reciter
 import com.example.tafakkurai.quran.SurahUiModel
-import com.example.tafakkurai.quran.TOTAL_AYAH_COUNT
-import com.example.tafakkurai.quran.TranslationEdition
-import com.example.tafakkurai.quran.showsBasmala
 import com.example.tafakkurai.quran.surahOf
 import com.example.tafakkurai.ui.*
 import com.example.tafakkurai.ui.components.TfSearchField
@@ -79,6 +64,7 @@ import org.koin.mp.KoinPlatform.getKoin
 @Composable
 fun QuranDhikrScreen(
     onBack: () -> Unit,
+    onOpenStudy: (StudyKind) -> Unit,
     initialTab: String = "quran",
     onOpenSurah: (Int) -> Unit = {},
     onOpenHifz: () -> Unit = {},
@@ -105,7 +91,7 @@ fun QuranDhikrScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { active ->
             when (active) {
-                "quran" -> QuranTab(onOpenSurah, onOpenHifz, quizCount, onOpenQuizzes)
+                "quran" -> QuranTab(onOpenSurah, onOpenHifz, quizCount, onOpenQuizzes, onOpenStudy)
                 "dhikr" -> DhikrTab()
                 else -> AdhkarTab()
             }
@@ -121,6 +107,7 @@ private fun QuranTab(
     onOpenHifz: () -> Unit,
     quizCount: Int,
     onOpenQuizzes: () -> Unit,
+    onOpenStudy: (StudyKind) -> Unit,
 ) {
     val c = LocalTf.current
     val vm: QuranViewModel = viewModel { QuranViewModel(getKoin().get(), getKoin().get()) }
@@ -141,6 +128,9 @@ private fun QuranTab(
             item(key = "overall") { OverallProgressCard(state) }
             item(key = "hifz") { HifzEntryCard(onOpenHifz) }
             item(key = "quizzes") { QuranQuizEntryCard(quizCount, onOpenQuizzes) }
+            items(StudyKind.entries, key = { "study:${it.id}" }, contentType = { "study-entry" }) { kind ->
+                QuranStudyEntryCard(kind) { onOpenStudy(kind) }
+            }
             item(key = "search") { SurahSearchField(state.query) { vm.onEvent(QuranUiEvent.Search(it)) } }
             item(key = "heading") {
                 SectionTitle(
@@ -158,6 +148,39 @@ private fun QuranTab(
                     SurahRow(row) { onOpenSurah(row.surah.number) }
                 }
             }
+        }
+    }
+}
+
+/** The three study destinations share the same accessible row and the established card controls. */
+@Composable
+private fun QuranStudyEntryCard(kind: StudyKind, onOpen: () -> Unit) {
+    val c = LocalTf.current
+    val title = tr("more.module.${kind.id}")
+    val icon = when (kind) {
+        StudyKind.QURAN_MEANING -> "bookOpen"
+        StudyKind.HADITH -> "quote"
+        StudyKind.ARABIC -> "languages"
+    }
+    val color = when (kind) {
+        StudyKind.QURAN_MEANING -> c.green
+        StudyKind.HADITH -> c.gold
+        StudyKind.ARABIC -> c.cyan
+    }
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = HPAD.dp).heightIn(min = 78.dp).semantics {
+            role = Role.Button
+            contentDescription = title
+        },
+        onClick = onOpen,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            IconBadge(icon, color, size = 46, iconSize = 22)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TfText(title, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
+                TfText(tr("more.module.${kind.id}_detail"), color = c.fg2, size = 12.5f, lineHeight = 1.4f)
+            }
+            TfIcon("chevronRight", size = 18, color = c.fg3)
         }
     }
 }
@@ -362,693 +385,15 @@ private fun SurahRow(row: SurahUiModel, onClick: () -> Unit) {
     }
 }
 
-// ── Ayah reader ──────────────────────────────────────────────────────────────
-
-@Composable
-fun AyahReaderScreen(surahNumber: Int, sessionKey: Int, onBack: () -> Unit) {
-    val c = LocalTf.current
-    // A locale-derived translation is intentionally not persisted until the user chooses
-    // one. Re-keying the reader after an interface-language change reloads the ayah meanings
-    // in that new derived edition; an explicit Qurʼan edition still resolves unchanged.
-    val appLanguageCode = LocalStrings.current.language.code
-    val vm: AyahReaderViewModel = viewModel(key = "reader-$sessionKey-$surahNumber-$appLanguageCode") {
-        AyahReaderViewModel(
-            surahNumber, getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get(),
-        )
-    }
-    val state by vm.state.collectAsState()
-    val listState = rememberLazyListState()
-    var reciterSheet by remember { mutableStateOf(false) }
-    val readerSettingsA11y = tr("quran.reader.settings_a11y")
-    DisposableEffect(vm) {
-        vm.activateAudio()
-        onDispose { }
-    }
-
-    // Keep the ayah being recited pinned to the top of the list as playback advances.
-    val playingAyah = state.audio.track
-        ?.takeIf { it.surahNumber == surahNumber }
-        ?.ayahNumber
-    LaunchedEffect(playingAyah, state.ayahs.size) {
-        val ayah = playingAyah ?: return@LaunchedEffect
-        val index = state.ayahs.indexOfFirst { it.ayah.number == ayah }
-        if (index >= 0) listState.animateScrollToItem(index + 1) // +1 for the surah header item
-    }
-
-    val surah = state.surah
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            BackBar(surah?.nameEnglish ?: tr("quran.reader.surah_title", surahNumber), onBack) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    TranslationToggle(state.showTranslation) {
-                        vm.onEvent(ReaderUiEvent.SetShowTranslation(!state.showTranslation))
-                    }
-                    Box(
-                        Modifier.then(pressScale({ reciterSheet = true }, 0.9f)).padding(6.dp)
-                            .semantics { contentDescription = readerSettingsA11y },
-                    ) { TfIcon("sliders", size = 19, color = c.accent) }
-                }
-            }
-            when {
-                state.isLoading && state.ayahs.isEmpty() -> LoadingState(
-                    tr("quran.reader.loading", surah?.nameEnglish ?: tr("quran.reader.surah_generic")),
-                )
-                state.error != null -> ErrorState(tr(state.error!!)) { vm.onEvent(ReaderUiEvent.Retry) }
-                // Meaning off: nothing needs to sit beside the Arabic, so the surah is
-                // drawn as the mushaf prints it rather than as a list of rows.
-                !state.showTranslation -> MushafPane(
-                    surahNumber = surahNumber,
-                    sessionKey = sessionKey,
-                    playingAyah = playingAyah,
-                    selectedAyah = state.ayahs.firstOrNull { it.isSelected }?.ayah?.number,
-                    mushaf = state.mushaf,
-                    onTapAyah = { surahOfWord, ayahNumber ->
-                        // A page can carry the end of the previous surah or the start of
-                        // the next; only this surah's ayahs are this reader's to play.
-                        if (surahOfWord == surahNumber) vm.onEvent(ReaderUiEvent.TapAyah(ayahNumber))
-                    },
-                    modifier = Modifier.weight(1f)
-                        .padding(bottom = if (state.audio.isActive) 96.dp else 0.dp),
-                )
-                else -> LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        top = 10.dp,
-                        // Leave room for the pinned player so the last ayah stays reachable.
-                        bottom = if (state.audio.isActive) 190.dp else 120.dp,
-                    ),
-                    // Read with the meaning the ayahs are separate blocks, but only just:
-                    // a tight gap keeps one ayah and its translation reading as one unit.
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    item(key = "surah-header") {
-                        SurahHeader(
-                            state.readCount, surahNumber, state.progress,
-                            state.showTranslation, state.mushaf,
-                        )
-                    }
-                    if (state.downloads.isOpeningChunk && state.downloads.isDownloading) {
-                        item(key = "download") {
-                            Box(Modifier.padding(horizontal = HPAD.dp)) {
-                                DownloadCard(state.downloads)
-                            }
-                        }
-                    }
-                    if (state.isTextUnavailable) {
-                        item(key = "no-text") {
-                            EmptyState(tr("quran.reader.text_unavailable"))
-                        }
-                    }
-                    items(state.ayahs, key = { it.ayah.number }) { row ->
-                        Box(Modifier.padding(horizontal = HPAD.dp)) {
-                            AyahCard(
-                                row = row,
-                                showTranslation = state.showTranslation,
-                                mushaf = state.mushaf,
-                                onTap = { vm.onEvent(ReaderUiEvent.TapAyah(row.ayah.number)) },
-                                onToggleRead = { vm.onEvent(ReaderUiEvent.ToggleRead(row.ayah.number)) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (state.audio.isActive) {
-            AyahPlayerBar(
-                state = state.audio,
-                downloads = state.downloads,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                onPlayPause = { vm.onEvent(ReaderUiEvent.PlayPause) },
-                onPrevious = { vm.onEvent(ReaderUiEvent.Previous) },
-                onNext = { vm.onEvent(ReaderUiEvent.Next) },
-                onSeek = { vm.onEvent(ReaderUiEvent.Seek(it)) },
-            )
-        }
-
-        ReaderSettingsSheet(
-            open = reciterSheet,
-            selectedId = state.reciter.id,
-            reciters = state.reciters,
-            translations = state.translations,
-            selectedTranslationId = state.translation.id,
-            showTranslation = state.showTranslation,
-            mushafs = state.mushafs,
-            selectedMushafId = state.mushaf.id,
-            onPick = { vm.onEvent(ReaderUiEvent.SelectReciter(it)); reciterSheet = false },
-            onPickTranslation = { vm.onEvent(ReaderUiEvent.SelectTranslation(it)) },
-            onPickMushaf = { vm.onEvent(ReaderUiEvent.SelectMushaf(it)) },
-            onSetShowTranslation = { vm.onEvent(ReaderUiEvent.SetShowTranslation(it)) },
-            onClose = { reciterSheet = false },
-        )
-    }
-}
-
-/**
- * The printed-page half of the reader, with its own pagination state.
- *
- * A separate composable so the page metadata is fetched only once the meaning is actually
- * switched off — a reader who always reads with the translation never makes the call.
- */
-@Composable
-private fun MushafPane(
-    surahNumber: Int,
-    sessionKey: Int,
-    playingAyah: Int?,
-    selectedAyah: Int?,
-    mushaf: MushafEdition,
-    onTapAyah: (Int, Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val vm: MushafPageViewModel = viewModel(key = "mushaf-$sessionKey-$surahNumber") {
-        MushafPageViewModel(surahNumber, getKoin().get())
-    }
-    val state by vm.state.collectAsState()
-    // The page follows the recitation, the way a listener's finger does.
-    LaunchedEffect(playingAyah) { playingAyah?.let(vm::showAyah) }
-    MushafPageView(
-        state = state,
-        playingAyah = playingAyah,
-        selectedAyah = selectedAyah,
-        mushaf = mushaf,
-        onTapAyah = onTapAyah,
-        onPrevious = vm::previous,
-        onNext = vm::next,
-        onRetry = vm::retry,
-        modifier = modifier,
-    )
-}
-
-/**
- * Nav-bar switch between reading with the meaning and reading the Arabic alone. The fast
- * path for a mode that gets flipped mid-surah; the labelled control that explains it lives
- * in [ReaderSettingsSheet], which is where someone who does not recognise the glyph will
- * find it.
- */
-@Composable
-private fun TranslationToggle(on: Boolean, onToggle: () -> Unit) {
-    val c = LocalTf.current
-    val action = tr(if (on) "quran.reader.hide_translation_a11y" else "quran.reader.show_translation_a11y")
-    // Lit accent when the meaning is on, dimmed when the read is Arabic-only. Same bare-icon
-    // treatment as the qari button beside it, so the bar reads as one row of controls.
-    val fg by animateColorAsState(if (on) c.accent else c.fg3, tween(200), label = "translation-toggle")
-    Box(
-        Modifier.then(pressScale(onToggle, 0.9f)).padding(6.dp)
-            .semantics { contentDescription = action },
-    ) { TfIcon("languages", size = 19, color = fg) }
-}
-
-@Composable
-private fun SurahHeader(
-    readCount: Int,
-    surahNumber: Int,
-    progress: Float,
-    showTranslation: Boolean,
-    mushaf: MushafEdition,
-) {
-    val c = LocalTf.current
-    val surah = surahOf(surahNumber) ?: return
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(contentAlignment = Alignment.Center) {
-            AmbientGlow(c.gold, opacity = 0.14f)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 24.dp),
-            ) {
-                TfText(surah.nameArabic, color = c.gold, size = 36f, family = Fonts.serif)
-                TfText(surah.nameEnglish, color = c.fg, size = 19f, weight = FontWeight.SemiBold, family = Fonts.display)
-                TfText(
-                    tr(
-                        "quran.reader.surah_meta",
-                        surah.ayahCount,
-                        tr(
-                            if (surah.revelationType.name == "MECCAN") {
-                                "quran.surah.meccan"
-                            } else {
-                                "quran.surah.medinan"
-                            },
-                        ),
-                    ),
-                    color = c.fg3, size = 12.5f,
-                )
-                Pill(tr("quran.reader.read_count", readCount), c.green, c.green.soft(0.16f))
-                ProgressBar(progress, c.green, height = 4, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                if (showsBasmala(surahNumber)) BasmalaLine(showTranslation, mushaf)
-            }
-        }
-    }
-}
-
-/**
- * Progress of the recitation being downloaded as the surah opens. Shown once, at the top
- * of the list: playback does not wait for it, so it is information, never a blocker.
- */
-@Composable
-private fun DownloadCard(state: PrefetchState) {
-    val c = LocalTf.current
-    Card(Modifier.fillMaxWidth(), pad = 13) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(c.accent.soft(0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { TfIcon("download", size = 15, color = c.accent) }
-            Column(Modifier.weight(1f)) {
-                TfText(
-                    tr("quran.reader.download_title", state.firstAyah, state.lastAyah),
-                    color = c.fg, size = 13.5f, weight = FontWeight.Medium,
-                )
-                TfText(
-                    tr("quran.reader.download_status", state.completed, state.total),
-                    color = c.fg3, size = 11.5f, modifier = Modifier.padding(top = 1.dp),
-                )
-            }
-            TfText(
-                "${(state.fraction * 100).toInt()}%",
-                color = c.accent, size = 12f, family = Fonts.mono,
-            )
-        }
-        ProgressBar(
-            state.fraction, c.accent, height = 3,
-            modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-        )
-    }
-}
-
-/**
- * The Basmala, opening every surah that carries it. Rendered as part of the header rather
- * than as an ayah row: it is not numbered, not marked read, and never played on its own.
- */
-@Composable
-private fun BasmalaLine(showTranslation: Boolean, mushaf: MushafEdition) {
-    val c = LocalTf.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-    ) {
-        TfText(
-            // Same rasm as the ayahs below it — the line is part of the page, not a label.
-            mushaf.basmala, color = c.fg, size = 22f, family = Fonts.serif,
-            align = TextAlign.Center, lineHeight = 1.8f,
-        )
-        // Follows the ayah rows: an Arabic-only read leaves no English anywhere on the page.
-        if (showTranslation) {
-            TfText(tr("quran.reader.basmala_meaning"), color = c.fg3, size = 12f, align = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
-private fun AyahCard(
-    row: AyahUiModel,
-    showTranslation: Boolean,
-    mushaf: MushafEdition,
-    onTap: () -> Unit,
-    onToggleRead: () -> Unit,
-) {
-    val c = LocalTf.current
-    val ayah = row.ayah
-    val ayahA11y = tr("quran.reader.ayah_a11y", ayah.number)
-    // Selected ayah gets a warm surface; playing adds a border. Subtle, never loud.
-    val surface by animateColorAsState(
-        if (row.isSelected) c.gold.soft(0.10f) else Color.Transparent,
-        tween(220), label = "ayah-surface",
-    )
-    val border = if (row.isPlaying) c.gold else if (row.isSelected) c.gold.soft(0.35f) else c.hair
-
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(surface)
-            .border(0.5.dp, border, RoundedCornerShape(16.dp))
-            // Each ayah is its own tap target — the page is never one big button.
-            .then(pressScale(onTap, 0.99f))
-            .padding(16.dp)
-            .semantics { contentDescription = ayahA11y },
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                Modifier.size(28.dp).clip(CircleShape)
-                    .background(if (row.isRead) c.green.soft(0.18f) else c.card3)
-                    .then(pressScale(onToggleRead, 0.9f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (row.isRead) TfIcon("check", size = 13, color = c.green)
-                else TfText(ayah.number.toString(), color = c.fg3, size = 11f, family = Fonts.mono)
-            }
-            if (row.isRead) {
-                TfText(ayah.number.toString(), color = c.fg3, size = 11.5f, family = Fonts.mono)
-            }
-            Spacer(Modifier.weight(1f))
-            if (row.isPlaying) Pill(tr("quran.reader.playing"), c.gold, c.gold.soft(0.16f))
-        }
-
-        if (ayah.hasText) {
-            TfText(
-                ayah.arabicText!!,
-                color = c.fg, size = 25f, family = Fonts.serif,
-                // Indo-Pak stacks marks over and under the line; it gets more room than
-                // Uthmani does, or the rows collide.
-                align = TextAlign.End, lineHeight = mushaf.lineHeight,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            )
-            if (showTranslation && !ayah.translation.isNullOrBlank()) {
-                TfText(
-                    ayah.translation, color = c.fg2, size = 14f, lineHeight = 1.6f,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-        } else {
-            TfText(
-                tr("quran.reader.text_not_downloaded"),
-                color = c.fg3, size = 13f, modifier = Modifier.padding(top = 10.dp),
-            )
-            TfText(
-                tr("quran.reader.tap_to_listen"),
-                color = c.fg3, size = 12f, modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-    }
-}
-
-// ── Bottom player ────────────────────────────────────────────────────────────
-
-@Composable
-private fun AyahPlayerBar(
-    state: com.example.tafakkurai.quran.AudioUiState,
-    downloads: PrefetchState,
-    modifier: Modifier = Modifier,
-    onPlayPause: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onSeek: (Float) -> Unit,
-) {
-    val c = LocalTf.current
-    val track = state.track ?: return
-    val playPauseA11y = tr(if (state.isPlaying) "quran.player.pause" else "quran.player.play")
-    Column(
-        modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .background(c.card2)
-            .drawTopHairline(c.line)
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(c.gold.soft(0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { TfIcon("bookOpen", size = 17, color = c.gold) }
-            Column(Modifier.weight(1f)) {
-                TfText(track.reciterName, color = c.fg, size = 14f, weight = FontWeight.SemiBold, maxLines = 1)
-                TfText(
-                    if (track.isBasmala) tr("quran.reader.track_bismillah", track.surahName)
-                    else tr("quran.reader.track_ayah", track.surahName, track.ayahNumber),
-                    color = c.fg2, size = 12f, maxLines = 1,
-                )
-            }
-            if (state.playback == PlaybackState.ERROR) {
-                Pill(tr("quran.reader.unavailable"), c.danger, c.danger.soft(0.16f))
-            }
-        }
-
-        // The next chunk arriving in the background. Deliberately small and unlabelled
-        // beyond a count — it is not something the listener has to act on.
-        if (downloads.isDownloading && !downloads.isOpeningChunk) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TfIcon("download", size = 12, color = c.fg3)
-                ProgressBar(
-                    downloads.fraction, c.accent, height = 2,
-                    modifier = Modifier.weight(1f),
-                )
-                TfText(
-                    "${downloads.completed}/${downloads.total}",
-                    color = c.fg3, size = 10.5f, family = Fonts.mono,
-                )
-            }
-        }
-
-        if (state.error != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TfText(tr(state.error), color = c.fg3, size = 12f, modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.clip(RoundedCornerShape(999.dp)).border(0.5.dp, c.line, RoundedCornerShape(999.dp))
-                        .then(pressScale(onPlayPause, 0.95f)).padding(horizontal = 12.dp, vertical = 6.dp),
-                ) { TfText(tr("common.retry"), color = c.accent, size = 12.5f, weight = FontWeight.SemiBold) }
-            }
-        } else {
-            SeekBar(state.progress, onSeek)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerButton("chevronLeft", tr("quran.player.previous"), c.fg2, 20, onPrevious)
-                Box(
-                        Modifier.size(50.dp).clip(CircleShape).background(c.gold)
-                            .then(pressScale(onPlayPause, 0.92f))
-                            .semantics { contentDescription = playPauseA11y },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (state.isLoading) {
-                        TfText("···", color = Color.White, size = 18f, weight = FontWeight.Bold)
-                    } else {
-                        TfIcon(if (state.isPlaying) "pause" else "play", size = 22, color = Color.White)
-                    }
-                }
-                PlayerButton("chevronRight", tr("quran.player.next"), c.fg2, 20, onNext)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerButton(icon: String, label: String, color: Color, size: Int, onClick: () -> Unit) {
-    val c = LocalTf.current
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(c.card3).then(pressScale(onClick, 0.9f))
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { TfIcon(icon, size = size, color = color) }
-}
-
-/** Tap anywhere on the track to seek there. */
-@Composable
-private fun SeekBar(progress: Float, onSeek: (Float) -> Unit) {
-    val c = LocalTf.current
-    var width by remember { mutableStateOf(1f) }
-    Box(
-        Modifier.fillMaxWidth().height(22.dp)
-            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
-            .pointerInput(Unit) {
-                detectTapGestures { offset -> onSeek(offset.x / width) }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        ProgressBar(progress, c.gold, height = 4, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-// ── Reader settings sheet ────────────────────────────────────────────────────
-
-/**
- * Everything about *how* this surah is read: which mushaf it is printed in, whose voice
- * recites it, and whether the meaning shows. All three re-read the surah when changed, so
- * they live in one sheet rather than scattered across the nav bar.
- */
-@Composable
-private fun BoxScope.ReaderSettingsSheet(
-    open: Boolean,
-    selectedId: String,
-    reciters: List<Reciter>,
-    translations: List<TranslationEdition>,
-    selectedTranslationId: String,
-    showTranslation: Boolean,
-    mushafs: List<MushafEdition>,
-    selectedMushafId: String,
-    onPick: (String) -> Unit,
-    onPickTranslation: (String) -> Unit,
-    onPickMushaf: (String) -> Unit,
-    onSetShowTranslation: (Boolean) -> Unit,
-    onClose: () -> Unit,
-) {
-    val c = LocalTf.current
-    val closeA11y = tr("common.close")
-    val scrim by animateFloatAsState(if (open) 1f else 0f, tween(240), label = "reciter-scrim")
-    val slide by animateFloatAsState(if (open) 0f else 1f, tween(300), label = "reciter-slide")
-    if (!open && scrim <= 0f) return
-
-    Box(
-        Modifier.matchParentSize().background(Color(0xFF07090D).copy(alpha = 0.55f * scrim))
-            .then(pressScale(onClose, 1f)),
-    )
-    BoxWithConstraints(Modifier.align(Alignment.BottomCenter)) {
-        // Taller than the qari list alone needs: the mushaf and translation pickers sit
-        // above and below it.
-        val height = maxHeight * 0.82f
-        Column(
-            Modifier.fillMaxWidth().height(height).offset(y = height * slide)
-                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(c.bg1).drawTopHairline(c.line)
-                .padding(bottom = 24.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().drawBottomHairline(c.sep)
-                    .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Overline(tr("quran.reader.settings.overline"))
-                    TfText(
-                        tr("quran.reader.settings.title"), color = c.fg, size = 17f,
-                        weight = FontWeight.SemiBold, family = Fonts.display,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                Box(
-                    Modifier.size(30.dp).clip(CircleShape).background(c.card2)
-                        .then(pressScale(onClose, 0.9f))
-                        .semantics { contentDescription = closeA11y },
-                    contentAlignment = Alignment.Center,
-                ) { TfIcon("x", size = 16, color = c.fg2) }
-            }
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = HPAD.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Overline(tr("quran.reader.settings.mushaf_overline"))
-                TfText(
-                    tr("quran.reader.settings.mushaf_detail"),
-                    color = c.fg2, size = 13f, lineHeight = 1.45f,
-                )
-                mushafs.forEach { mushaf ->
-                    val on = mushaf.id == selectedMushafId
-                    Card(Modifier.fillMaxWidth(), pad = 13, onClick = { onPickMushaf(mushaf.id) }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                TfText(
-                                    tr("quran.mushaf.${mushaf.id}.label"),
-                                    color = c.fg, size = 15f, weight = FontWeight.Medium,
-                                )
-                                TfText(
-                                    tr("quran.mushaf.${mushaf.id}.note"), color = c.fg3, size = 12f,
-                                    modifier = Modifier.padding(top = 1.dp),
-                                )
-                            }
-                            if (on) TfIcon("checkCircle", size = 19, color = c.green)
-                        }
-                        // The Basmala in that mushaf's own rasm: the picker shows the
-                        // difference rather than asking anyone to take it on trust.
-                        TfText(
-                            mushaf.basmala, color = if (on) c.gold else c.fg2, size = 19f,
-                            family = Fonts.serif, align = TextAlign.End,
-                            lineHeight = mushaf.lineHeight,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                        )
-                    }
-                }
-                Overline(tr("quran.reader.settings.reciter_overline"), modifier = Modifier.padding(top = 10.dp))
-                reciters.forEach { reciter ->
-                    val on = reciter.id == selectedId
-                    Card(Modifier.fillMaxWidth(), pad = 13, onClick = { onPick(reciter.id) }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                Modifier.size(40.dp).clip(CircleShape)
-                                    .background(if (on) c.gold.soft(0.18f) else c.card3),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                TfText(
-                                    reciter.name.split(" ").mapNotNull { it.firstOrNull() }
-                                        .joinToString("").take(2).uppercase(),
-                                    color = if (on) c.gold else c.fg3, size = 13f, weight = FontWeight.SemiBold,
-                                )
-                            }
-                            Column(Modifier.weight(1f)) {
-                                TfText(reciter.name, color = c.fg, size = 15f, weight = FontWeight.Medium)
-                                TfText(
-                                    reciter.nameArabic, color = c.gold, size = 13.5f, family = Fonts.serif,
-                                    modifier = Modifier.padding(top = 1.dp),
-                                )
-                            }
-                            if (on) TfIcon("checkCircle", size = 19, color = c.green)
-                        }
-                    }
-                }
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Overline(tr("quran.reader.settings.translation_overline"))
-                    Segmented(
-                        listOf(
-                            "on" to tr("quran.reader.settings.show_meaning"),
-                            "off" to tr("quran.reader.settings.arabic_only"),
-                        ),
-                        if (showTranslation) "on" else "off",
-                        { onSetShowTranslation(it == "on") },
-                    )
-                    TfText(
-                        // The edition list stays live while the meaning is hidden — picking one
-                        // decides what appears the moment the toggle goes back on.
-                        if (showTranslation) tr("quran.reader.settings.meaning_shown")
-                        else tr("quran.reader.settings.arabic_only_detail"),
-                        color = c.fg2, size = 13f, lineHeight = 1.45f,
-                    )
-                    translations.forEach { edition ->
-                        val on = edition.id == selectedTranslationId
-                        Card(Modifier.fillMaxWidth(), pad = 12, onClick = { onPickTranslation(edition.id) }) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    TfText(
-                                        tr(edition.labelKey),
-                                        color = c.fg, size = 14.5f, weight = FontWeight.Medium,
-                                    )
-                                    TfText(
-                                        tr(edition.translatorKey),
-                                        color = c.fg3, size = 12f,
-                                        modifier = Modifier.padding(top = 1.dp),
-                                    )
-                                }
-                                if (on) TfIcon("checkCircle", size = 19, color = c.green)
-                            }
-                        }
-                    }
-                }
-                PrivacyFooter(
-                    tr("quran.reader.settings.privacy"),
-                )
-            }
-        }
-    }
-}
-
 // ── Dhikr tab ────────────────────────────────────────────────────────────────
 
 @Composable
 private fun DhikrTab() {
     val c = LocalTf.current
     val store = remember { getKoin().get<DhikrStore>() }
+    val sessions = remember { getKoin().get<SurfaceSessionRepository>() }
+    val activeSessions by store.activeSessions.collectAsState()
+    val active = activeSessions.any { it.kind == "dhikr" && it.isActive }
     val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) { store.reload() }
@@ -1127,6 +472,8 @@ private fun DhikrTab() {
                 contentAlignment = Alignment.Center,
             ) { TfIcon("repeat", size = 20, color = c.fg2) }
         }
+
+        SurfaceSessionControls(active, { store.startSession() }, store::endSession, sessions)
 
         // Quick targets
         Row(
@@ -1214,7 +561,13 @@ private fun DhikrTab() {
 private fun AdhkarTab() {
     val c = LocalTf.current
     val store = remember { getKoin().get<AdhkarStore>() }
-    var category by remember { mutableStateOf(AdhkarCategory.MORNING) }
+    val sessions = remember { getKoin().get<SurfaceSessionRepository>() }
+    val activeSessions by store.activeSessions.collectAsState()
+    val active = activeSessions.any { it.kind == "adhkar" && it.isActive }
+    var category by remember {
+        mutableStateOf(AdhkarCategory.from(activeSessions.firstOrNull { it.kind == "adhkar" && it.isActive }
+            ?.checkpoint?.split('|')?.getOrNull(1)))
+    }
     var expanded by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { store.reload() }
@@ -1266,6 +619,9 @@ private fun AdhkarTab() {
                 }
                 ProgressBar(progress, c.green, height = 6, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
             }
+        }
+        if (active || done < total) item(key = "session") {
+            SurfaceSessionControls(active, { store.startSession(category) }, store::endSession, sessions)
         }
         item(key = "hint") {
             TfText(
@@ -1391,7 +747,7 @@ internal fun ErrorState(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun EmptyState(message: String) {
+internal fun EmptyState(message: String) {
     val c = LocalTf.current
     Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 22.dp), contentAlignment = Alignment.Center) {
         TfText(message, color = c.fg3, size = 13.5f, align = TextAlign.Center, lineHeight = 1.55f)

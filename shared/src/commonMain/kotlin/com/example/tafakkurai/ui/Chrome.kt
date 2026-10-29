@@ -303,10 +303,7 @@ fun BoxScope.CompanionSheet(open: Boolean, onClose: () -> Unit, onFull: () -> Un
                     }
                 }
                 Box(Modifier.then(pressScale(onFull, 0.9f)).padding(6.dp)) { TfIcon("arrowUpRight", size = 20, color = c.accent) }
-                Box(
-                    Modifier.size(30.dp).clip(CircleShape).background(c.card2).then(pressScale(onClose, 0.9f)),
-                    contentAlignment = Alignment.Center,
-                ) { TfIcon("x", size = 16, color = c.fg2) }
+                com.example.tafakkurai.ui.components.TfBackButton(onClose)
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(20.dp),

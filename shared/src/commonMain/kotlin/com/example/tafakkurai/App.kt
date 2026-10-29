@@ -10,10 +10,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import com.example.tafakkurai.flashcards.ReviewDirection
+import androidx.compose.ui.platform.LocalDensity
 import com.example.tafakkurai.ai.domain.LOCAL_VOCABULARY_SUBJECT_ID
 import com.example.tafakkurai.i18n.LanguageStore
 import com.example.tafakkurai.i18n.LocalStrings
@@ -26,12 +27,27 @@ import com.example.tafakkurai.spiritual.PrefPersistence
 import com.example.tafakkurai.prayer.deviceTimeZoneId
 import com.example.tafakkurai.integration.ActivityIntegrationCoordinator
 import com.example.tafakkurai.journal.presentation.JournalViewModel
+import com.example.tafakkurai.learning.presentation.IslamicStudyViewModel
+import com.example.tafakkurai.learning.presentation.IslamicStudyLibraryScreen
+import com.example.tafakkurai.learning.presentation.IslamicStudyCategoryScreen
+import com.example.tafakkurai.learning.domain.StudyKind
 import com.example.tafakkurai.learning.presentation.QuranQuizViewModel
 import com.example.tafakkurai.sync.SyncEngine
 import com.example.tafakkurai.sync.SyncOutcome
 import com.example.tafakkurai.sync.SyncReason
 import com.example.tafakkurai.sync.SyncScheduler
-import com.example.tafakkurai.flashcards.ReviewFilter
+import com.example.tafakkurai.flashcards.importing.ImportSource
+import com.example.tafakkurai.flashcards.presentation.CardEditorScreen
+import com.example.tafakkurai.flashcards.presentation.DeckEditorScreen
+import com.example.tafakkurai.flashcards.presentation.DeckNavigation
+import com.example.tafakkurai.flashcards.presentation.DeckSettingsScreen
+import com.example.tafakkurai.flashcards.presentation.FlashcardDeckScreen
+import com.example.tafakkurai.flashcards.presentation.FlashcardImportScreen
+import com.example.tafakkurai.flashcards.presentation.FlashcardLibraryScreen
+import com.example.tafakkurai.flashcards.presentation.FlashcardReviewScreen
+import com.example.tafakkurai.flashcards.presentation.FlashcardStatsScreen
+import com.example.tafakkurai.flashcards.presentation.ReviewScope
+import com.example.tafakkurai.flashcards.presentation.flashcardSubjectOf
 import com.example.tafakkurai.finance.domain.FinanceRepository
 import com.example.tafakkurai.habits.ui.HabitsScreen
 import com.example.tafakkurai.screens.*
@@ -50,6 +66,7 @@ import com.example.tafakkurai.ui.components.LocalPlatformBackDispatcher
 import com.example.tafakkurai.ui.components.PlatformBackDispatcher
 import com.example.tafakkurai.ui.components.platformEdgeBackGesture
 import com.example.tafakkurai.onboarding.*
+import com.example.tafakkurai.onboarding.data.cachedAccountMatchesSession
 import com.example.tafakkurai.vm.ThoughtsViewModel
 import com.example.tafakkurai.vm.CoachViewModel
 import uz.tafakkur.core.feedback.silently
@@ -86,13 +103,18 @@ class Tweaks(private val prefs: PrefPersistence? = null) {
             navState = value.takeIf { it in setOf("tabs", "hub") } ?: "tabs"
             prefs?.put(AppPrefs.APPEARANCE_NAV, navState)
         }
+    // Follows the phone until the user pins a mode. Installs that stored "dark"/"light" keep it.
     private var modeState: String by mutableStateOf(
-        prefs?.get(AppPrefs.APPEARANCE_MODE)?.takeIf { it in setOf("dark", "light") } ?: "dark",
+        prefs?.get(AppPrefs.APPEARANCE_MODE)?.takeIf { it in AppearanceMode.all } ?: AppearanceMode.SYSTEM,
     )
+    /** False until a mode has been stored — the first-run theme step asks for it. */
+    var hasChosenMode: Boolean by mutableStateOf(prefs?.get(AppPrefs.APPEARANCE_MODE) != null)
+        private set
     var mode: String
         get() = modeState
         set(value) {
-            modeState = value.takeIf { it in setOf("dark", "light") } ?: "dark"
+            modeState = value.takeIf { it in AppearanceMode.all } ?: AppearanceMode.SYSTEM
+            hasChosenMode = true
             prefs?.put(AppPrefs.APPEARANCE_MODE, modeState)
         }
     private var darkThemeState: String by mutableStateOf(
@@ -131,7 +153,9 @@ class Tweaks(private val prefs: PrefPersistence? = null) {
             prefs?.put(AppPrefs.AI_PROACTIVITY, proactivityState)
         }
 
-    val activeThemeKey: String get() = if (mode == "light") lightTheme else darkTheme
+    /** Palette for [mode]; [AppearanceMode.SYSTEM] resolves through the phone's dark setting. */
+    fun themeKey(mode: String = this.mode, systemDark: Boolean): String =
+        if (AppearanceMode.isLight(mode, systemDark)) lightTheme else darkTheme
 }
 
 /**
@@ -147,6 +171,8 @@ class Tweaks(private val prefs: PrefPersistence? = null) {
  * same call without it changing.
  */
 private fun attachSync(uid: String) {
+    if (getKoin().get<TokenProvider>().hasPendingAccountDeletion()) return
+    if (!cachedAccountMatchesSession(uid, getKoin().get<TokenProvider>().accessToken())) return
     runCatching {
         getKoin().get<SyncEngine>().attach(uid, deviceTimeZoneId())
         getKoin().get<SyncScheduler>().apply {
@@ -159,7 +185,17 @@ private fun attachSync(uid: String) {
 @Composable
 fun App() {
     val tweaks = remember { Tweaks(getKoin().get()) }
-    val colors = TfThemes[tweaks.activeThemeKey] ?: TfThemes.getValue("sukut")
+    // The first-run theme step previews a mode before storing it, so the whole app re-skins
+    // while the user decides, not just that one screen.
+    var previewMode by remember { mutableStateOf<String?>(null) }
+    var previewLightTheme by remember { mutableStateOf<String?>(null) }
+    var previewDarkTheme by remember { mutableStateOf<String?>(null) }
+    val mode = previewMode ?: tweaks.mode
+    val lightTheme = previewLightTheme ?: tweaks.lightTheme
+    val darkTheme = previewDarkTheme ?: tweaks.darkTheme
+    val themeKey = if (AppearanceMode.isLight(mode, isSystemInDarkTheme())) lightTheme else darkTheme
+    val colors = TfThemes[themeKey] ?: TfThemes.getValue("sukut")
+    PlatformAppearance(followSystem = mode == AppearanceMode.SYSTEM, light = colors.isLight)
 
     // Onboarding + auth gate, both persisted.
     //
@@ -171,7 +207,7 @@ fun App() {
     val onbAuth = remember {
         BackendOnboardingAuth(
             getKoin().get(), getKoin().get(), getKoin().get(),
-            getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get(),
+            getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get(),
         )
     }
     val onbGate = remember { PrefOnboardingGate(getKoin().get()) }
@@ -189,7 +225,27 @@ fun App() {
     // Seeded from the stored token rather than false. An expired access token still counts as
     // a session: the Ktor auth plugin refreshes it on the first 401 and only clears the tokens
     // when the refresh endpoint explicitly rejects the refresh credential.
-    var authed by remember { mutableStateOf(isLoggedIn()) }
+    val prefs = remember { getKoin().get<PrefPersistence>() }
+    val deletionGateway = remember { getKoin().get<com.example.tafakkurai.settings.domain.SettingsDeletionGateway>() }
+    val deletionState by deletionGateway.state.collectAsState()
+    val deletionPending = deletionState.pendingRequest
+    remember {
+        if (!LocalOnlyMode.enabled && tokens.isLoggedIn() && !deletionPending &&
+            !cachedAccountMatchesSession(prefs.get(AppPrefs.USER_ID), tokens.accessToken())) {
+            // Quarantine a partially persisted/legacy session; only an explicit, verified
+            // sign-in can bind its owner. Keep offline rows and their queue intact.
+            getKoin().get<SyncScheduler>().stop()
+            getKoin().get<SyncEngine>().detach(clearAccountQueue = false)
+            tokens.clear()
+        }
+    }
+    fun prepareLocalProfile() {
+        val uid = prefs.get(AppPrefs.USER_ID)?.takeIf { it.isNotBlank() }
+            ?: com.example.tafakkurai.sync.activityUuidV4().also { prefs.put(AppPrefs.USER_ID, it) }
+        getKoin().get<SyncEngine>().attach(uid, deviceTimeZoneId())
+    }
+    remember { if (LocalOnlyMode.enabled) prepareLocalProfile() }
+    var authed by remember { mutableStateOf(if (LocalOnlyMode.enabled) onbGate.completed else isLoggedIn()) }
     val authSessionState by tokens.sessionState.collectAsState()
     // Every successful sign-out advances the ViewModel key-space. This prevents server-backed
     // profile/feed/coach state from one account being reused by the next account in-process.
@@ -205,12 +261,14 @@ fun App() {
     // The scheduler already knows how to flush on foreground/background; connect those
     // triggers once at the shared UI layer so both Android and iOS use the same lifecycle.
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, authed) {
+    DisposableEffect(lifecycleOwner, authed, deletionPending) {
         val observer = LifecycleEventObserver { _, event ->
+            if (deletionPending) return@LifecycleEventObserver
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     syncScheduler.onEnterForeground()
-                    if (authed && isLoggedIn()) {
+                    com.example.tafakkurai.surfaces.NativeSurfaceBridge.refresh()
+                    if (!LocalOnlyMode.enabled && authed && isLoggedIn()) {
                         appScope.launch { profilePhoto.retryPending() }
                     }
                 }
@@ -243,8 +301,8 @@ fun App() {
     // this observer closes the authenticated shell immediately, stops scheduled retries and
     // detaches sync. A transient refresh failure never changes sessionState, so cached data
     // remains usable offline and the next real reconnect can try again.
-    LaunchedEffect(authSessionState) {
-        if (authSessionState == AuthSessionState.SIGNED_OUT && authed) {
+    LaunchedEffect(authSessionState, deletionPending) {
+        if (!deletionPending && !LocalOnlyMode.enabled && authSessionState == AuthSessionState.SIGNED_OUT && authed) {
             syncScheduler.stop()
             getKoin().get<SyncEngine>().detach(clearAccountQueue = false)
             closeAuthenticatedUi()
@@ -289,8 +347,9 @@ fun App() {
         getKoin().get<JournalViewModel>()
     }
     val coachVm: CoachViewModel = viewModel(key = "coach:$sessionEpoch") {
-        CoachViewModel(getKoin().get(), getKoin().get(), getKoin().get())
+        CoachViewModel(getKoin().get(), getKoin().get(), getKoin().get(), getKoin().get())
     }
+    val aiSettingsVm: com.example.tafakkurai.ai.presentation.LocalAiSettingsViewModel = viewModel(key = "ai-settings:$sessionEpoch") { getKoin().get() }
     val settingsVm: SettingsViewModel = viewModel(key = "settings:$sessionEpoch") {
         getKoin().get<SettingsViewModel>()
     }
@@ -298,11 +357,16 @@ fun App() {
         getKoin().get<QuranQuizViewModel>()
     }
 
+    val islamicStudyVm: IslamicStudyViewModel = viewModel(key = "islamic-study:$sessionEpoch") {
+        getKoin().get<IslamicStudyViewModel>()
+    }
+
     // Request user location on launch — prayer times are computed from it.
     // The OS permission dialog resolves asynchronously on both platforms, so keep
     // retrying until a fix lands; until then prayer and Fajr-aware sleep planning show their
     // honest unavailable states.
-    LaunchedEffect(authed) {
+    LaunchedEffect(authed, deletionPending) {
+        if (deletionPending) return@LaunchedEffect
         // Apply the user's saved calc convention (default Uzbekistan 18°/17° + Hanafi
         // until a profile loads). Best-effort: a signed-out launch just keeps the default.
         // All launch-time backend work is best-effort and must stay invisible: `silently`
@@ -310,7 +374,7 @@ fun App() {
         // greet the user with "No internet"), while still mapping and logging every failure.
         // Every call in here needs a bearer token, so skip the whole block for a signed-out
         // launch instead of firing three guaranteed 401s at the backend from the login screen.
-        if (authed && isLoggedIn()) {
+        if (!LocalOnlyMode.enabled && authed && isLoggedIn()) {
             val prefs = getKoin().get<PrefPersistence>()
             // Bind sync from the CACHED account id first. Capture must be armed before the
             // user can touch anything, and it must not wait on a network call: a launch in
@@ -322,8 +386,8 @@ fun App() {
                     prayerRepository.setConvention(me.user.calcMethod, me.user.madhab)
                     // Cached so the Today header greets the real user on the next cold start,
                     // before /v1/me has answered — it used to read a hardcoded name from the mock.
-                    prefs.put(AppPrefs.DISPLAY_NAME, me.user.displayName)
-                    prefs.put(AppPrefs.USER_ID, me.user.uid)
+                    getKoin().get<com.example.tafakkurai.onboarding.domain.AuthenticatedAccountPreparer>()
+                        .prepareAuthenticatedAccount(me.user.uid, me.user.displayName)
                     // Idempotent: covers the first launch after signing in, where nothing
                     // was cached yet. Arm capture before the non-critical media hydration.
                     attachSync(me.user.uid)
@@ -345,8 +409,8 @@ fun App() {
 
     // A successful generic sync proves that the backend is reachable again. Reconcile a
     // device-local avatar on that same low-frequency cadence; upload failures remain pending.
-    LaunchedEffect(authed) {
-        if (!authed) return@LaunchedEffect
+    LaunchedEffect(authed, deletionPending) {
+        if (!authed || deletionPending) return@LaunchedEffect
         syncScheduler.lastOutcome.filterNotNull().collect { outcome ->
             if (outcome is SyncOutcome.Success) profilePhoto.retryPending()
         }
@@ -365,6 +429,17 @@ fun App() {
         navDirection = 1
         nav.add(s)
     }
+    LaunchedEffect(authed, deletionPending, languages.current) {
+        com.example.tafakkurai.surfaces.NativeSurfaceBridge.refresh()
+    }
+    LaunchedEffect(authed, deletionPending) {
+        if (!authed || deletionPending) return@LaunchedEffect
+        com.example.tafakkurai.surfaces.NativeSurfaceBridge.routes.filterNotNull().collect { route ->
+            com.example.tafakkurai.surfaces.NativeSurfaceBridge.consumeRoute()
+            if (route == "today") { nav.clear(); nav.add("today") }
+            else if (nav.lastOrNull() != route) push(route)
+        }
+    }
     fun pop() {
         if (nav.size > 1) {
             navDirection = -1
@@ -380,7 +455,11 @@ fun App() {
         }
     }
     val platformBackDispatcher = remember { PlatformBackDispatcher() }
-    SideEffect { platformBackDispatcher.updateFallback(::popFromEdgeGesture) }
+    SideEffect {
+        platformBackDispatcher.updateFallback {
+            if (sheetOpen) sheetOpen = false else popFromEdgeGesture()
+        }
+    }
     fun setTab(k: String) {
         navDirection = 0
         nav.clear()
@@ -403,7 +482,9 @@ fun App() {
                 (candidate.startsWith("quran:quiz:") &&
                     candidate.removePrefix("quran:quiz:").toIntOrNull()?.let { it in 1..114 } == true)
         }
-        val route = exactQuizRoute ?: when (normalized) {
+        val studyRoute = normalized.takeIf { it.startsWith("study:") &&
+            StudyKind.entries.any { kind -> it.split(":").getOrNull(1) == kind.id } }
+        val route = studyRoute ?: exactQuizRoute ?: when (normalized) {
             // Connected Today plan rows carry route keys directly.
             "prayer", "quran", "dhikr", "adhkar", "hifz", "sleep", "finance", "social", "focus",
             "tafakkur", "gratitude", "habits", "learn", "sport" -> name.lowercase()
@@ -436,21 +517,47 @@ fun App() {
       Box(Modifier.fillMaxSize()) {
         // Language comes before everything: the carousel, the login copy and every screen
         // after them are written in whatever is chosen here, so it cannot be asked later.
-        if (!languages.hasChosen) {
+        if (deletionPending) {
+            com.example.tafakkurai.settings.presentation.SettingsDeletionRecoveryScreen(
+                viewModel = settingsVm,
+                onLoggedOut = ::closeAuthenticatedUi,
+            )
+        } else if (!languages.hasChosen) {
             LanguageScreen(initial = languages.current, onChoose = { languages.choose(it) })
+        } else if (!authed && !tweaks.hasChosenMode) {
+            ThemeScreen(
+                selected = mode,
+                lightTheme = lightTheme,
+                darkTheme = darkTheme,
+                onSelect = { previewMode = it },
+                onSelectPalette = { paletteMode, key ->
+                    if (paletteMode == AppearanceMode.LIGHT) previewLightTheme = key else previewDarkTheme = key
+                },
+                onChoose = {
+                    tweaks.lightTheme = lightTheme
+                    tweaks.darkTheme = darkTheme
+                    tweaks.mode = mode
+                    previewMode = null
+                    previewLightTheme = null
+                    previewDarkTheme = null
+                },
+            )
         } else if (!authed) {
             OnboardingRoot(
                 auth = onbAuth,
                 gate = onbGate,
                 onFinished = {
+                    if (LocalOnlyMode.enabled) prepareLocalProfile()
                     authed = true
                     // This ViewModel is created before authentication and intentionally skips
                     // its first request while signed out. Load the real feed after login.
-                    thoughtsVm.refresh(silent = true)
+                    if (!LocalOnlyMode.enabled) thoughtsVm.refresh(silent = true)
                 },
             )
         } else Box(Modifier.fillMaxSize().background(colors.bg1)) {
-            Column(Modifier.fillMaxSize()) {
+            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            // Resize above the keyboard; the tab bar would otherwise ride on top of it.
+            Column(Modifier.fillMaxSize().imePadding()) {
                 Box(
                     Modifier.weight(1f).fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
@@ -481,13 +588,16 @@ fun App() {
                         Box(Modifier.fillMaxSize()) {
                             ScreenHost(
                                 route = route,
+                                previousRoute = nav.getOrNull(nav.indexOfLast { it == route } - 1),
                                 tweaks = tweaks,
                                 sessionKey = sessionEpoch,
                                 sleepVm = sleepVm,
                                 journalVm = journalVm,
                                 coachVm = coachVm,
                                 settingsVm = settingsVm,
+                                aiSettingsVm = aiSettingsVm,
                                 quranQuizVm = quranQuizVm,
+                                islamicStudyVm = islamicStudyVm,
                                 languages = languages,
                                 financeStore = financeStore,
                                 socialStore = socialStore,
@@ -509,16 +619,18 @@ fun App() {
                                 onPublish = { text -> thoughtsVm.publish(text) { pop() } },
                                 onLike = thoughtsVm::like,
                                 onLoggedOut = {
+                                    coachVm.closeSession()
+                                    aiSettingsVm.closeSession()
                                     closeAuthenticatedUi()
                                 },
                             )
                         }
                     }
                 }
-                if (showTab) TTabBar(active = top, onChange = ::setTab)
+                if (showTab && !imeVisible) TTabBar(active = top, onChange = ::setTab)
             }
 
-            if (showFab) CompanionFab(onClick = { sheetOpen = true }, raised = showTab)
+            if (showFab && !imeVisible) CompanionFab(onClick = { sheetOpen = true }, raised = showTab)
             CompanionSheet(
                 open = sheetOpen,
                 onClose = { sheetOpen = false },
@@ -536,13 +648,16 @@ fun App() {
 @Composable
 private fun ScreenHost(
     route: String,
+    previousRoute: String?,
     tweaks: Tweaks,
     sessionKey: Int,
     sleepVm: SleepViewModel,
     journalVm: JournalViewModel,
     coachVm: CoachViewModel,
     settingsVm: SettingsViewModel,
+    aiSettingsVm: com.example.tafakkurai.ai.presentation.LocalAiSettingsViewModel,
     quranQuizVm: QuranQuizViewModel,
+    islamicStudyVm: IslamicStudyViewModel,
     languages: LanguageStore,
     financeStore: FinanceRepository,
     socialStore: SocialRepository,
@@ -577,15 +692,25 @@ private fun ScreenHost(
             onOpenQuran = { onPush("quran") },
         )
         "hub" -> HubScreen(onOpen = onOpenModule, onProfile = { onPush("profile") })
-        "profile" -> ProfileScreen(sessionKey = sessionKey, onBack = onPop)
-        "learn" -> LearnScreen(
+        "profile" -> ProfileScreen(
+            sessionKey = sessionKey,
+            settingsViewModel = settingsVm,
+            onBack = onPop,
+            onLoggedOut = onLoggedOut,
+        )
+        "learn" -> if (LocalOnlyMode.enabled) com.example.tafakkurai.learning.presentation.LocalLearningHomeScreen(
+            viewModel = viewModel(key = "local-learning:$sessionKey") { getKoin().get() },
+            onOpenStudy = { onPush("study:${it.id}") },
+            onFlashcards = { onPush("decks:$LOCAL_VOCABULARY_SUBJECT_ID") },
+            onCoach = { onPush("coach") },
+        ) else LearnScreen(
             sessionKey = sessionKey,
             onLesson = { onPush("lesson") },
             onSubject = { onPush("subject:$it") },
             onFlashcards = { onPush("decks:$LOCAL_VOCABULARY_SUBJECT_ID") },
         )
         "do" -> ProductivityScreen(onOpenHabits = { onPush("habits") })
-        "thoughts" -> ThoughtsScreen(
+        "thoughts" -> if (LocalOnlyMode.enabled) SocialScreen(store = socialStore, onBack = { onTab("today") }) else ThoughtsScreen(
             posts = thoughts,
             store = socialStore,
             loading = thoughtsLoading,
@@ -604,6 +729,7 @@ private fun ScreenHost(
             onBack = onPop,
             onPublish = onPublish,
         )
+        "balance" -> com.example.tafakkurai.surfaces.presentation.SurfaceBalanceScreen(onPop)
         "more" -> MoreScreen(onOpen = onOpenModule)
         "coach" -> CoachScreen(
             viewModel = coachVm,
@@ -622,6 +748,7 @@ private fun ScreenHost(
         "habits" -> HabitsScreen(onBack = onPop)
         "quran", "dhikr", "adhkar" -> QuranDhikrScreen(
             onBack = onPop,
+            onOpenStudy = { onPush("study:${it.id}") },
             initialTab = route,
             onOpenSurah = { onPush("surah:$it") },
             onOpenHifz = { onPush("hifz") },
@@ -672,6 +799,7 @@ private fun ScreenHost(
         "focus" -> FocusScreen(onBack = onPop)
         "appearance" -> AppearanceScreen(tweaks = tweaks, onBack = onPop)
         "settings" -> SettingsScreen(
+            aiSettings = aiSettingsVm,
             viewModel = settingsVm,
             languages = languages,
             tweaks = tweaks,
@@ -680,6 +808,16 @@ private fun ScreenHost(
             onLoggedOut = onLoggedOut,
         )
         else -> when {
+            route.startsWith("study:") -> {
+                val parts = route.split(":")
+                val kind = StudyKind.entries.find { it.id == parts.getOrNull(1) } ?: StudyKind.QURAN_MEANING
+                val categoryId = parts.getOrNull(2)
+                if (categoryId == null) {
+                    IslamicStudyLibraryScreen(kind, islamicStudyVm, onPop) { onPush("study:${kind.id}:$it") }
+                } else {
+                    IslamicStudyCategoryScreen(kind, categoryId, islamicStudyVm, onPop)
+                }
+            }
             // Qurʼan reader — one route per surah so the back stack restores the right one.
             route.startsWith("surah:") -> {
                 val number = route.removePrefix("surah:").toIntOrNull()
@@ -688,6 +826,7 @@ private fun ScreenHost(
                 }
                 else QuranDhikrScreen(
                     onBack = onPop,
+                    onOpenStudy = { onPush("study:${it.id}") },
                     onOpenSurah = { onPush("surah:$it") },
                     onOpenHifz = { onPush("hifz") },
                     quizCount = quranQuizVm.state.totalGoals,
@@ -712,30 +851,72 @@ private fun ScreenHost(
                     onFlashcards = { onPush("decks:$sid") },
                 )
             }
-            route.startsWith("decks:") -> FlashcardDecksScreen(
-                subjectId = route.removePrefix("decks:"),
-                sessionKey = sessionKey,
-                onBack = onPop,
-                onDeck = { onPush("deck:$it") },
-            )
+            route.startsWith("decks:") -> {
+                val subjectId = route.removePrefix("decks:")
+                FlashcardLibraryScreen(
+                    subjectId = subjectId,
+                    sessionKey = sessionKey,
+                    onBack = onPop,
+                    onOpenDeck = { onPush("deck:$it") },
+                    onStudyAll = { onPush("review:" + ReviewScope.AllDue(subjectId).routeKey) },
+                    onNewDeck = { onPush("fc:deck-new:$subjectId") },
+                    onStatistics = { onPush("fc:stats:$subjectId") },
+                )
+            }
             route.startsWith("deck:") -> {
                 val deckId = route.removePrefix("deck:")
                 FlashcardDeckScreen(
                     deckId = deckId,
                     sessionKey = sessionKey,
-                    onBack = onPop,
-                    onStudy = { filter, dir -> onPush("review:$deckId:${filter.name}:${dir.name}") },
+                    nav = DeckNavigation(
+                        back = onPop,
+                        study = { ahead -> onPush("review:" + ReviewScope.Deck(deckId, ahead).routeKey) },
+                        openDeck = { onPush("deck:$it") },
+                        addCard = { onPush("fc:card:$deckId:new") },
+                        editCard = { onPush("fc:card:$deckId:$it") },
+                        editDeck = { onPush("fc:deck-edit:$deckId") },
+                        settings = { onPush("fc:settings:$deckId") },
+                        statistics = { flashcardSubjectOf(deckId)?.let { onPush("fc:stats:$it") } },
+                        import = { source -> onPush("fc:import:$deckId:${source.name}") },
+                    ),
                 )
             }
-            route.startsWith("review:") -> {
-                val parts = route.removePrefix("review:").split(":")
-                FlashcardReviewScreen(
-                    deckId = parts[0],
+            route.startsWith("review:") -> FlashcardReviewScreen(
+                scopeKey = route.removePrefix("review:"),
+                sessionKey = sessionKey,
+                onClose = onPop,
+                onDeckProgress = { deckId ->
+                    onPop()
+                    if (previousRoute != "deck:$deckId") onPush("deck:$deckId")
+                },
+            )
+            route.startsWith("fc:card:") -> {
+                val (deckId, cardId) = route.removePrefix("fc:card:").split(":").let { it[0] to it.getOrNull(1) }
+                CardEditorScreen(deckId, cardId?.takeIf { it != "new" }, sessionKey, onDone = onPop)
+            }
+            route.startsWith("fc:deck-new:") -> DeckEditorScreen(
+                subjectId = route.removePrefix("fc:deck-new:"),
+                deckId = null,
+                sessionKey = sessionKey,
+                onBack = onPop,
+                onSaved = { id, _ -> onPop(); onPush("deck:$id") },
+            )
+            route.startsWith("fc:deck-edit:") -> {
+                val deckId = route.removePrefix("fc:deck-edit:")
+                DeckEditorScreen(
+                    subjectId = flashcardSubjectOf(deckId).orEmpty(),
+                    deckId = deckId,
                     sessionKey = sessionKey,
-                    filter = ReviewFilter.valueOf(parts.getOrElse(1) { "DUE" }),
-                    direction = ReviewDirection.valueOf(parts.getOrElse(2) { "FRONT_BACK" }),
                     onBack = onPop,
+                    onSaved = { _, _ -> onPop() },
                 )
+            }
+            route.startsWith("fc:settings:") -> DeckSettingsScreen(route.removePrefix("fc:settings:"), sessionKey, onBack = onPop)
+            route.startsWith("fc:stats:") -> FlashcardStatsScreen(route.removePrefix("fc:stats:"), sessionKey, onBack = onPop)
+            route.startsWith("fc:import:") -> {
+                val parts = route.removePrefix("fc:import:").split(":")
+                val source = ImportSource.entries.firstOrNull { it.name == parts.getOrNull(1) } ?: ImportSource.SPREADSHEET
+                FlashcardImportScreen(parts[0], source, sessionKey, onClose = onPop)
             }
             else -> {
                 TodayScreen(

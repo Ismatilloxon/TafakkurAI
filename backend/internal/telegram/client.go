@@ -38,7 +38,8 @@ type User struct {
 }
 
 type Chat struct {
-	ID int64 `json:"id"`
+	ID   int64  `json:"id"`
+	Type string `json:"type"`
 }
 
 // Contact is what the request_contact keyboard button sends back. UserID is the

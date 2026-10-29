@@ -1,7 +1,7 @@
 /* Base copy for the system permission prompts; the other .lproj folders translate these. */
 
-"NSLocationWhenInUseUsageDescription" = "TafakkurAI uses your location to calculate accurate prayer times for where you are.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI uses your location to calculate accurate prayer times for where you are.";
+"NSLocationWhenInUseUsageDescription" = "TafakkurAI uses your location to calculate prayer times for your city.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI uses your location to calculate prayer times for your city.";
 "NSPhotoLibraryUsageDescription" = "TafakkurAI needs access to your photos so you can set a profile picture.";
 "NSLocalNetworkUsageDescription" = "TafakkurAI connects to the development server on your local network.";
-"NSHealthShareUsageDescription" = "TafakkurAI reads your sleep stages and duration to show recovery and sleep trends.";
+"NSHealthShareUsageDescription" = "If you choose to connect Apple Health, TafakkurAI reads sleep records to show your sleep history, recovery, and personal plan.";

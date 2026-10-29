@@ -150,6 +150,11 @@ type profilePhotoFormat struct {
 
 func (h *Handler) uploadPhoto(w http.ResponseWriter, r *http.Request) {
 	uid := platform.MustUserID(r.Context())
+	// Account deletion waits a minute before final prefix cleanup. Bound any
+	// already-authorized upload so it cannot recreate media after that grace.
+	uploadCtx, cancelUpload := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancelUpload()
+	r = r.WithContext(uploadCtx)
 
 	if r.ContentLength > maxPhotoBytes+maxPhotoMultipartOverhead {
 		platform.Error(w, http.StatusRequestEntityTooLarge, platform.CodePayloadTooLarge, "photo must be 8 MiB or smaller")
@@ -194,6 +199,13 @@ func (h *Handler) uploadPhoto(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		platform.Error(w, http.StatusUnprocessableEntity, platform.CodeUnprocessable, "photo must be a valid JPEG or PNG within safe dimensions")
+		return
+	}
+	// Middleware authentication may have run before a concurrent deletion. Check
+	// source existence inside the bounded upload window before sending any bytes
+	// to storage; a handler resumed after deletion must not create new objects.
+	if _, err := h.svc.GetAccount(r.Context(), uid); err != nil {
+		h.respondErr(w, err)
 		return
 	}
 	key := "avatars/" + uid.String() + "/" + uuid.NewString() + format.extension

@@ -1,0 +1,95 @@
+-- Deck presentation and study preferences, kept apart from `deck` so older rows need no
+-- rewrite. A missing row means "defaults"; the store inserts one lazily on first change.
+CREATE TABLE deckMeta (
+    deckId TEXT NOT NULL PRIMARY KEY,
+    description TEXT NOT NULL DEFAULT '',
+    colorIndex INTEGER NOT NULL DEFAULT 0,
+    paused INTEGER NOT NULL DEFAULT 0,
+    cardsPerSession INTEGER NOT NULL DEFAULT 20,
+    reviewMode TEXT NOT NULL DEFAULT 'DUE',
+    direction TEXT NOT NULL DEFAULT 'FRONT_BACK',
+    fontScale TEXT NOT NULL DEFAULT 'MEDIUM',
+    autoFlipSeconds INTEGER NOT NULL DEFAULT 0,
+    shuffle INTEGER NOT NULL DEFAULT 0,
+    updatedAt INTEGER NOT NULL
+);
+
+-- Optional private note shown under a card's answer.
+CREATE TABLE cardNote (
+    cardId TEXT NOT NULL PRIMARY KEY,
+    note TEXT NOT NULL
+);
+
+-- deck metadata ------------------------------------------------------------
+selectDeckMeta:
+SELECT * FROM deckMeta WHERE deckId = ?;
+
+selectDeckMetaBySubject:
+SELECT m.* FROM deckMeta m JOIN deck d ON d.id = m.deckId WHERE d.subjectId = ?;
+
+ensureDeckMeta:
+INSERT OR IGNORE INTO deckMeta (deckId, updatedAt) VALUES (?, ?);
+
+updateDeckAppearance:
+UPDATE deckMeta SET description = ?, colorIndex = ?, updatedAt = ? WHERE deckId = ?;
+
+updateDeckSettings:
+UPDATE deckMeta SET
+    cardsPerSession = ?, reviewMode = ?, direction = ?, fontScale = ?,
+    autoFlipSeconds = ?, shuffle = ?, updatedAt = ?
+WHERE deckId = ?;
+
+updateDeckPaused:
+UPDATE deckMeta SET paused = ?, updatedAt = ? WHERE deckId = ?;
+
+deckSubject:
+SELECT subjectId FROM deck WHERE id = ?;
+
+deckById:
+SELECT * FROM deck WHERE id = ?;
+
+cardById:
+SELECT * FROM flashcard WHERE id = ?;
+
+deleteDeckMeta:
+DELETE FROM deckMeta WHERE deckId = ?;
+
+-- card notes ---------------------------------------------------------------
+setCardNote:
+INSERT OR REPLACE INTO cardNote (cardId, note) VALUES (?, ?);
+
+deleteCardNote:
+DELETE FROM cardNote WHERE cardId = ?;
+
+notesByDeck:
+SELECT n.cardId, n.note FROM cardNote n JOIN flashcard f ON f.id = n.cardId WHERE f.deckId = ?;
+
+deleteNotesForDeck:
+DELETE FROM cardNote WHERE cardId IN (SELECT id FROM flashcard WHERE deckId = ?);
+
+-- library and statistics ---------------------------------------------------
+cardsBySubject:
+SELECT f.* FROM flashcard f JOIN deck d ON d.id = f.deckId WHERE d.subjectId = ?;
+
+reviewsSince:
+SELECT r.id, r.rating, r.reviewedAt, f.deckId
+FROM reviewLog r
+JOIN flashcard f ON f.id = r.cardId
+JOIN deck d ON d.id = f.deckId
+WHERE d.subjectId = ? AND r.reviewedAt >= ?;
+
+-- review undo and maintenance ---------------------------------------------
+deleteReviewLog:
+DELETE FROM reviewLog WHERE id = ?;
+
+restoreCardSchedule:
+UPDATE flashcard SET
+    state = ?, stability = ?, difficulty = ?, due = ?, lastReview = ?,
+    reps = ?, lapses = ?, lastRating = ?
+WHERE id = ?;
+
+resetDeckProgress:
+UPDATE flashcard SET
+    state = 0, stability = 0, difficulty = 0, due = :now, lastReview = NULL,
+    reps = 0, lapses = 0, lastRating = NULL
+WHERE deckId = :deckId;

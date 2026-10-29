@@ -81,7 +81,16 @@ class PrayerMarkStore(
         if (prayerKey.isBlank()) return
         val key = todayKey()
         if (key != loadedFor) refresh()
-        val next = stateOf(prayerKey).next()
+        setMark(prayerKey, stateOf(prayerKey).next())
+    }
+
+    /** Explicit set semantics make repeated native widget actions safe. */
+    fun setMark(prayer: String, next: PrayerMark): Boolean {
+        val prayerKey = prayer.trim().lowercase()
+        if (prayerKey !in setOf("fajr", "dhuhr", "asr", "maghrib", "isha")) return false
+        val key = todayKey()
+        if (key != loadedFor) refresh()
+        if (stateOf(prayerKey) == next) return true
         val stamp = now()
         val eventState = if (next == PrayerMark.NONE) "none" else next.id
         val persisted = runCatching {
@@ -107,7 +116,8 @@ class PrayerMarkStore(
                 ) { "Could not append prayer ActivityEvent" }
             }
         }.isSuccess
-        if (!persisted) return
+        if (!persisted) return false
         if (next == PrayerMark.NONE) marks.remove(prayerKey) else marks[prayerKey] = next
+        return true
     }
 }

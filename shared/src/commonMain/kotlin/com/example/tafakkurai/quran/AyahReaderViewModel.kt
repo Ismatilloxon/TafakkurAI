@@ -6,11 +6,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.tafakkurai.LocalOnlyMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** One ayah as the reader draws it. */
@@ -33,7 +36,7 @@ data class AyahReaderUiState(
     val mushaf: MushafEdition = DEFAULT_MUSHAF,
     val mushafs: List<MushafEdition> = MUSHAFS,
     /** False reads the surah in Arabic alone — no meaning under the ayahs. */
-    val showTranslation: Boolean = true,
+    val showTranslation: Boolean = false,
     val audio: AudioUiState = AudioUiState(),
     val downloads: PrefetchState = PrefetchState(),
     val isLoading: Boolean = true,
@@ -74,9 +77,12 @@ class AyahReaderViewModel(
     private val progress: QuranProgressStore,
     player: AyahAudioPlayer,
     private val cache: AyahAudioCache? = null,
+    private val localOnly: Boolean = LocalOnlyMode.enabled,
+    audioDownloader: AudioDownloader? = cache,
+    language: () -> com.example.tafakkurai.i18n.Language = { com.example.tafakkurai.i18n.Language.DEFAULT },
 ) : ViewModel() {
 
-    private val prefetch: AyahPrefetcher? = cache?.let { AyahPrefetcher(it, viewModelScope) }
+    private val prefetch: AyahPrefetcher? = audioDownloader?.let { AyahPrefetcher(it, viewModelScope) }
 
     private val audio = AudioController(
         player = player,
@@ -86,16 +92,25 @@ class AyahReaderViewModel(
             // Remembered separately from reading progress so reopening the surah resumes
             // recitation at the ayah that was playing, not wherever the eye last was.
             progress.setLastListened(surah, ayah)
+            // In local mode, opening/reading text never contacts the recitation CDN.
+            // Start caching only after explicit playback actually begins, including
+            // playback requested from the system's media controls.
+            if (localOnly) prefetch?.open(surah, progress.reciter, fromAyah = ayah)
             // Downloading is driven by where the listener actually is, not by a timer.
             prefetch?.onAyahReached(ayah)
         },
         localUrlFor = { remote -> cache?.cachedUrl(remote) },
+        language = language,
     )
 
+    // Meanings are an explicit reveal for this reader session. A saved setting from the
+    // previous reader must not expose them before the navigation-bar button is pressed.
+    private var showTranslation by mutableStateOf(false)
     private var loaded by mutableStateOf<List<Ayah>>(emptyList())
     private var selected by mutableStateOf<Int?>(null)
     private var loading by mutableStateOf(true)
     private var failure by mutableStateOf<String?>(null)
+    private var loadJob: Job? = null
 
     private val _state = MutableStateFlow(AyahReaderUiState())
     val state: StateFlow<AyahReaderUiState> = _state.asStateFlow()
@@ -115,7 +130,14 @@ class AyahReaderViewModel(
                     audio = audioState,
                     downloads = downloads,
                     ayahs = base.ayahs.map { row ->
+                        val currentTrack = audioState.track?.takeIf {
+                            it.surahNumber == surahNumber && !it.isBasmala
+                        }
                         row.copy(
+                            // Loading, paused and failed tracks retain their selection;
+                            // continuous playback moves that selection to the next ayah.
+                            isSelected = currentTrack?.let { it.ayahNumber == row.ayah.number }
+                                ?: row.isSelected,
                             isPlaying = audioState.isPlaying &&
                                 audioState.track?.surahNumber == surahNumber &&
                                 audioState.track.ayahNumber == row.ayah.number &&
@@ -137,17 +159,19 @@ class AyahReaderViewModel(
             is ReaderUiEvent.ToggleRead -> progress.toggleRead(surahNumber, event.ayahNumber)
             is ReaderUiEvent.SelectReciter -> selectReciter(event.reciterId)
             is ReaderUiEvent.SelectTranslation -> {
+                if (localOnly && event.translationId != DEFAULT_TRANSLATION.id) return
                 progress.setTranslation(event.translationId)
                 // Re-read so every ayah carries text in the chosen language and script.
                 load(keepSelection = true)
             }
             is ReaderUiEvent.SelectMushaf -> {
+                if (localOnly && event.mushafId != DEFAULT_MUSHAF.id) return
                 progress.setMushaf(event.mushafId)
                 // The Arabic itself comes from a different edition now — re-read it.
                 load(keepSelection = true)
             }
             // No reload: the meaning is already loaded, so this only changes what is drawn.
-            is ReaderUiEvent.SetShowTranslation -> progress.setShowTranslation(event.on)
+            is ReaderUiEvent.SetShowTranslation -> showTranslation = event.on
             is ReaderUiEvent.Seek -> audio.seekToFraction(event.fraction)
             ReaderUiEvent.PlayPause -> audio.togglePlayPause()
             ReaderUiEvent.Next -> audio.next()
@@ -168,10 +192,11 @@ class AyahReaderViewModel(
     }
 
     private fun tapAyah(ayahNumber: Int) {
+        if (loaded.none { it.number == ayahNumber }) return
         selected = ayahNumber
         // Recorded first so reading progress is kept even when audio can't play.
         progress.markRead(surahNumber, ayahNumber)
-        audio.playAyah(surahNumber, ayahNumber)
+        audio.ensureAyahPlaying(surahNumber, ayahNumber)
     }
 
     private fun selectReciter(reciterId: String) {
@@ -184,24 +209,31 @@ class AyahReaderViewModel(
     }
 
     private fun load(keepSelection: Boolean = false) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             loading = true
             failure = null
             try {
                 val ayahs = repository.getAyahs(surahNumber)
+                    // A superseded edition/reciter request may swallow cancellation in
+                    // its offline fallback. It must never replace the latest queue.
+                    coroutineContext.ensureActive()
                     loaded = ayahs
                     audio.setQueue(ayahs, progress.reciter)
                     // Downloads a chunk of recitation in the selected qari's voice only,
                     // starting where playback will — playback itself never waits for it.
-                    prefetch?.open(
+                    if (!localOnly) prefetch?.open(
                         surahNumber = surahNumber,
                         reciter = progress.reciter,
                         fromAyah = progress.lastListenedOf(surahNumber) ?: 1,
                     )
-                    // Arm the player at the resume ayah — pressing play continues from there.
-                    progress.lastListenedOf(surahNumber)?.let { resumeAt ->
-                        audio.prime(surahNumber, resumeAt)
-                        if (!keepSelection) selected = resumeAt
+                    // The player is usable on a first visit too, before any ayah is tapped.
+                    val resumeAt = progress.lastListenedOf(surahNumber)
+                        ?: selected?.takeIf { number -> ayahs.any { it.number == number } }
+                        ?: ayahs.firstOrNull()?.number
+                    resumeAt?.let {
+                        audio.prime(surahNumber, it)
+                        if (!keepSelection) selected = it
                     }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -231,8 +263,12 @@ class AyahReaderViewModel(
             readCount = progress.readCountOf(surahNumber),
             reciter = progress.reciter,
             translation = progress.translation,
-            mushaf = progress.mushaf,
-            showTranslation = progress.showTranslation,
+            translations = if (localOnly) listOf(DEFAULT_TRANSLATION) else TRANSLATIONS,
+            // An older saved script remains a preference; it must not mislabel the
+            // Arabic actually supplied by the currently bundled-only repository.
+            mushaf = if (localOnly) DEFAULT_MUSHAF else progress.mushaf,
+            mushafs = if (localOnly) listOf(DEFAULT_MUSHAF) else MUSHAFS,
+            showTranslation = showTranslation,
             isLoading = loading,
             error = failure,
         )

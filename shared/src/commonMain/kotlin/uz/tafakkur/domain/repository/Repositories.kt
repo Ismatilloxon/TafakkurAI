@@ -46,6 +46,9 @@ interface AuthRepository {
 
 interface UserRepository {
     suspend fun getMe(): Me
+    suspend fun deleteAccount(accessToken: String, requestKey: String): com.example.tafakkurai.settings.domain.AccountDeletionReceipt
+    suspend fun accountDeletionReceipt(accessToken: String, requestKey: String): com.example.tafakkurai.settings.domain.AccountDeletionReceipt
+    suspend fun cancelAccountDeletion(accessToken: String, requestKey: String): com.example.tafakkurai.settings.domain.AccountDeletionCancellation
     suspend fun updateProfile(
         displayName: String? = null,
         handle: String? = null,

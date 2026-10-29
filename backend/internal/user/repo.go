@@ -37,14 +37,15 @@ func (r *Repo) UpsertUser(ctx context.Context, ident ProviderIdentity) (uuid.UUI
 	var id uuid.UUID
 	var inserted bool
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO users (id, provider, provider_subject, email, phone)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO users (id, provider, provider_subject, email, phone, password_hash)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (provider, provider_subject) DO UPDATE SET
 			email = COALESCE(EXCLUDED.email, users.email),
 			phone = COALESCE(EXCLUDED.phone, users.phone),
+			password_hash = COALESCE(EXCLUDED.password_hash, users.password_hash),
 			updated_at = now()
 		RETURNING id, (xmax = 0) AS inserted`,
-		uuid.New(), ident.Provider, ident.Subject, ident.Email, ident.Phone,
+		uuid.New(), ident.Provider, ident.Subject, ident.Email, ident.Phone, ident.PasswordHash,
 	).Scan(&id, &inserted)
 	if err != nil {
 		return uuid.Nil, false, fmt.Errorf("upsert user: %w", err)
@@ -52,14 +53,81 @@ func (r *Repo) UpsertUser(ctx context.Context, ident ProviderIdentity) (uuid.UUI
 	return id, inserted, nil
 }
 
+// CreateEmailUser creates the local-credentials identity and its profile in a
+// single transaction. A dedicated insert is used instead of UpsertUser so a
+// second registration cannot silently replace the existing password hash.
+func (r *Repo) CreateEmailUser(ctx context.Context, email, passwordHash, displayName string) (uuid.UUID, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("begin email registration: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	id := uuid.New()
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO users (id, provider, provider_subject, email, password_hash)
+		VALUES ($1, 'email', $2, $2, $3)`, id, email, passwordHash); err != nil {
+		if isUniqueViolation(err) {
+			return uuid.Nil, ErrEmailTaken
+		}
+		return uuid.Nil, fmt.Errorf("insert email user: %w", err)
+	}
+
+	ident := ProviderIdentity{Provider: "email", Subject: email, Email: &email}
+	if displayName != "" {
+		ident.DisplayName = &displayName
+	}
+	if err := createProfile(ctx, tx, id, ident); err != nil {
+		return uuid.Nil, fmt.Errorf("create email profile: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return uuid.Nil, fmt.Errorf("commit email registration: %w", err)
+	}
+	return id, nil
+}
+
+// EmailCredentials returns the account and its password hash for a canonical
+// email address. Missing or non-email identities are intentionally reported as
+// ErrNotFound so auth can return one indistinguishable login failure.
+func (r *Repo) EmailCredentials(ctx context.Context, email string) (EmailCredentials, error) {
+	var id uuid.UUID
+	var hash *string
+	err := r.pool.QueryRow(ctx, `
+		SELECT id, password_hash
+		FROM users
+		WHERE provider = 'email' AND lower(email) = lower($1)`, email).Scan(&id, &hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return EmailCredentials{}, ErrNotFound
+	}
+	if err != nil {
+		return EmailCredentials{}, err
+	}
+	if hash == nil || *hash == "" {
+		return EmailCredentials{}, ErrNotFound
+	}
+	account, err := r.GetAccount(ctx, id)
+	if err != nil {
+		return EmailCredentials{}, err
+	}
+	return EmailCredentials{Account: account, PasswordHash: *hash}, nil
+}
+
 // CreateProfileIfAbsent seeds a default profile for a freshly created user.
 func (r *Repo) CreateProfileIfAbsent(ctx context.Context, userID uuid.UUID, ident ProviderIdentity) error {
+	return createProfile(ctx, r.pool, userID, ident)
+}
+
+type queryExecer interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}
+
+func createProfile(ctx context.Context, q queryExecer, userID uuid.UUID, ident ProviderIdentity) error {
 	display := "Seeker"
 	if ident.DisplayName != nil && *ident.DisplayName != "" {
 		display = *ident.DisplayName
 	}
 	handle := "u" + strings.ReplaceAll(userID.String(), "-", "")[:12]
-	_, err := r.pool.Exec(ctx, `
+	_, err := q.Exec(ctx, `
 		INSERT INTO profiles
 			(user_id, display_name, handle, language, madhab, calc_method, photo_url, onboarding_done)
 		VALUES ($1, $2, $3, 'en', 'hanafi', 'MWL', $4, false)

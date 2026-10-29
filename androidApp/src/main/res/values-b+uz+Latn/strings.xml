@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">TafakkurAI</string>
+    <string name="widget_today">Bugungi reja</string>
+    <string name="widget_prayer">Namoz vaqtlari</string>
+    <string name="widget_quran">Qurʼonni davom ettirish</string>
+    <string name="widget_habits">Odatlar</string>
+    <string name="widget_dhikr">Zikr va azkor</string>
+    <string name="widget_reviews">Takrorlashlar</string>
+    <string name="widget_learning">Taʼlim maqsadlari</string>
+    <string name="widget_journal">Shukronalik va kundalik</string>
+    <string name="widget_finance">Moliya</string>
+    <string name="widget_balance">Kunlik muvozanat</string>
+    <string name="surface_open">TafakkurAIʼni ochish</string>
+    <string name="surface_sign_in">Natijalaringizni koʻrish uchun hisobingizga kiring.</string>
+    <string name="surface_stale">Vidjetni yangilash uchun ilovani oching.</string>
+    <string name="surface_empty">Hali qaydlar yoʻq. Boshlash uchun ilovani oching.</string>
+    <string name="surface_action_failed">Amalni saqlab boʻlmadi. Ilovani ochib, qayta urinib koʻring.</string>
+    <string name="surface_progress_percent">%1$d%% bajarildi</string>
+    <string name="surface_completed_item">%1$s, bajarildi</string>
+    <string name="surface_sessions_channel">Faol mashgʻulotlar</string>
+    <string name="surface_sessions_description">Diqqat, tanaffus, namozgacha sanoq, zikr va oʻqish mashgʻulotlari.</string>
+    <string name="surface_session_active">Mashgʻulot davom etmoqda. Tafsilotlar uchun ilovani oching.</string>
+    <string name="surface_time_remaining">%1$s qoldi</string>
+    <string name="widget_today_description">Bugungi rejani koʻring va vazifalarni bajaring.</string>
+    <string name="widget_prayer_description">Keyingi namoz vaqtini koʻring va oʻqilgan namozlarni belgilang.</string>
+    <string name="widget_quran_description">Qurʼonni saqlangan joydan davom ettiring.</string>
+    <string name="widget_habits_description">Odatlarni belgilang va ketma-ketlikni koʻring.</string>
+    <string name="widget_dhikr_description">Zikr sanogʻi va azkor bajarilishini kuzating.</string>
+    <string name="widget_reviews_description">Kartochkalar va hifz takrorlashlarini koʻring.</string>
+    <string name="widget_learning_description">Faol taʼlim maqsadlaringizni kuzating.</string>
+    <string name="widget_journal_description">Shukronalik yoki kundalik yozuvini oching.</string>
+    <string name="widget_finance_description">Qayd etilgan xarajat, budjet va jamgʻarma natijalarini koʻring.</string>
+    <string name="widget_balance_description">Qayd etilgan faoliyat asosida oltita muvozanat yoʻnalishini koʻring.</string>
+</resources>

@@ -10,14 +10,18 @@ import (
 )
 
 // ProviderIdentity is the verified identity handed to us by the auth module
-// after it has validated a Google/Apple token or a phone OTP.
+// after it has validated a Google/Apple token, phone OTP, or local email
+// credentials.
 type ProviderIdentity struct {
-	Provider    string // "google" | "apple" | "phone"
-	Subject     string // stable provider subject (sub) or E.164 phone
-	Email       *string
-	Phone       *string
-	DisplayName *string
-	PhotoURL    *string
+	Provider string // "google" | "apple" | "phone" | "email"
+	Subject  string // stable provider subject (sub), E.164 phone, or canonical email
+	Email    *string
+	Phone    *string
+	// PasswordHash is populated only for a locally managed email identity. It
+	// is never returned in an API DTO or included in logs.
+	PasswordHash *string
+	DisplayName  *string
+	PhotoURL     *string
 }
 
 type User struct {
@@ -48,6 +52,14 @@ type Account struct {
 	User      User
 	Profile   Profile
 	Interests []string
+}
+
+// EmailCredentials is the minimum private state auth needs to verify a local
+// email sign-in. Keeping the hash beside the account avoids exposing it as a
+// generic user field or carrying it through transport DTOs.
+type EmailCredentials struct {
+	Account      Account
+	PasswordHash string
 }
 
 // PublicProfile is the subset of a profile safe to show other users (e.g. as a

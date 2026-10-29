@@ -2,9 +2,14 @@ package platform
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 )
+
+// ErrAuthUnavailable distinguishes an outage from an invalid session.
+// Mobile clients must retain credentials on an outage.
+var ErrAuthUnavailable = errors.New("authentication temporarily unavailable")
 
 type ctxKey int
 

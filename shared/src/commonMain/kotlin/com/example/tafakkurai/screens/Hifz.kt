@@ -518,9 +518,11 @@ private fun durationFor(ayahs: Int, perDay: Int): String {
 @Composable
 fun HifzReviewScreen(onBack: () -> Unit) {
     val vm: HifzSessionViewModel = viewModel {
+        val languages = getKoin().get<com.example.tafakkurai.i18n.LanguageStore>()
         HifzSessionViewModel(
             getKoin().get(), getKoin().get(), getKoin().get(),
             getKoin().get(), getKoin().get(), getKoin().get(),
+            language = { languages.current },
         )
     }
     DisposableEffect(vm) {

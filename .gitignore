@@ -22,3 +22,17 @@ node_modules/
 .env
 **/.env
 !**/.env.example
+.aider*
+
+# Native AI runtime/model release artifacts: manifests/provenance stay in source.
+iosApp/Frameworks/*.xcframework/
+iosApp/iosApp/TafakkurGGUFModels/*.gguf
+androidApp/src/main/assets/on-device-ai/*.litertlm
+
+# Partial, explicitly provisioned AI artifact downloads
+iosApp/iosApp/TafakkurGGUFModels/*.gguf.part
+
+# Local build output, logs and verification scratch
+.build/
+__pycache__/
+*.pyc

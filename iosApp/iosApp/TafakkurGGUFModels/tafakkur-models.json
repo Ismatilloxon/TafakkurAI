@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "models": [
+    {
+      "modelId": "qwen3.5-4b-q4_k_m",
+      "fileName": "Qwen3.5-4B-Q4_K_M.gguf",
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "fileSizeBytes": 2740937888,
+      "license": "Apache-2.0",
+      "languages": [
+        "uz",
+        "en",
+        "ru"
+      ],
+      "minimumDeviceMemoryBytes": 8589934592,
+      "minimumAvailableMemoryBytes": 3500000000,
+      "contextTokens": 4096,
+      "qualityRank": 400,
+      "chatTemplate": "qwen3.5-chatml-no-thinking"
+    },
+    {
+      "modelId": "qwen3.5-2b-q4_k_m",
+      "fileName": "Qwen3.5-2B-Q4_K_M.gguf",
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "fileSizeBytes": 1280835840,
+      "license": "Apache-2.0",
+      "languages": [
+        "uz",
+        "en",
+        "ru"
+      ],
+      "minimumDeviceMemoryBytes": 6442450944,
+      "minimumAvailableMemoryBytes": 2300000000,
+      "contextTokens": 4096,
+      "qualityRank": 200,
+      "chatTemplate": "qwen3.5-chatml-no-thinking"
+    },
+    {
+      "modelId": "qwen3.5-0.8b-q8_0",
+      "fileName": "Qwen3.5-0.8B-Q8_0.gguf",
+      "sha256": "37ae482d336108d23516fa35e8e0c4126688d81018b87178a18d752a1357814f",
+      "fileSizeBytes": 833592096,
+      "license": "Apache-2.0",
+      "languages": [
+        "uz",
+        "en",
+        "ru"
+      ],
+      "minimumDeviceMemoryBytes": 4294967296,
+      "minimumAvailableMemoryBytes": 1610612736,
+      "contextTokens": 2048,
+      "qualityRank": 80,
+      "chatTemplate": "qwen3.5-chatml-no-thinking"
+    }
+  ]
+}

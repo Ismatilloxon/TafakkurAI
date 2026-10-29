@@ -55,8 +55,14 @@ class BalanceTest {
         )
 
         assertEquals(0, quiet.percent)
-        assertEquals(100, busy.percent)
+        // Gratitude is a partial relational signal. Missing social activity cannot be
+        // invented to produce a perfect score.
+        assertEquals(70, busy.percent)
         assertTrue(quiet.detail.contains("nothing written"))
+        val connected = scoreOf(computeBalance(BalanceInput(
+            gratitudeDaysThisWeek = 7, gratitudeStreak = 14, socialActivitiesToday = 3,
+        )), "social")
+        assertEquals(100, connected.percent)
     }
 
     @Test
