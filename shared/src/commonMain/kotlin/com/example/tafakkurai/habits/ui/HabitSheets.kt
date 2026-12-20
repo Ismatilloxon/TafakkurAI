@@ -364,22 +364,22 @@ fun DeleteHabitDialog(habit: Habit?, onCancel: () -> Unit, onConfirm: () -> Unit
                 color = c.fg2, size = 13.5f, lineHeight = 1.55f, align = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 20.dp),
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f)
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp)).background(c.danger)
+                        .then(pressScale(onConfirm, 0.97f))
+                        .padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) { TfText(tr("habits.action.delete"), color = Color.White, size = 15f, weight = FontWeight.Bold) }
+                Box(
+                    Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp)).background(c.card)
                         .border(0.5.dp, c.line, RoundedCornerShape(12.dp))
                         .then(pressScale(onCancel, 0.97f))
                         .padding(vertical = 13.dp),
                     contentAlignment = Alignment.Center,
                 ) { TfText(tr("common.cancel"), color = c.fg, size = 15f, weight = FontWeight.SemiBold) }
-                Box(
-                    Modifier.weight(1f)
-                        .clip(RoundedCornerShape(12.dp)).background(c.danger)
-                        .then(pressScale(onConfirm, 0.97f))
-                        .padding(vertical = 13.dp),
-                    contentAlignment = Alignment.Center,
-                ) { TfText(tr("habits.action.delete"), color = Color.White, size = 15f, weight = FontWeight.Bold) }
             }
         }
     }

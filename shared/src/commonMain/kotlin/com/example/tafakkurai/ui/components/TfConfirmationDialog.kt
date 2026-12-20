@@ -2,7 +2,6 @@ package com.example.tafakkurai.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -50,15 +49,18 @@ fun TfConfirmationDialog(
                     align = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TfSecondaryButton(cancelLabel, onCancel, Modifier.weight(1f), enabled = !busy)
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     TfPrimaryButton(
                         label = confirmLabel,
                         onClick = onConfirm,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         destructive = destructive,
                         enabled = !busy,
                     )
+                    TfSecondaryButton(cancelLabel, onCancel, Modifier.fillMaxWidth(), enabled = !busy)
                 }
             }
         }

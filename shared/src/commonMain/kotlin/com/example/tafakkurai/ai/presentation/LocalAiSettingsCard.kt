@@ -14,9 +14,9 @@ import com.example.tafakkurai.ui.LocalTf
 import com.example.tafakkurai.ui.Overline
 import com.example.tafakkurai.ui.TfText
 import com.example.tafakkurai.ui.components.TfSettingsToggleRow
+import com.example.tafakkurai.ui.components.TfConfirmationDialog
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
-import androidx.compose.material3.AlertDialog
 
 @Composable
 fun LocalAiSettingsCard(vm: LocalAiSettingsViewModel) {
@@ -45,11 +45,13 @@ fun LocalAiSettingsCard(vm: LocalAiSettingsViewModel) {
             TfText(tr("ai.quran.note"), color = LocalTf.current.fg3, size = 12f)
         }
     }
-    if (clearChat) AlertDialog(
-        onDismissRequest = { clearChat = false },
-        title = { TfText(tr("ai.chat.clear"), color = LocalTf.current.fg) },
-        text = { TfText(tr("ai.chat.clear_detail"), color = LocalTf.current.fg2) },
-        confirmButton = { TfPrimaryButton(tr("ai.chat.clear"), { vm.clearChat(); clearChat = false }) },
-        dismissButton = { TfSecondaryButton(tr("common.cancel"), { clearChat = false }) },
+    if (clearChat) TfConfirmationDialog(
+        title = tr("ai.chat.clear"),
+        message = tr("ai.chat.clear_detail"),
+        confirmLabel = tr("ai.chat.clear"),
+        cancelLabel = tr("common.cancel"),
+        onConfirm = { vm.clearChat(); clearChat = false },
+        onCancel = { clearChat = false },
+        destructive = true,
     )
 }
