@@ -75,13 +75,13 @@ fun PhoneEntryScreen(
 
             // prefix chip + grouped input
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card3)
-                    .border(1.dp, if (ready) c.accent.soft(0.5f) else c.line, RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card3)
+                    .border(1.dp, if (ready) c.accent.soft(0.5f) else c.line, RoundedCornerShape(18.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(c.card).padding(horizontal = 12.dp, vertical = 12.dp)) {
+                Box(Modifier.clip(RoundedCornerShape(16.dp)).background(c.card).padding(horizontal = 12.dp, vertical = 12.dp)) {
                     TfText("+998", color = c.fg, size = 17f, weight = FontWeight.SemiBold, family = Fonts.mono)
                 }
                 Box(Modifier.weight(1f)) {
@@ -217,7 +217,7 @@ fun OtpScreen(
 @Composable
 private fun OtpCell(char: Char?, active: Boolean) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier
             .size(width = 46.dp, height = 56.dp)
@@ -235,7 +235,7 @@ private fun OtpCell(char: Char?, active: Boolean) {
 private fun AccentTile(content: @Composable () -> Unit) {
     val c = LocalTf.current
     Box(
-        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(c.accent.soft(0.14f)),
+        Modifier.size(56.dp).clip(RoundedCornerShape(22.dp)).background(c.accent.soft(0.14f)),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -248,7 +248,7 @@ private fun SubmitButton(label: String, accent: Color, enabled: Boolean, loading
         Modifier
             .fillMaxWidth()
             .then(if (enabled) pressScale(onClick, 0.94f) else Modifier)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(if (enabled) accent else c.card3)
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center,

@@ -355,9 +355,9 @@ private fun QuranQuizChoice(
     val interaction = if (answered) Modifier else pressScale(onClick, 0.98f)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(if (isAnswer || isWrongSelection) accent.soft(0.12f) else c.card)
-            .border(1.dp, if (isAnswer || isWrongSelection) accent else c.line, RoundedCornerShape(12.dp))
+            .border(1.dp, if (isAnswer || isWrongSelection) accent else c.line, RoundedCornerShape(18.dp))
             .then(interaction)
             .semantics {
                 role = Role.RadioButton

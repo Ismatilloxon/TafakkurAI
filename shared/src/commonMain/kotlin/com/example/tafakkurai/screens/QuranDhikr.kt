@@ -502,13 +502,13 @@ private fun DhikrTab() {
         // Big primary tap target, for when the ring isn't comfortable to reach.
         Row(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
-                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(c.gold)
+                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(22.dp)).background(c.gold)
                     .then(pressScale(::tap, 0.97f))
                     .semantics { contentDescription = incrementA11y },
                 contentAlignment = Alignment.Center,
             ) { TfIcon("plus", size = 26, color = Color.White) }
             Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(c.card3)
+                Modifier.size(56.dp).clip(RoundedCornerShape(22.dp)).background(c.card3)
                     .then(pressScale({ store.reset() }, 0.94f))
                     .semantics { contentDescription = resetA11y },
                 contentAlignment = Alignment.Center,
@@ -525,7 +525,7 @@ private fun DhikrTab() {
             QUICK_TARGETS.forEach { value ->
                 val on = target == value
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                         .background(if (on) c.gold.soft(0.18f) else c.card3)
                         .then(pressScale({ store.setTarget(value) }, 0.95f))
                         .padding(vertical = 8.dp),

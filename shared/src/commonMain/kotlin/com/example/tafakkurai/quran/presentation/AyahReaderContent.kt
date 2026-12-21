@@ -94,7 +94,7 @@ internal fun ReaderAyahCard(
         if (row.isPlaying) c.accent.soft(0.06f) else Color.Transparent,
         tween(200), label = "reader-ayah-surface",
     )
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(surface)
             .border(0.5.dp, if (row.isPlaying) c.accent.soft(0.45f) else c.hair, shape)

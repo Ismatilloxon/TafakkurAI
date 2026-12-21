@@ -65,7 +65,7 @@ internal fun MushafVerseLine(
                 val label = tr("quran.reader.ayah_a11y", word.ayahNumber)
                 Box(
                     Modifier.widthIn(min = 44.dp).heightIn(min = 66.dp)
-                        .clip(RoundedCornerShape(8.dp)).background(tint)
+                        .clip(RoundedCornerShape(14.dp)).background(tint)
                         .clickable(role = Role.Button, onClickLabel = label) {
                             onTapAyah(word.surahNumber, word.ayahNumber)
                         }

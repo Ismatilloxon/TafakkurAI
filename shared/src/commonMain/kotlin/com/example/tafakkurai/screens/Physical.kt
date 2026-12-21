@@ -174,8 +174,8 @@ private fun ColumnScope.SportSetup(
             TSPORT_GOALS.forEachIndexed { i, g ->
                 val on = goal == i
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) c.accent.soft(0.16f) else c.card)
-                        .border(if (on) 1.dp else 0.5.dp, if (on) c.accent else c.sep, RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) c.accent.soft(0.16f) else c.card)
+                        .border(if (on) 1.dp else 0.5.dp, if (on) c.accent else c.sep, RoundedCornerShape(18.dp))
                         .then(pressScale({ onGoal(i) }, 0.99f)).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -212,7 +212,7 @@ private fun StepBtn(onClick: () -> Unit, minus: Boolean, description: String) {
             .then(pressScale(onClick, 0.9f)),
         contentAlignment = Alignment.Center,
     ) {
-        if (minus) Box(Modifier.size(width = 12.dp, height = 2.dp).clip(RoundedCornerShape(8.dp)).background(c.fg2))
+        if (minus) Box(Modifier.size(width = 12.dp, height = 2.dp).clip(RoundedCornerShape(14.dp)).background(c.fg2))
         else TfIcon("plus", size = 16, color = c.fg2)
     }
 }
@@ -294,9 +294,9 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
                                 row.forEach { sp ->
                                     val on = TSPORT_TYPES.indexOf(sp) == pick
                                     Column(
-                                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
                                             .background(if (on) sp.color.soft(0.18f) else c.card3)
-                                            .border(0.5.dp, if (on) sp.color else c.sep, RoundedCornerShape(12.dp))
+                                            .border(0.5.dp, if (on) sp.color else c.sep, RoundedCornerShape(18.dp))
                                             .then(pressScale({ pick = TSPORT_TYPES.indexOf(sp) }, 0.96f)).padding(vertical = 12.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
@@ -314,7 +314,7 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
                     TSPORT_DURATIONS.forEach { d ->
                         val on = dur == d
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) c.accent.soft(0.18f) else c.card3)
+                            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) c.accent.soft(0.18f) else c.card3)
                                 .then(pressScale({ dur = d }, 0.95f)).padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) { TfText(tr("sport.unit.minutes_short", d), color = if (on) c.accent else c.fg2, size = 12f, family = Fonts.mono) }
@@ -325,7 +325,7 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
                         Overline(tr("sport.activity.estimated"))
                         TfText(tr("sport.unit.kcal_value", computed), color = c.fg, size = 20f, weight = FontWeight.Bold, family = Fonts.mono)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(c.accent).then(pressScale({
+                    Box(Modifier.clip(RoundedCornerShape(18.dp)).background(c.accent).then(pressScale({
                         val activityId = activityUuidV4()
                         val saved = activity.record(
                             "sport",

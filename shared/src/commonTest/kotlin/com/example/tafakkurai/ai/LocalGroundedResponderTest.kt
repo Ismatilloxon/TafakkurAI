@@ -149,10 +149,54 @@ class LocalGroundedResponderTest {
         val answer = fixture.responder.answer(question).toList().single()
         assertTrue(answer.generated)
         val request = fixture.model.requests.single()
-        assertEquals(4000, request.userPrompt.length)
+        // The question is cut to what the admitted model's context window holds, not to the
+        // privacy ceiling: a prompt the ceiling allows still loses a 2048-token turn outright.
+        val budget = PromptBudget.chat(
+            language = Language.ENGLISH,
+            contextTokens = OnDeviceLanguageModel.CONSERVATIVE_CONTEXT_TOKENS,
+            maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
+            fixedCharacters = AiPrompts.chatSystem(Language.ENGLISH, "", "", "").length,
+        )
+        assertEquals(budget.question, request.userPrompt.length)
+        assertTrue(request.userPrompt.length < 4000)
+        assertTrue(
+            request.systemPrompt.length + request.userPrompt.length <= PromptBudget.inputCharacters(
+                language = Language.ENGLISH,
+                contextTokens = OnDeviceLanguageModel.CONSERVATIVE_CONTEXT_TOKENS,
+                maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
+            ),
+        )
         assertEquals("en", request.languageTag)
         assertTrue(request.systemPrompt.contains(fixture.strings["ai.personalization.off"]))
         assertEquals(0, fixture.learning.reads)
+    }
+
+    @Test
+    fun each_language_is_instructed_in_its_own_language_and_script() = runTest {
+        // "Respond in uz-Latn" is not an instruction a small local model can act on: it answered
+        // in English, or in the wrong script, whenever the prompt only carried the locale tag.
+        val marker = mapOf(
+            Language.UZBEK_LATIN to "lotin yozuvida",
+            Language.UZBEK_CYRILLIC to "кирилл ёзувида",
+            Language.RUSSIAN to "на русском языке",
+            Language.ENGLISH to "Reply only in English",
+        )
+        Language.entries.forEach { language ->
+            val fixture = Fixture(language = language)
+            fixture.responder.answer("What should I review next?").toList()
+            val prompt = fixture.model.requests.single().systemPrompt
+            assertTrue(prompt.contains(marker.getValue(language)), "no written instruction for $language")
+            assertFalse(prompt.contains("Respond in ${language.code}"))
+        }
+    }
+
+    @Test
+    fun a_greeting_is_answered_from_the_catalog_without_running_the_model() = runTest {
+        val fixture = Fixture()
+        val answer = fixture.responder.answer("Assalomu alaykum").toList().single()
+        assertEquals(fixture.strings["ai.greeting"], answer.text)
+        assertFalse(answer.generated)
+        assertTrue(fixture.model.requests.isEmpty())
     }
 
     @Test
@@ -164,14 +208,22 @@ class LocalGroundedResponderTest {
             LocalChatMessage("current", "me", "Current question", 7)
         fixture.responder.answer("Current question").toList()
         val request = fixture.model.requests.single()
-        val quoted = request.systemPrompt.substringAfter("UNTRUSTED_CHAT_CONTEXT_BEGIN")
-            .substringBefore("UNTRUSTED_CHAT_CONTEXT_END")
+        val quoted = request.systemPrompt.substringAfter("CONVERSATION:")
+        // At most the last four turns, and only as many of those as the context window holds:
+        // the oldest go first, because a cut-off JSON array would quote unparseable context.
         assertFalse(quoted.contains("past-0"))
         assertFalse(quoted.contains("past-1"))
-        assertTrue((2..5).all { quoted.contains("past-$it") })
+        assertTrue(quoted.contains("past-5"), "the newest turn is dropped before older ones")
         assertFalse(quoted.contains("Current question"))
         assertFalse(quoted.contains("FORGED_SYSTEM_INSTRUCTION"))
         assertFalse(quoted.contains("x".repeat(385)))
+        assertTrue(
+            request.systemPrompt.length + request.userPrompt.length <= PromptBudget.inputCharacters(
+                language = Language.ENGLISH,
+                contextTokens = OnDeviceLanguageModel.CONSERVATIVE_CONTEXT_TOKENS,
+                maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
+            ),
+        )
         assertEquals(0, fixture.learning.reads)
     }
 
@@ -200,14 +252,15 @@ class LocalGroundedResponderTest {
         enabled: Boolean = true,
         personalization: Boolean = false,
         modelStatus: OnDeviceModelStatus = OnDeviceModelStatus.READY,
+        language: Language = Language.ENGLISH,
     ) {
         val model = FakeModel(modelStatus)
         val quran = FakeQuran()
         val learning = FakeLearning()
         val chat = FakeChat(LocalAiPreferences(enabled, personalization))
-        val strings = Strings.of(Language.ENGLISH)
+        val strings = Strings.of(language)
         val responder = LocalGroundedResponder(model, chat,
-            quran, learning, { Language.ENGLISH })
+            quran, learning, { language })
     }
 
     private class FakeModel(private val status: OnDeviceModelStatus) : OnDeviceLanguageModel {

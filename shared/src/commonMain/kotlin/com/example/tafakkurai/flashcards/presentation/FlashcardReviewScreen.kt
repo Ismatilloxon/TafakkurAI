@@ -202,7 +202,7 @@ private fun ColumnScope.Studying(state: FlashcardReviewState, onEvent: (Flashcar
                 swipeHint?.let { hint ->
                     Box(
                         Modifier.align(if (hint == Rating.GOOD) Alignment.TopStart else Alignment.TopEnd)
-                            .clip(RoundedCornerShape(8.dp)).background(ratingColor(hint).soft(0.18f))
+                            .clip(RoundedCornerShape(14.dp)).background(ratingColor(hint).soft(0.18f))
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) { TfText(ratingLabel(hint), color = ratingColor(hint), size = 13f, weight = FontWeight.Bold) }
                 }
@@ -252,7 +252,7 @@ private fun CardFace(
         )
         if (note.isNotBlank()) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card2).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfText(tr("flashcards.card.note"), color = c.fg3, size = 13f)
@@ -263,7 +263,7 @@ private fun CardFace(
         if (visibleTags.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 visibleTags.forEach { tag ->
-                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.card3).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(c.card3).padding(horizontal = 8.dp, vertical = 2.dp)) {
                         TfText(tag, color = c.fg3, size = 11f, family = Fonts.mono, maxLines = 1)
                     }
                 }
@@ -290,7 +290,7 @@ private fun Completion(
     ) {
         Spacer(Modifier.height(8.dp))
         if (reducedMotion) {
-            Box(Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)).background(c.gold.soft(0.16f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(96.dp).clip(RoundedCornerShape(22.dp)).background(c.gold.soft(0.16f)), contentAlignment = Alignment.Center) {
                 TfIcon("checkCircle", size = 40, color = c.gold)
             }
         } else {
@@ -322,7 +322,7 @@ private fun Completion(
 
         if (s.grade.total > 0) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

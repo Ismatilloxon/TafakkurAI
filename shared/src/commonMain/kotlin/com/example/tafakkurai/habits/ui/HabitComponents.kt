@@ -398,7 +398,7 @@ fun Burst(token: Int, color: Color, count: Int = 15) {
                     .offset { IntOffset((p.dx * t).dp.roundToPx(), (p.dy * t).dp.roundToPx()) }
                     .size(p.size.dp)
                     .alpha(1f - t)
-                    .clip(if (p.round) CircleShape else RoundedCornerShape(8.dp))
+                    .clip(if (p.round) CircleShape else RoundedCornerShape(14.dp))
                     .background(p.color),
             )
         }
@@ -479,7 +479,7 @@ fun HeatLegend(color: Color, modifier: Modifier = Modifier) {
         TfText(tr("habits.heatmap.less"), color = c.fg3, size = 11f, family = Fonts.mono)
         listOf(0.10f, 0.34f, 0.55f, 0.78f, 1f).forEachIndexed { i, a ->
             Box(
-                Modifier.size(11.dp).clip(RoundedCornerShape(8.dp))
+                Modifier.size(11.dp).clip(RoundedCornerShape(14.dp))
                     .background(if (i == 0) track else color.copy(alpha = a))
             )
         }
@@ -520,7 +520,7 @@ fun HabitBars(
                         Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(max(0.05f, grown))
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (on) color else color.copy(alpha = 0.4f))
                     )
                 }
@@ -668,7 +668,7 @@ fun HabitStatTile(
     val c = LocalTf.current
     Column(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(c.card)
             
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -728,17 +728,17 @@ fun HabitSheet(
                 .fillMaxWidth()
                 .heightIn(max = 620.dp)
                 .offset { IntOffset(0, (offset * 900).dp.roundToPx()) }
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                 .background(c.bg1)
                 .border(
                     0.5.dp, c.line,
-                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
                 ),
         ) {
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(width = 38.dp, height = 5.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(Color(150 / 255f, 160 / 255f, 185 / 255f, 0.35f))
                 )
             }
@@ -760,7 +760,7 @@ fun SheetHeader(icon: String, color: Color, title: String, sub: String? = null) 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f)),
+            Modifier.size(40.dp).clip(RoundedCornerShape(18.dp)).background(color.soft(0.16f)),
             contentAlignment = Alignment.Center,
         ) { TfIcon(icon, size = 20, color = color) }
         Column(Modifier.weight(1f)) {
@@ -809,7 +809,7 @@ fun HabitContextMenu(
             }
             Column(
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(c.card2)
                     
             ) {
@@ -1023,19 +1023,19 @@ fun AchievementCard(view: HabitAchievementView, onClick: () -> Unit, modifier: M
     val locked = !view.unlocked
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(
                 if (locked) c.card
                 else tint.soft(0.2f)
             )
-            .border(0.5.dp, if (locked) c.sep else tint.soft(0.5f), RoundedCornerShape(16.dp))
+            .border(0.5.dp, if (locked) c.sep else tint.soft(0.5f), RoundedCornerShape(22.dp))
             .then(pressScale(onClick, 0.97f))
             .padding(16.dp)
             .heightIn(min = 150.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+            Modifier.size(52.dp).clip(RoundedCornerShape(22.dp))
                 .background(if (locked) c.fill else tint),
             contentAlignment = Alignment.Center,
         ) {

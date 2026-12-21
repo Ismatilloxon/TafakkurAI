@@ -453,9 +453,9 @@ private fun GratHome(
             // today's gratitude — the primary CTA
             Box(Modifier.padding(start = GPAD.dp, end = GPAD.dp, top = 16.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                         .background(accent.soft(0.16f))
-                        .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(16.dp))
+                        .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(22.dp))
                         .padding(16.dp),
                 ) {
                     GOverline(tr("gratitude.home.today"), Modifier.padding(bottom = 8.dp))
@@ -472,7 +472,7 @@ private fun GratHome(
                         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             today.take(3).forEach { entry ->
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                                         .background(Color(0f, 0f, 0f, 0.16f))
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -534,7 +534,7 @@ private fun GratHome(
                         )
                         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.rose.soft(0.14f))
+                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(c.rose.soft(0.14f))
                                     .then(pressScale({ store.toggleFavourite(throwback.id) }, 0.97f))
                                     .padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.Center,
@@ -581,7 +581,7 @@ private fun GratHome(
                     Triple(GRoute.Insights, "trendingUp" to tr("gratitude.insights.title"), c.purple),
                 ).forEach { (route, meta, color) ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(c.card)
+                        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(c.card)
                             
                             .then(pressScale({ onRoute(route) }, 0.96f))
                             .padding(horizontal = 8.dp, vertical = 16.dp),
@@ -699,8 +699,8 @@ private fun GratCompose(
         ) {
             // prompt
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(accent.soft(0.09f))
-                    .border(0.5.dp, accent.soft(0.3f), RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(accent.soft(0.09f))
+                    .border(0.5.dp, accent.soft(0.3f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 GOverline(tr("gratitude.composer.prompt_overline"))
@@ -733,7 +733,7 @@ private fun GratCompose(
                 GratMode.THREE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     three.forEachIndexed { i, value ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2)
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card2)
                                 
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -777,7 +777,7 @@ private fun GratCompose(
             }
             hint?.let { text ->
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(18.dp))
                         .background(c.card)
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -847,9 +847,9 @@ private fun GratCompose(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Box(
-                            Modifier.size(50.dp).clip(RoundedCornerShape(16.dp))
+                            Modifier.size(50.dp).clip(RoundedCornerShape(22.dp))
                                 .background(if (on) color.copy(alpha = 0.9f) else color.soft(0.14f))
-                                .border(1.dp, if (on) color else color.soft(0.3f), RoundedCornerShape(16.dp)),
+                                .border(1.dp, if (on) color else color.soft(0.3f), RoundedCornerShape(22.dp)),
                             contentAlignment = Alignment.Center,
                         ) { TfIcon(cat.icon, size = 22, color = if (on) Color(0xFF12100A) else color) }
                         TfText(tr("gratitude.category.${cat.key}"), color = if (on) c.fg else c.fg3, size = 11f, align = TextAlign.Center, lineHeight = 1.1f)
@@ -1016,7 +1016,7 @@ private fun GratCalendar(store: GratitudeStore, todayKey: String, selected: Stri
                         val isSelected = selected == key
                         val isToday = key == todayKey
                         Box(
-                            Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(14.dp))
                                 .background(
                                     when {
                                         isSelected -> accent
@@ -1024,7 +1024,7 @@ private fun GratCalendar(store: GratitudeStore, todayKey: String, selected: Stri
                                         else -> Color.Transparent
                                     },
                                 )
-                                .then(if (isToday) Modifier.border(1.5.dp, accent, RoundedCornerShape(8.dp)) else Modifier)
+                                .then(if (isToday) Modifier.border(1.5.dp, accent, RoundedCornerShape(14.dp)) else Modifier)
                                 .then(pressScale({ onSelect(key) }, 0.9f)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1134,7 +1134,7 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
                 }
                 // Each entry is one glowing bead, tinted by its category.
                 Column(
-                    Modifier.padding(horizontal = GPAD.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.padding(horizontal = GPAD.dp).clip(RoundedCornerShape(22.dp))
                         .background(c.card2)
                         
                         .padding(horizontal = 16.dp, vertical = 20.dp),
@@ -1184,7 +1184,7 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -1197,13 +1197,13 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.card2)
+                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.card2)
                                 
                                 .then(pressScale({ picked = null }, 0.96f)).padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) { TfText(tr("common.close"), color = c.fg2, size = 13f) }
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(accent)
+                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(accent)
                                 .then(pressScale({ picked = store.randomMemory() }, 0.96f)).padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) { TfText(tr("gratitude.jar.another"), color = Color(0xFF1A1306), size = 13f, weight = FontWeight.SemiBold) }
@@ -1239,9 +1239,9 @@ private fun GratChallenges(store: GratitudeStore, onBack: () -> Unit) {
             progress.forEach { p ->
                 if (p.challenge.days.isNotEmpty()) {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                             .background(accent.soft(0.14f))
-                            .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(16.dp)),
+                            .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(22.dp)),
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
@@ -1351,7 +1351,7 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
                     Triple("calendar", "$weekCount/7", tr("gratitude.insights.days")) to c.cyan,
                 ).forEach { (meta, color) ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.card)
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.card)
                             
                             .padding(horizontal = 8.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1381,7 +1381,7 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
                             Box(
                                 Modifier.fillMaxWidth()
                                     .height((if (value >= 0) ((value + 1) / 5f) * 72f else 4f).dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(color),
                             )
                             TfText(
@@ -1414,9 +1414,9 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
 
             Box(Modifier.padding(top = 16.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                         .background(c.purple.soft(0.16f))
-                        .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(16.dp))
+                        .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(22.dp))
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -1594,9 +1594,9 @@ private fun GratDetail(
             }
             Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
                         .background(if (liked) c.rose.soft(0.16f) else c.card2)
-                        .border(0.5.dp, if (liked) c.rose else c.sep, RoundedCornerShape(12.dp))
+                        .border(0.5.dp, if (liked) c.rose else c.sep, RoundedCornerShape(18.dp))
                         .then(pressScale({ store.toggleFavourite(entry.id) }, 0.97f))
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -1610,7 +1610,7 @@ private fun GratDetail(
                     )
                 }
                 Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier.size(48.dp).clip(RoundedCornerShape(18.dp))
                         
                         .semantics { contentDescription = deleteDescription }
                         .then(pressScale({ confirmDelete = true }, 0.92f)),

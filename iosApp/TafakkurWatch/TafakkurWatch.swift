@@ -65,7 +65,7 @@ private struct PrayerDay: View {
                             .foregroundStyle(PrayerStyle.gold)
                     }
                     .padding(10)
-                    .background(PrayerStyle.night, in: RoundedRectangle(cornerRadius: 16))
+                    .background(PrayerStyle.night, in: RoundedRectangle(cornerRadius: 22))
                     .accessibilityElement(children: .combine)
                 }
                 if next == nil || failed {

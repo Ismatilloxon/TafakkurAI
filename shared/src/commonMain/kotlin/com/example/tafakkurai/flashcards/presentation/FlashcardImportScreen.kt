@@ -147,8 +147,8 @@ private fun ErrorBanner(text: String, modifier: Modifier, onDismiss: () -> Unit)
     val c = LocalTf.current
     val close = tr("common.close")
     Row(
-        modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(12.dp)).background(c.card2)
-            .border(1.dp, c.danger.soft(0.5f), RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(18.dp)).background(c.card2)
+            .border(1.dp, c.danger.soft(0.5f), RoundedCornerShape(18.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TfIcon("zap", size = 16, color = c.danger)
@@ -204,7 +204,7 @@ private fun ChoosePage(source: ImportSource, step: Int, steps: Int, busy: Boolea
         primaryEnabled = !busy, onPrimary = pick,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(c.bg1)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(22.dp)).background(c.bg1)
                 .then(if (busy) Modifier else pressScale(pick, 0.985f))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,7 +215,7 @@ private fun ChoosePage(source: ImportSource, step: Int, steps: Int, busy: Boolea
                 ImportSource.PDF -> "fileText"
                 ImportSource.IMAGE -> "camera"
             }
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(c.accent.soft(0.14f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(c.accent.soft(0.14f)), contentAlignment = Alignment.Center) {
                 TfIcon(icon, size = 28, color = c.accent)
             }
             TfText(tr("flashcards.import.$key.formats"), color = c.fg2, size = 13f, align = TextAlign.Center, lineHeight = 1.4f)
@@ -270,7 +270,7 @@ private fun MapPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -> 
                 val name = heading.ifBlank { tr("flashcards.import.map.column", columnLetter(col)) }
                 val roleLabel = tr("flashcards.import.role.${columnRole.name.lowercase()}")
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
                         .then(pressScale({ onEvent(FlashcardImportEvent.CycleRole(col)) }, 0.985f))
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
@@ -286,7 +286,7 @@ private fun MapPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -> 
                         if (sample.isNotBlank()) TfText(sample, color = c.fg3, size = 13f, maxLines = 1)
                     }
                     val tint = roleColor(columnRole)
-                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(tint.soft(0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(tint.soft(0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                         TfText(roleLabel, color = tint, size = 13f, weight = FontWeight.SemiBold)
                     }
                 }
@@ -301,7 +301,7 @@ private fun MapPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -> 
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 preview.drafts.take(3).forEach { d ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2).padding(12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card2).padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         TfText(d.front, color = c.fg, size = 13f, weight = FontWeight.Medium, maxLines = 2, modifier = Modifier.weight(1f))
@@ -346,7 +346,7 @@ private fun PagesPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -
         primary = tr("flashcards.import.pdf.extract"), onPrimary = onNext,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(c.card)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(22.dp)).background(c.card)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -390,7 +390,7 @@ private fun ProcessPage(s: FlashcardImportState, step: Int, steps: Int, onRetry:
                     StepStatus.FAILED -> "x" to c.danger
                 }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card).padding(12.dp)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card).padding(12.dp)
                         .semantics(mergeDescendants = true) { stateDescription = statusText },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -439,8 +439,8 @@ private fun HighlightsPage(s: FlashcardImportState, onEvent: (FlashcardImportEve
 private fun SelectRow(selected: Boolean, onToggle: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
-            .border(1.dp, if (selected) c.accent.soft(0.4f) else c.hair, RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
+            .border(1.dp, if (selected) c.accent.soft(0.4f) else c.hair, RoundedCornerShape(18.dp))
             .then(pressScale(onToggle, 0.985f))
             .semantics(mergeDescendants = true) {
                 role = Role.Checkbox
@@ -459,8 +459,8 @@ private fun SelectRow(selected: Boolean, onToggle: () -> Unit, content: @Composa
 private fun CheckBox(checked: Boolean) {
     val c = LocalTf.current
     Box(
-        Modifier.size(22.dp).clip(RoundedCornerShape(8.dp)).background(if (checked) c.accent else c.card3)
-            .border(1.dp, if (checked) c.accent else c.line, RoundedCornerShape(8.dp)),
+        Modifier.size(22.dp).clip(RoundedCornerShape(14.dp)).background(if (checked) c.accent else c.card3)
+            .border(1.dp, if (checked) c.accent else c.line, RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
     ) { if (checked) TfIcon("check", size = 14, color = c.bg0) }
 }
@@ -519,8 +519,8 @@ private fun ReviewPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) 
 private fun DraftEditor(row: DraftRow, onEvent: (FlashcardImportEvent) -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp)).background(c.card)
-            .border(1.dp, if (row.selected && !row.complete) c.warn.soft(0.5f) else c.hair, RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(c.card)
+            .border(1.dp, if (row.selected && !row.complete) c.warn.soft(0.5f) else c.hair, RoundedCornerShape(18.dp))
             .padding(8.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -551,7 +551,7 @@ private fun DonePage(created: Int, skipped: Int, onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)).background(c.green.soft(0.14f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)).background(c.green.soft(0.14f)), contentAlignment = Alignment.Center) {
             TfIcon("checkCircle", size = 38, color = c.green)
         }
         TfText(tr("flashcards.import.done.title", created), color = c.fg, size = 22f, weight = FontWeight.Bold, align = TextAlign.Center)

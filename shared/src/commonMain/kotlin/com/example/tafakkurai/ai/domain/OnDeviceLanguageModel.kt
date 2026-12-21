@@ -9,8 +9,21 @@ import kotlinx.serialization.json.JsonObject
 interface OnDeviceLanguageModel {
     suspend fun availability(languageTag: String): OnDeviceModelStatus
 
+    /**
+     * Context window of the model this host would admit for [languageTag], in tokens, so callers
+     * can size a prompt to the engine instead of to a fixed character ceiling. The default is the
+     * smallest window any bundled model declares: a host that reports nothing is assumed small,
+     * because overflowing the window loses the whole turn.
+     */
+    suspend fun contextTokens(languageTag: String): Int = CONSERVATIVE_CONTEXT_TOKENS
+
     /** Cold stream of complete response snapshots. Cancellation stops delivery and requests runtime cancellation. */
     fun generate(request: OnDeviceGenerationRequest): Flow<String>
+
+    companion object {
+        /** Matches the smallest `contextTokens` in the bundled model manifests. */
+        const val CONSERVATIVE_CONTEXT_TOKENS: Int = 2048
+    }
 }
 
 enum class OnDeviceModelStatus {
@@ -31,7 +44,7 @@ data class OnDeviceGenerationRequest(
     val systemPrompt: String,
     val userPrompt: String,
     val languageTag: String,
-    val maxOutputTokens: Int = 384,
+    val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
     val responseFormat: OnDeviceResponseFormat = OnDeviceResponseFormat.TEXT,
     /** Trusted application-derived decoding constraint, never a schema supplied by chat text. */
     val responseSchemaJson: String? = null,
@@ -59,6 +72,8 @@ data class OnDeviceGenerationRequest(
     }
 
     companion object {
+        /** Shared by every caller so a prompt budget and the request agree on the output reserve. */
+        const val DEFAULT_MAX_OUTPUT_TOKENS = 384
         const val MAX_INPUT_CHARACTERS = 12_000
         const val MAX_OUTPUT_TOKENS = 768
         const val MAX_OUTPUT_CHARACTERS = 16_384

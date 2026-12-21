@@ -150,7 +150,7 @@ internal fun StudyFlashcard(item: StudyItem, revealed: Boolean, onReveal: () -> 
         },
         onClick = if (revealed) null else onReveal,
         pad = 22,
-        radius = 22,
+        radius = 28,
     ) {
         Overline(tr("study.flashcard.front"), c.purple)
         Column(

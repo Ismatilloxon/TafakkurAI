@@ -107,7 +107,7 @@ TfArabic(ayah.arabicText, sizeSp = 29f, color = c.label, lineHeightMultiplier = 
 `TfLayout` — `screenMargin 20`, `rowInset 16`, `separatorInsetWithIcon 52`, `sectionGap 28`,
 `rowHeight 44`, `rowHeightSubtitle 58`, `touchTarget 44`, `navBarHeight 44`, `tabBarHeight 49`.
 
-`TfRadius` — `control 8`, `group 10`, `button 12`, `sheet 16`, `full 999`; use `TfShapes`.
+`TfRadius` — `control 14`, `group 16`, `button 18`, `sheet 22`, `full 999`; use `TfShapes`.
 
 `TfStroke.hairlinePx = 1f` is **one device pixel**, converted through `LocalDensity`. `0.5.dp` is
 1.5 physical pixels at 3x and renders as a grey smear; use `hairlineThickness` or the

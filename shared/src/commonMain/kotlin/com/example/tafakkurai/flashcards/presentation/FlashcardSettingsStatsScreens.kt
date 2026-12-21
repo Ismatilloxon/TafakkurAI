@@ -167,7 +167,7 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TfText(title, color = c.fg3, size = 13f, weight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) { content() }
@@ -288,7 +288,7 @@ private fun DailyBars(daily: List<com.example.tafakkurai.flashcards.domain.Daily
                 Box(
                     Modifier.fillMaxWidth()
                         .height(((day.count.toFloat() / max) * 90f).coerceAtLeast(3f).dp)
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
                         .background(if (isToday) c.gold else if (day.count > 0) c.accent else c.card3),
                 )
                 TfText(label, color = if (isToday) c.fg else c.fg3, size = 11f, family = Fonts.mono, maxLines = 1)
@@ -315,8 +315,8 @@ private fun AnswerBars(answers: com.example.tafakkurai.flashcards.domain.AnswerB
                 modifier = Modifier.semantics(mergeDescendants = true) {},
             ) {
                 TfText(ratingLabel(rating), color = c.fg2, size = 13f, modifier = Modifier.width(64.dp), maxLines = 1)
-                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(c.card3)) {
-                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(ratingColor(rating)))
+                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(14.dp)).background(c.card3)) {
+                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(ratingColor(rating)))
                 }
                 TfText("$count · ${tr("flashcards.percent", percent)}", color = c.fg3, size = 11f, family = Fonts.mono, align = TextAlign.End, modifier = Modifier.width(76.dp))
             }

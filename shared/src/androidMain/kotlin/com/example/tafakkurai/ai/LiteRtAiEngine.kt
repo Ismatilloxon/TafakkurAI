@@ -60,8 +60,14 @@ private class LiteRtAiEngine(private val engine: Engine) : AndroidAiEngine {
         engine.createConversation(
             ConversationConfig(
                 systemInstruction = Contents.of(request.systemPrompt),
-                // Publisher sampling defaults for prose; deterministic decoding for proposed actions.
-                samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = if (structured) 0.0 else 1.0),
+                // Qwen3.5's published non-thinking settings for prose: at temperature 1.0 a small
+                // model wandered off the question. Proposed actions stay deterministic, because
+                // the same message must classify the same way every time.
+                samplerConfig = if (structured) {
+                    SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0)
+                } else {
+                    SamplerConfig(topK = 20, topP = 0.8, temperature = 0.7)
+                },
                 maxOutputToken = request.maxOutputTokens,
                 automaticToolCalling = false,
                 thinkingConfig = ThinkingConfig(enableThinking = false),

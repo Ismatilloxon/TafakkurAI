@@ -404,7 +404,7 @@ fun FlashcardReviewScreen(
                     }
                     // card face
                     Column(
-                        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp))
                             .background(c.card)
                             .then(pressScale({ vm.revealed = true }, 0.99f))
                             .padding(24.dp),
@@ -456,8 +456,8 @@ fun FlashcardReviewScreen(
 @Composable
 private fun GradeButton(label: String, interval: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f))
-            .border(0.5.dp, color.soft(0.4f), RoundedCornerShape(12.dp))
+        modifier.clip(RoundedCornerShape(18.dp)).background(color.soft(0.16f))
+            .border(0.5.dp, color.soft(0.4f), RoundedCornerShape(18.dp))
             .then(pressScale(onClick, 0.94f)).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

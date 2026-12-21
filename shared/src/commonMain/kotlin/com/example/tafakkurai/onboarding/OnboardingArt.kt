@@ -117,7 +117,7 @@ fun OnbCta(label: String, accent: Color, arrow: Boolean = true, onClick: () -> U
         Modifier
             .fillMaxWidth()
             .then(pressScale(onClick, 0.94f))
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(accent)
             .padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.Center,
@@ -163,14 +163,14 @@ fun AspectTileView(tile: AspectTile, accent: Color, modifier: Modifier = Modifie
     val c = LocalTf.current
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(c.card2)
-            .border(0.5.dp, accent.soft(0.28f), RoundedCornerShape(16.dp))
+            .border(0.5.dp, accent.soft(0.28f), RoundedCornerShape(22.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(accent.soft(0.16f)),
+            Modifier.size(38.dp).clip(RoundedCornerShape(16.dp)).background(accent.soft(0.16f)),
             contentAlignment = Alignment.Center,
         ) { TfIcon(tile.icon, size = 19, color = accent) }
         TfText(tr(tile.titleKey), color = c.fg, size = 13f, weight = FontWeight.SemiBold)
@@ -310,9 +310,9 @@ fun PrayerTimesStrip(prayers: List<PrayerTime>, nextIndex: Int) {
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(if (next) c.gold.soft(0.16f) else Color.Transparent)
-                    .border(0.5.dp, if (next) c.gold.soft(0.4f) else Color.Transparent, RoundedCornerShape(10.dp))
+                    .border(0.5.dp, if (next) c.gold.soft(0.4f) else Color.Transparent, RoundedCornerShape(16.dp))
                     .padding(vertical = 8.dp, horizontal = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),

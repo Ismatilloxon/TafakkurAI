@@ -286,10 +286,10 @@ fun ChatBubble(m: ChatMsg) {
                 .wrapContentWidth(if (me) Alignment.End else Alignment.Start)
                 .clip(
                     RoundedCornerShape(
-                        topStart = 18.dp,
-                        topEnd = 18.dp,
-                        bottomEnd = if (me) 5.dp else 18.dp,
-                        bottomStart = if (me) 18.dp else 5.dp,
+                        topStart = 24.dp,
+                        topEnd = 24.dp,
+                        bottomEnd = if (me) 11.dp else 24.dp,
+                        bottomStart = if (me) 24.dp else 11.dp,
                     ),
                 )
                 .background(if (me) c.accent else c.surface)

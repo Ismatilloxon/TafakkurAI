@@ -464,7 +464,7 @@ fun Segmented(
         modifier
             .fillMaxWidth()
             .height(32.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(c.fillSecondary)
             .padding(2.dp),
     ) {
@@ -474,7 +474,7 @@ fun Segmented(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .then(
                         if (on) Modifier.background(c.surfaceElevated) else Modifier,
                     )

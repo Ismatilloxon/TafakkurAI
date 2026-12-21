@@ -467,7 +467,7 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
 @Composable
 private fun MoneyMetric(label: String, value: String, color: Color, modifier: Modifier) {
     val c = LocalTf.current
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(color.soft(0.12f)).padding(12.dp)) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(color.soft(0.12f)).padding(12.dp)) {
         TfText(label, color = c.fg2, size = 11f)
         TfText(value, color = color, size = 13f, weight = FontWeight.SemiBold, family = Fonts.mono)
     }

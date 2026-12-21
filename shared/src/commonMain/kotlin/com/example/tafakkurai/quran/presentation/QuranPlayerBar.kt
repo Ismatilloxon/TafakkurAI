@@ -72,7 +72,7 @@ fun QuranPlayerBar(
     onOpenSettings: () -> Unit,
 ) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     val settingsLabel = tr("quran.reader.settings_a11y")
     val loadingLabel = tr("common.loading")
     val playLabel = tr(
@@ -98,7 +98,7 @@ fun QuranPlayerBar(
         Row(
             Modifier.fillMaxWidth()
                 .defaultMinSize(minHeight = 44.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .then(pressScale(onOpenSettings, 0.99f))
                 .testTag("quran_player_settings")
                 .semantics(mergeDescendants = true) {

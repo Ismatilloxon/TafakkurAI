@@ -289,7 +289,7 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
     InsetCard(pad = 16) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(c.purple.soft(0.16f)),
+                Modifier.size(46.dp).clip(RoundedCornerShape(18.dp)).background(c.purple.soft(0.16f)),
                 contentAlignment = Alignment.Center,
             ) { TfIcon("moonStars", size = 22, color = c.purple) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -344,7 +344,7 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
                     Column(
                         Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(if (option.recommended) c.accent.soft(0.16f) else c.card3)
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -912,7 +912,7 @@ private fun SleepStepper(label: String, value: String, onMinus: () -> Unit, onPl
                     .semantics { contentDescription = decrease; role = Role.Button }
                     .then(pressScale(onMinus, 0.9f)),
                 contentAlignment = Alignment.Center,
-            ) { Box(Modifier.size(width = 11.dp, height = 2.dp).clip(RoundedCornerShape(8.dp)).background(c.fg2)) }
+            ) { Box(Modifier.size(width = 11.dp, height = 2.dp).clip(RoundedCornerShape(14.dp)).background(c.fg2)) }
             TfText(
                 value, color = c.fg, size = 15f, family = Fonts.mono, align = TextAlign.Center,
                 modifier = Modifier.widthIn(min = 72.dp),

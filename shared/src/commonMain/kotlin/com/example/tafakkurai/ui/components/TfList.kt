@@ -130,7 +130,7 @@ fun TfSection(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontal)
-                .clip(if (inset) TfShapes.group else RoundedCornerShape(8.dp))
+                .clip(if (inset) TfShapes.group else RoundedCornerShape(14.dp))
                 .background(c.surface),
         ) {
             scope.items.forEachIndexed { index, row ->
@@ -175,7 +175,7 @@ fun TfRowIcon(name: String, tint: Color, size: Dp = 29.dp) {
     Box(
         Modifier
             .size(size)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(tint),
         contentAlignment = Alignment.Center,
     ) {

@@ -193,9 +193,9 @@ private fun CodeField(
                         Box(
                             Modifier
                                 .size(width = 44.dp, height = 54.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(c.card)
-                                .border(1.dp, border, RoundedCornerShape(12.dp)),
+                                .border(1.dp, border, RoundedCornerShape(18.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             TfText(ch?.toString() ?: "", color = c.fg, size = 22f, weight = FontWeight.SemiBold)
@@ -209,7 +209,7 @@ private fun CodeField(
 
 @Composable
 private fun TelegramButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier
             .fillMaxWidth()

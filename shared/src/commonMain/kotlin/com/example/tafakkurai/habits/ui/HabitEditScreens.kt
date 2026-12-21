@@ -65,7 +65,7 @@ fun HabitsEmpty(
                 modifier = Modifier.widthIn(max = 300.dp).padding(bottom = 24.dp),
             )
             Row(
-                Modifier.clip(RoundedCornerShape(12.dp))
+                Modifier.clip(RoundedCornerShape(18.dp))
                     .background(accent)
                     .then(pressScale(onCreate, 0.96f))
                     .padding(horizontal = 24.dp, vertical = 12.dp),
@@ -235,15 +235,15 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
             // people end up with six identical-looking habits.
             Row(
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(tint.soft(0.2f))
-                    .border(0.5.dp, tint.soft(0.4f), RoundedCornerShape(16.dp))
+                    .border(0.5.dp, tint.soft(0.4f), RoundedCornerShape(22.dp))
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.size(52.dp).clip(RoundedCornerShape(22.dp))
                         .background(tint),
                     contentAlignment = Alignment.Center,
                 ) { TfIcon(draft.icon, size = 26, color = Color.White) }
@@ -290,9 +290,9 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
                         val on = draft.icon == name
                         Box(
                             Modifier.weight(1f).aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(if (on) tint.soft(0.2f) else c.card)
-                                .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(12.dp))
+                                .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(18.dp))
                                 .then(pressScale({ draft.icon = name }, 0.92f)),
                             contentAlignment = Alignment.Center,
                         ) { TfIcon(name, size = 20, color = if (on) tint else c.fg2) }
@@ -345,7 +345,7 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
             // time + reminder
             Column(
                 Modifier.fillMaxWidth().padding(top = 16.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(c.card)
+                    .clip(RoundedCornerShape(18.dp)).background(c.card)
                     ,
             ) {
                 Column(Modifier.fillMaxWidth().drawBottomHairline(c.sep).padding(12.dp)) {
@@ -406,7 +406,7 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
                 if (draft.goalType != HabitGoalType.CHECK) {
                     Row(
                         Modifier.fillMaxWidth().padding(top = 12.dp)
-                            .clip(RoundedCornerShape(12.dp)).background(c.card)
+                            .clip(RoundedCornerShape(18.dp)).background(c.card)
                             
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -449,9 +449,9 @@ private fun FieldLabel(text: String) {
 private fun TimeChip(value: String, on: Boolean, tint: Color, onClick: () -> Unit) {
     val c = LocalTf.current
     Box(
-        Modifier.clip(RoundedCornerShape(8.dp))
+        Modifier.clip(RoundedCornerShape(14.dp))
             .background(if (on) tint.soft(0.18f) else c.card2)
-            .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(8.dp))
+            .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(14.dp))
             .then(pressScale(onClick, 0.94f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -465,8 +465,8 @@ private fun TimeChip(value: String, on: Boolean, tint: Color, onClick: () -> Uni
 @Composable
 private fun StepButton(glyph: String, background: Color, foreground: Color, border: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(background)
-            .border(1.dp, border, RoundedCornerShape(8.dp))
+        Modifier.size(32.dp).clip(RoundedCornerShape(14.dp)).background(background)
+            .border(1.dp, border, RoundedCornerShape(14.dp))
             .then(pressScale(onClick, 0.88f)),
         contentAlignment = Alignment.Center,
     ) { TfText(glyph, color = foreground, size = 17f, weight = FontWeight.Bold, family = Fonts.mono) }

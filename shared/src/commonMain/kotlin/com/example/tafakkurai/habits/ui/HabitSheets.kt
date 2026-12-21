@@ -86,9 +86,9 @@ fun PauseSheet(habit: Habit, onConfirm: (days: Int) -> Unit) {
         val on = days == value
         Row(
             Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(if (on) c.warn.soft(0.14f) else c.card)
-                .border(1.dp, if (on) c.warn else c.sep, RoundedCornerShape(12.dp))
+                .border(1.dp, if (on) c.warn else c.sep, RoundedCornerShape(18.dp))
                 .then(pressScale({ days = value }, 0.98f))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -119,7 +119,7 @@ fun ReminderSheet(habit: Habit, onConfirm: (enabled: Boolean, time: String, smar
     SheetHeader("bell", tint, tr("habits.action.reminder"), habit.name)
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(12.dp)).background(c.card)
+            .clip(RoundedCornerShape(18.dp)).background(c.card)
             
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,9 +137,9 @@ fun ReminderSheet(habit: Habit, onConfirm: (enabled: Boolean, time: String, smar
             HABIT_TIME_CHOICES.forEach { option ->
                 val on = time == option
                 Box(
-                    Modifier.clip(RoundedCornerShape(10.dp))
+                    Modifier.clip(RoundedCornerShape(16.dp))
                         .background(if (on) tint.soft(0.18f) else c.card)
-                        .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(10.dp))
+                        .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(16.dp))
                         .then(pressScale({ time = option }, 0.94f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
@@ -152,9 +152,9 @@ fun ReminderSheet(habit: Habit, onConfirm: (enabled: Boolean, time: String, smar
         }
         Row(
             Modifier.fillMaxWidth().padding(bottom = 20.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(c.purple.soft(0.08f))
-                .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(12.dp))
+                .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -224,7 +224,7 @@ fun DaySheet(store: HabitStore, dateKey: String) {
         val status = store.entry(habit.id, dateKey)?.status
         Row(
             Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                .clip(RoundedCornerShape(12.dp)).background(c.card)
+                .clip(RoundedCornerShape(18.dp)).background(c.card)
                 
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -271,7 +271,7 @@ fun AwardSheet(view: HabitAchievementView) {
                 Burst(celebrate, tint, count = 20)
             }
             Box(
-                Modifier.size(120.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.size(120.dp).clip(RoundedCornerShape(22.dp))
                     .background(if (view.unlocked) tint else c.fill),
                 contentAlignment = Alignment.Center,
             ) {
@@ -340,7 +340,7 @@ fun DeleteHabitDialog(habit: Habit?, onCancel: () -> Unit, onConfirm: () -> Unit
         Column(
             Modifier.width(300.dp)
                 .scale(0.9f + 0.1f * progress).alpha(progress)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(c.card2)
                 
                 .padding(horizontal = 20.dp, vertical = 24.dp),
@@ -363,14 +363,14 @@ fun DeleteHabitDialog(habit: Habit?, onCancel: () -> Unit, onConfirm: () -> Unit
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp)).background(c.danger)
+                        .clip(RoundedCornerShape(18.dp)).background(c.danger)
                         .then(pressScale(onConfirm, 0.97f))
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) { TfText(tr("habits.action.delete"), color = Color.White, size = 15f, weight = FontWeight.Bold) }
                 Box(
                     Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp)).background(c.card)
+                        .clip(RoundedCornerShape(18.dp)).background(c.card)
                         
                         .then(pressScale(onCancel, 0.97f))
                         .padding(vertical = 12.dp),

@@ -234,7 +234,7 @@ private fun BoxScope.ReaderSettingsSheet(
         val height = maxHeight * 0.82f
         Column(
             Modifier.fillMaxWidth().height(height).offset(y = height * slide)
-                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(c.bg1).drawTopHairline(c.line)
                 .padding(bottom = 24.dp),
         ) {

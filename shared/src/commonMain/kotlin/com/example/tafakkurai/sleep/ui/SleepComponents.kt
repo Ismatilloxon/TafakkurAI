@@ -563,7 +563,7 @@ fun SleepCalendarHeatmap(
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (alpha == 0f) c.card3.copy(alpha = 0.5f) else accent.copy(alpha = alpha))
                             .then(
                                 if (point != null && point.hasSession && onSelect != null) {
@@ -614,7 +614,7 @@ fun RecommendationCard(
                     Row(
                         Modifier
                             .padding(top = 4.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(accent.soft(0.18f))
                             .then(pressScale(onAction, 0.96f))
                             .padding(horizontal = 12.dp, vertical = 8.dp),

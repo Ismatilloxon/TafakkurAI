@@ -495,7 +495,7 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
                         onDone()
                     })
                     Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                             
                             .then(pressScale({ picked = null }, 0.98f))
                             .padding(vertical = 12.dp),
@@ -520,7 +520,7 @@ private fun SurahPickRow(s: Surah, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth(), pad = 13, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(c.card2),
+                Modifier.size(34.dp).clip(RoundedCornerShape(16.dp)).background(c.card2),
                 contentAlignment = Alignment.Center,
             ) { TfText("${s.number}", color = c.fg3, size = 12f, family = Fonts.mono) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -682,7 +682,7 @@ private fun ColumnScope.ReviewBody(state: HifzSessionUiState, vm: HifzSessionVie
 private fun PromptCard(card: HifzCardUi, state: HifzSessionUiState) {
     val c = LocalTf.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -743,8 +743,8 @@ private fun AnswerCard(card: HifzCardUi, state: HifzSessionUiState, vm: HifzSess
         if (state.audio.isPlaying) "hifz.review.pause_a11y" else "hifz.review.play_a11y",
     )
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.gold.soft(0.07f))
-            .border(0.5.dp, c.gold.soft(0.35f), RoundedCornerShape(16.dp)).padding(20.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.gold.soft(0.07f))
+            .border(0.5.dp, c.gold.soft(0.35f), RoundedCornerShape(22.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Overline(tr("hifz.review.ayah_heading", card.card.ayah))
@@ -812,8 +812,8 @@ private fun AnswerCard(card: HifzCardUi, state: HifzSessionUiState, vm: HifzSess
 private fun GradeBtn(label: String, interval: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
     val a11y = tr("hifz.grade.a11y", label, interval)
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f))
-            .border(0.5.dp, color.soft(0.4f), RoundedCornerShape(12.dp))
+        modifier.clip(RoundedCornerShape(18.dp)).background(color.soft(0.16f))
+            .border(0.5.dp, color.soft(0.4f), RoundedCornerShape(18.dp))
             .then(pressScale(onClick, 0.94f))
             .semantics { role = Role.Button; contentDescription = a11y }
             .padding(vertical = 8.dp),

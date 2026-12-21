@@ -66,7 +66,7 @@ fun HabitDetailScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 4.dp)) {
                     HabitRing(stats.rate, tint, gradientTo = tint.copy(alpha = 0.5f), size = 150, stroke = 11) {
                         Box(
-                            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(tint.soft(0.18f)),
+                            Modifier.size(52.dp).clip(RoundedCornerShape(22.dp)).background(tint.soft(0.18f)),
                             contentAlignment = Alignment.Center,
                         ) { TfIcon(habit.icon, size = 26, color = tint) }
                         TfText(
@@ -235,9 +235,9 @@ private fun DetailAction(
     val c = LocalTf.current
     Row(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(if (danger) c.danger.soft(0.1f) else c.card)
-            .border(0.5.dp, if (danger) c.danger.soft(0.4f) else c.sep, RoundedCornerShape(12.dp))
+            .border(0.5.dp, if (danger) c.danger.soft(0.4f) else c.sep, RoundedCornerShape(18.dp))
             .then(pressScale(onPress, 0.97f))
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -283,7 +283,7 @@ private fun LegendSwatch(label: String, color: Color?) {
     val c = LocalTf.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.size(12.dp).clip(RoundedCornerShape(8.dp))
+            Modifier.size(12.dp).clip(RoundedCornerShape(14.dp))
                 .then(
                     if (color != null) Modifier.background(color)
                     else Modifier
@@ -312,7 +312,7 @@ private fun DetailNotes(store: HabitStore, habit: Habit, tint: Color) {
             singleLine = false,
         )
         Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(tint)
+            Modifier.size(46.dp).clip(RoundedCornerShape(18.dp)).background(tint)
                 .then(pressScale({ if (draft.isNotBlank()) { store.addNote(habit.id, draft); draft = "" } }, 0.92f)),
             contentAlignment = Alignment.Center,
         ) { TfIcon("plus", size = 19, color = onAccent(tint)) }
@@ -623,7 +623,7 @@ fun HabitCalendarScreen(store: HabitStore, onBack: () -> Unit, onDay: (String) -
 private fun BigStat(value: String, label: String, tint: Color, modifier: Modifier) {
     val c = LocalTf.current
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(c.card)
+        modifier.clip(RoundedCornerShape(18.dp)).background(c.card)
             
             .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -682,14 +682,14 @@ private fun MonthGrid(
                     val isToday = key == todayKey
                     Box(
                         Modifier.weight(1f).aspectRatio(1f)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .then(
                                 when {
                                     value < 0f -> Modifier
                                     else -> Modifier.background(tint.copy(alpha = 0.12f + value * 0.78f))
                                 }
                             )
-                            .then(if (isToday) Modifier.border(1.5.dp, tint, RoundedCornerShape(10.dp)) else Modifier)
+                            .then(if (isToday) Modifier.border(1.5.dp, tint, RoundedCornerShape(16.dp)) else Modifier)
                             .then(if (onDay != null && value >= 0f) pressScale({ onDay(key) }, 0.9f) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -742,7 +742,7 @@ fun HabitAchievementsScreen(
         ) {
             Row(
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(c.gold.soft(0.14f))
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -779,14 +779,14 @@ fun HabitAchievementsScreen(
                         val tint = c.named(v.achievement.color)
                         Column(
                             Modifier.width(96.dp)
-                                .clip(RoundedCornerShape(12.dp)).background(c.card)
-                                .border(0.5.dp, tint.soft(0.4f), RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(18.dp)).background(c.card)
+                                .border(0.5.dp, tint.soft(0.4f), RoundedCornerShape(18.dp))
                                 .then(pressScale({ onOpen(v) }, 0.95f))
                                 .padding(horizontal = 8.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
-                                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                                Modifier.size(44.dp).clip(RoundedCornerShape(18.dp))
                                     .background(tint),
                                 contentAlignment = Alignment.Center,
                             ) { TfIcon(v.achievement.icon, size = 22, color = Color.White) }

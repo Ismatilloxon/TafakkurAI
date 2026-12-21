@@ -17,8 +17,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,6 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.rememberUrlOpener
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.components.TfAppleMark
+import com.example.tafakkurai.ui.components.TfGoogleMark
 import com.example.tafakkurai.ui.components.TfProviderButton
 import com.example.tafakkurai.onboarding.domain.AccountReplacementRequiresConfirmation
 import kotlinx.coroutines.launch
@@ -151,7 +151,7 @@ fun LoginScreen(
                 label = tr(if (loading == AuthProvider.APPLE) "login.signing_in" else "login.apple"),
                 labelColor = Color.Black, enabled = !busy,
                 leading = {
-                    if (loading == AuthProvider.APPLE) Spinner(Color.Black) else AppleMark(Color.Black, 19)
+                    if (loading == AuthProvider.APPLE) Spinner(Color.Black) else TfAppleMark(Color.Black, 19)
                 },
                 onClick = { direct(AuthProvider.APPLE) },
             )
@@ -160,7 +160,7 @@ fun LoginScreen(
                 label = tr(if (loading == AuthProvider.GOOGLE) "login.signing_in" else "login.google"),
                 labelColor = c.fg, enabled = !busy,
                 leading = {
-                    if (loading == AuthProvider.GOOGLE) Spinner(c.fg) else GoogleMark(18)
+                    if (loading == AuthProvider.GOOGLE) Spinner(c.fg) else TfGoogleMark(18)
                 },
                 onClick = { google() },
             )
@@ -192,7 +192,11 @@ fun Spinner(color: Color, size: Int = 18) {
     }
 }
 
-// ── Brand / auth glyphs (no matching entries in the icon registry) ────────────
+// ── Drawn glyphs (no matching entries in the icon registry) ──────────────────
+//
+// The Apple and Google marks used to be approximated here in Canvas geometry.
+// They are published artwork, so they now come from bundled vectors instead —
+// see TfAppleMark and TfGoogleMark.
 /** Paper-plane mark, drawn rather than bundled — the icon registry has no Telegram entry. */
 @Composable
 private fun TelegramMark(color: Color, size: Int) {
@@ -207,40 +211,6 @@ private fun TelegramMark(color: Color, size: Int) {
             close()
         }
         drawPath(plane, color)
-    }
-}
-
-@Composable
-private fun AppleMark(color: Color, size: Int) {
-    Canvas(Modifier.size(size.dp)) {
-        val w = this.size.width; val h = this.size.height
-        // body — two lobes
-        val lobeR = w * 0.28f
-        drawCircle(color, radius = lobeR, center = Offset(w * 0.38f, h * 0.62f))
-        drawCircle(color, radius = lobeR, center = Offset(w * 0.62f, h * 0.62f))
-        drawRect(color, topLeft = Offset(w * 0.24f, h * 0.44f), size = Size(w * 0.52f, h * 0.30f))
-        // leaf
-        drawCircle(color, radius = w * 0.11f, center = Offset(w * 0.60f, h * 0.20f))
-        // bite (background-colored notch — reads on the white Apple button)
-        drawCircle(Color.White, radius = w * 0.13f, center = Offset(w * 0.86f, h * 0.55f))
-    }
-}
-
-@Composable
-private fun GoogleMark(size: Int) {
-    val blue = Color(0xFF4285F4); val red = Color(0xFFEA4335)
-    val yellow = Color(0xFFFBBC05); val green = Color(0xFF34A853)
-    Canvas(Modifier.size(size.dp)) {
-        val stroke = this.size.minDimension * 0.22f
-        val inset = stroke / 2f
-        val tl = Offset(inset, inset)
-        val sz = Size(this.size.width - inset * 2, this.size.height - inset * 2)
-        drawArc(red, startAngle = 135f, sweepAngle = 90f, useCenter = false, topLeft = tl, size = sz, style = Stroke(stroke))
-        drawArc(yellow, startAngle = 90f, sweepAngle = 45f, useCenter = false, topLeft = tl, size = sz, style = Stroke(stroke))
-        drawArc(green, startAngle = 20f, sweepAngle = 70f, useCenter = false, topLeft = tl, size = sz, style = Stroke(stroke))
-        drawArc(blue, startAngle = -35f, sweepAngle = 55f, useCenter = false, topLeft = tl, size = sz, style = Stroke(stroke))
-        // blue crossbar of the G
-        drawRect(blue, topLeft = Offset(this.size.width * 0.5f, this.size.height * 0.42f), size = Size(this.size.width * 0.5f - inset, stroke))
     }
 }
 

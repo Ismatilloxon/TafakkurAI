@@ -450,7 +450,7 @@ private fun TodayBlock(
             "ai" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = HPAD.dp)) {
                 ProactiveCard(tr("today.ai.local_action_hint"))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
                         
                         .then(pressScale(onCoach, 0.985f)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

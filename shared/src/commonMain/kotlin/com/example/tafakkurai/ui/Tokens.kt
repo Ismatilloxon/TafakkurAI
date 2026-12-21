@@ -108,16 +108,16 @@ object TfLayout {
  */
 object TfRadius {
     /** Segmented controls, small fills, inline chips. */
-    val control: Dp = 8.dp
+    val control: Dp = 14.dp
 
     /** Grouped list sections and content cards — the iOS inset-group radius. */
-    val group: Dp = 10.dp
+    val group: Dp = 16.dp
 
     /** Buttons and standalone fields. */
-    val button: Dp = 12.dp
+    val button: Dp = 18.dp
 
     /** Sheets and dialogs. */
-    val sheet: Dp = 16.dp
+    val sheet: Dp = 22.dp
 
     /** Capsules: avatars, dots, progress tracks, switch tracks. */
     val full: Dp = 999.dp

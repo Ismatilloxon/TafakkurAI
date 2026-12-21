@@ -139,7 +139,7 @@ private fun ThemeTile(
     modifier: Modifier,
 ) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     val borderColor by animateColorAsState(if (selected) c.accent else c.line, tween(180))
     val borderWidth by animateDpAsState(if (selected) 2.dp else 1.dp, tween(180))
     Column(

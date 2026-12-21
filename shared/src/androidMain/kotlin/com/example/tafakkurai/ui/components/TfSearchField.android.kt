@@ -43,7 +43,7 @@ actual fun TfSearchField(
     val focus = LocalFocusManager.current
 
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(c.card3)
+        modifier.clip(RoundedCornerShape(18.dp)).background(c.card3)
             .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),

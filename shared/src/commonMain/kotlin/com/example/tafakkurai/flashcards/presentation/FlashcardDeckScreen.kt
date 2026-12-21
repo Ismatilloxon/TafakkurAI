@@ -222,7 +222,7 @@ private fun DeckHeader(state: FlashcardDeckState) {
     val c = LocalTf.current
     val color = deckColor(state.profile.appearance.colorIndex, c)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
             TfIcon("bookOpen", size = 24, color = color)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -242,7 +242,7 @@ private fun GradeCard(state: FlashcardDeckState) {
     val c = LocalTf.current
     val d = state.distribution
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(c.card)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(22.dp)).background(c.card)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -261,8 +261,8 @@ private fun GradeCard(state: FlashcardDeckState) {
 private fun CaughtUp(paused: Boolean, onStudyAhead: () -> Unit) {
     val c = LocalTf.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.green.soft(0.08f))
-            .border(1.dp, c.green.soft(0.3f), RoundedCornerShape(16.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.green.soft(0.08f))
+            .border(1.dp, c.green.soft(0.3f), RoundedCornerShape(22.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

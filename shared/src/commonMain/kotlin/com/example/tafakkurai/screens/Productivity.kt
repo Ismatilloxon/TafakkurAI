@@ -351,7 +351,7 @@ private fun ColumnScope.FocusBody() {
             }
             val actionLabel = strings[actionKey]
             Box(
-                Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(c.accent)
+                Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(22.dp)).background(c.accent)
                     .then(pressScale(vm::toggle, 0.96f))
                     .semantics { role = Role.Button; contentDescription = actionLabel },
                 contentAlignment = Alignment.Center,
@@ -372,7 +372,7 @@ private fun ColumnScope.FocusBody() {
                 repeat(FOCUS_DAILY_TARGET) { i ->
                     Box(
                         Modifier.size(width = 24.dp, height = 6.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (i < completedToday) c.accent else c.card3),
                     )
                 }

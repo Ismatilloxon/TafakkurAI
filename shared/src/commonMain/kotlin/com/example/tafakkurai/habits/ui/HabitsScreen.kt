@@ -293,7 +293,7 @@ private fun ContextMenuHeader(habit: Habit, stats: HabitStats) {
     val tint = c.named(habit.colorKey)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(c.card2)
             
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -570,7 +570,7 @@ private fun HeroStat(icon: String, label: String, value: String, tint: Color) {
     val c = LocalTf.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(tint.soft(0.14f)),
+            Modifier.size(30.dp).clip(RoundedCornerShape(14.dp)).background(tint.soft(0.14f)),
             contentAlignment = Alignment.Center,
         ) { TfIcon(icon, size = 15, color = tint) }
         Column {
@@ -585,7 +585,7 @@ private fun QuickNav(icon: String, label: String, tint: Color, modifier: Modifie
     val c = LocalTf.current
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(c.card)
             
             .then(pressScale(onClick, 0.97f))
@@ -682,9 +682,9 @@ private fun HabitRow(
     ) {
         Row(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(c.card2)
-                .border(0.5.dp, if (done) tint.soft(0.45f) else c.hair, RoundedCornerShape(16.dp))
+                .border(0.5.dp, if (done) tint.soft(0.45f) else c.hair, RoundedCornerShape(22.dp))
                 .then(pressScale({ onOpen(habit) }, 0.99f))
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -739,7 +739,7 @@ private fun PausedRow(habit: Habit, stats: HabitStats, onResume: () -> Unit) {
     val tint = c.named(habit.colorKey)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(c.card)
             
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -790,9 +790,9 @@ private fun ReorderList(habits: List<Habit>, onCommit: (List<String>) -> Unit) {
             val lifted = dragging == id
             Row(
                 Modifier.fillMaxWidth().height(58.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(if (lifted) c.card3 else c.card)
-                    .border(0.5.dp, if (lifted) tint.soft(0.5f) else c.sep, RoundedCornerShape(12.dp))
+                    .border(0.5.dp, if (lifted) tint.soft(0.5f) else c.sep, RoundedCornerShape(18.dp))
                     .padding(start = 12.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

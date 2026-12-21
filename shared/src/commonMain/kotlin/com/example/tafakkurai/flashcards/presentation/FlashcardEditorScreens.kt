@@ -75,7 +75,7 @@ fun CardEditorScreen(deckId: String, cardId: String?, sessionKey: Int, onDone: (
         ) {
             if (s.isNew && s.addedCount > 0) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.green.soft(0.10f)).padding(12.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.green.soft(0.10f)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -156,7 +156,7 @@ private fun EditorField(
             singleLine = !multiline,
             imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
             modifier = (if (multiline) Modifier.heightIn(min = 84.dp) else Modifier)
-                .then(if (error != null) Modifier.border(1.dp, c.danger, RoundedCornerShape(12.dp)) else Modifier),
+                .then(if (error != null) Modifier.border(1.dp, c.danger, RoundedCornerShape(18.dp)) else Modifier),
         )
         when {
             error != null -> TfText(error, color = c.danger, size = 12f)
@@ -236,12 +236,12 @@ private fun DeckPreview(name: String, description: String, colorIndex: Int) {
     val c = LocalTf.current
     val color = deckColor(colorIndex, c)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(18.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
             TfIcon("bookOpen", size = 21, color = color)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -91,7 +91,7 @@ fun TfSkeleton(
     modifier: Modifier = Modifier,
     height: Dp = 14.dp,
     widthFraction: Float = 1f,
-    cornerRadius: Dp = 4.dp,
+    cornerRadius: Dp = 10.dp,
 ) {
     val c = LocalTf.current
     val reduced = rememberReducedMotion()
@@ -218,7 +218,7 @@ fun TfInlineError(
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(c.destructive.copy(alpha = if (c.isLight) 0.08f else 0.14f))
             .padding(horizontal = TfSpace.md, vertical = TfSpace.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -245,7 +245,7 @@ fun TfOfflineState(title: String, detail: String, modifier: Modifier = Modifier)
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(c.fillSecondary)
             .padding(horizontal = TfSpace.md, vertical = TfSpace.md),
         verticalAlignment = Alignment.CenterVertically,

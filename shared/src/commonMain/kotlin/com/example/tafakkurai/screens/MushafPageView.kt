@@ -120,7 +120,7 @@ private fun PageHeading(state: MushafUiState, surahNumber: Int) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
+            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -132,7 +132,7 @@ private fun PageHeading(state: MushafUiState, surahNumber: Int) {
             family = Fonts.serif, modifier = Modifier.semantics { contentDescription = pageLabel },
         )
         Box(
-            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
+            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -171,7 +171,7 @@ private fun PageTurnBar(state: MushafUiState, onPrevious: () -> Unit, onNext: ()
 @Composable
 private fun PageTurnButton(icon: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.size(48.dp).clip(RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

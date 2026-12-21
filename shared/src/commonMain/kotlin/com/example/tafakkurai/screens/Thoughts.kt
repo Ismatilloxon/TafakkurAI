@@ -84,7 +84,7 @@ fun ThoughtsScreen(
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(c.card)
+                    .clip(RoundedCornerShape(18.dp)).background(c.card)
                     
                     .then(pressScale(onCompose, 0.985f)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

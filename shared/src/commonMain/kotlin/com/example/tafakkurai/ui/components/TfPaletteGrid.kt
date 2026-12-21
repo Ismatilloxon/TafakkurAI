@@ -78,7 +78,7 @@ private fun PaletteTile(
     modifier: Modifier,
 ) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier
             .clip(shape)
@@ -137,7 +137,7 @@ private fun PreviewRow(p: TfColors, titleWidth: Float, accent: Boolean) {
         Box(
             Modifier
                 .size(14.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(if (accent) p.accent else p.fill),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -96,7 +96,7 @@ fun TfAlert(
             Modifier
                 .widthIn(max = 280.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(c.surfaceElevated),
         ) {
             Column(
@@ -257,7 +257,7 @@ fun BoxScope.TfActionSheet(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(c.surface),
             ) {
                 if (title != null || message != null) {
@@ -281,7 +281,7 @@ fun BoxScope.TfActionSheet(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(c.surface),
             ) {
                 TfAlertButton(

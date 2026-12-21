@@ -27,6 +27,10 @@ final class LlamaOnDeviceLanguageModel: IosLanguageModelBridge {
     private let device: LocalModelDeviceCapabilities
     private let modelId: String?
     private static let inferenceQueue = DispatchQueue(label: "uz.tafakkur.ai.llama", qos: .userInitiated)
+    #if canImport(llama)
+    /// One cache for every provider: the queue is serial, so only one model is ever resident.
+    private static let runtimeCache = LlamaRuntimeCache(queue: inferenceQueue)
+    #endif
 
     init(directory: URL? = Bundle.main.url(forResource: "TafakkurGGUFModels", withExtension: nil),
          device: LocalModelDeviceCapabilities = IPhoneModelDeviceCapabilities(), modelId: String? = nil) {
@@ -94,7 +98,10 @@ final class LlamaOnDeviceLanguageModel: IosLanguageModelBridge {
                 // Recheck actual process headroom after verification; admission can change while queued.
                 guard device.availableMemory >= model.minimumAvailableMemoryBytes,
                       !device.isThermallyConstrained else { throw LocalGenerationFailure(status: .modelNotReady) }
-                let runtime = try LocalLlamaRuntime(file: file, descriptor: model, cancellation: cancellation)
+                let runtime = try Self.runtimeCache.runtime(modelId: model.modelId) {
+                    try LocalLlamaRuntime(file: file, descriptor: model, cancellation: cancellation)
+                }
+                defer { Self.runtimeCache.finish() }
                 try runtime.generate(request: NativeModelGenerationRequest(systemPrompt: request.systemPrompt, userPrompt: request.userPrompt, maxOutputTokens: Int(request.maxOutputTokens), actionSchemaJSON: request.responseFormat == .actionJson ? (request.responseSchemaJson ?? OnDeviceActionSchema.shared.json) : nil), cancellation: cancellation) { value in
                     DispatchQueue.main.async {
                         guard !cancellation.isCancelled else { return }
@@ -106,7 +113,9 @@ final class LlamaOnDeviceLanguageModel: IosLanguageModelBridge {
                     guard !cancellation.isCancelled else { return }
                     observer.onComplete()
                 }
-                // Context and weights leave scope here. Private prompts are not cached on disk.
+                // The weights stay resident for the next turn; the conversation does not. Keys are
+                // cleared before each generation, no prompt is written to disk, and the cache drops
+                // the model on memory pressure, on backgrounding and when the user stops asking.
             } catch is CancellationError {
                 // The cancelled Kotlin flow already owns termination.
             } catch {

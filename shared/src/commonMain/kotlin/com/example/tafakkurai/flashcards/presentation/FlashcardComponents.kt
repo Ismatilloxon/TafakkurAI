@@ -168,7 +168,7 @@ fun GradeChart(distribution: GradeDistribution, modifier: Modifier = Modifier, b
                         val fraction = (count.toFloat() / max).coerceAtLeast(0.08f)
                         Box(
                             Modifier.fillMaxWidth().fillMaxHeight(fraction)
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
                                 .background(gradeColor(grade)),
                         )
                     }
@@ -258,8 +258,8 @@ fun RatingButton(rating: Rating, interval: String, onClick: () -> Unit, modifier
     val label = ratingLabel(rating)
     val shown = localizedInterval(interval)
     Column(
-        modifier.defaultMinSize(minHeight = 58.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.10f))
-            .border(1.dp, color.soft(0.35f), RoundedCornerShape(12.dp))
+        modifier.defaultMinSize(minHeight = 58.dp).clip(RoundedCornerShape(18.dp)).background(color.soft(0.10f))
+            .border(1.dp, color.soft(0.35f), RoundedCornerShape(18.dp))
             .then(pressScale(onClick, 0.95f))
             .semantics { role = Role.Button; contentDescription = "$label, $shown" }
             .padding(vertical = 8.dp),
@@ -283,12 +283,12 @@ fun SegmentedProgress(outcomes: List<Rating>, position: Int, total: Int, modifie
         if (total in 1..SEGMENT_LIMIT) {
             repeat(total) { i ->
                 val fill = outcomes.getOrNull(i)?.let(::ratingColor) ?: if (i == position) c.fg2 else c.card3
-                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(fill))
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(fill))
             }
         } else {
             val done = if (total == 0) 0f else position.toFloat() / total
-            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(c.card3)) {
-                Box(Modifier.fillMaxWidth(done).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(c.accent))
+            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(c.card3)) {
+                Box(Modifier.fillMaxWidth(done).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(c.accent))
             }
         }
     }
@@ -306,7 +306,7 @@ fun FlipCard(
     back: @Composable BoxScope.() -> Unit,
 ) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     val face = Modifier.fillMaxSize().clip(shape).background(c.card).padding(24.dp)
     if (reducedMotion) {
         Crossfade(targetState = revealed, animationSpec = tween(150), modifier = modifier, label = "card-face") { showBack ->
@@ -360,7 +360,7 @@ fun WizardHeader(title: String, step: Int, steps: Int, onBack: () -> Unit, onCan
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             repeat(steps) { i ->
-                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(8.dp)).background(if (i < step) c.accent else c.card3))
+                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(14.dp)).background(if (i < step) c.accent else c.card3))
             }
         }
     }
@@ -395,7 +395,7 @@ fun FcActionRow(
         else -> c.accent
     }
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clip(RoundedCornerShape(18.dp))
             .then(pressScale(onClick, 0.985f))
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -405,7 +405,7 @@ fun FcActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.14f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(18.dp)).background(color.soft(0.14f)), contentAlignment = Alignment.Center) {
             TfIcon(icon, size = 19, color = color)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -413,7 +413,7 @@ fun FcActionRow(
             detail?.let { TfText(it, color = c.fg3, size = 13f, lineHeight = 1.35f) }
         }
         badge?.let {
-            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.accent.soft(0.16f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(c.accent.soft(0.16f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
                 TfText(it, color = c.accent, size = 11f, weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.8f)
             }
         }
