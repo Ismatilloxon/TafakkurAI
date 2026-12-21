@@ -1,0 +1,17 @@
+"next" = "Next prayer";
+"next.description" = "Prayer time and live countdown.";
+"today" = "Prayer times";
+"today.description" = "Today’s five daily prayer times.";
+"refresh" = "Open TafakkurAI on your iPhone to refresh prayer times.";
+"error" = "Sync failed. Reopen TafakkurAI on your iPhone.";
+"summary.refresh" = "Open TafakkurAI on iPhone to refresh.";
+"summary.description" = "View a summary from TafakkurAI.";
+"surface.today.title" = "Today’s plan";
+"surface.quran.title" = "Continue Qur’an";
+"surface.habits.title" = "Habits";
+"surface.dhikr.title" = "Dhikr and adhkar";
+"surface.reviews.title" = "Reviews due";
+"surface.learning.title" = "Learning goals";
+"surface.journal.title" = "Reflection";
+"surface.finance.title" = "Budget and savings";
+"surface.balance.title" = "Daily balance";

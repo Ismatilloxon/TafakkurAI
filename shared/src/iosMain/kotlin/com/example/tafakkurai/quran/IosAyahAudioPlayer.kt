@@ -3,7 +3,6 @@ package com.example.tafakkurai.quran
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVURLAsset
@@ -48,9 +47,8 @@ import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
  * Background playback needs three things, and this class owns the last two:
  *  1. `UIBackgroundModes: [audio]` in the host app's Info.plist — without it iOS suspends
  *     the process on background and recitation stops mid-ayah.
- *  2. An AVAudioSession with the `.playback` category, activated. The host app also sets
- *     this at launch; setting the same category twice is harmless, and doing it here means
- *     recitation is never silenced by the ringer switch even if the host forgets.
+ *  2. The playback category keeps recitation audible in silent mode. AVPlayer activates
+ *     the session automatically when playback starts.
  *  3. MPRemoteCommandCenter targets, so the lock screen and Control Center player can
  *     play, pause and move between ayahs, with metadata from MPNowPlayingInfoCenter.
  */
@@ -71,7 +69,6 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
     private var nowPlaying: NowPlaying? = null
 
     override fun load(url: String) {
-        activateAudioSession()
         installRemoteCommands()
         cancelLoading()
         removeObservers()
@@ -99,6 +96,10 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
     }
 
     private fun prepareItem(item: AVPlayerItem) {
+        if (!AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, null)) {
+            listener?.onError("quran.reader.audio_unavailable")
+            return
+        }
         val center = NSNotificationCenter.defaultCenter
         endObserver = center.addObserverForName(
             name = AVPlayerItemDidPlayToEndTimeNotification,
@@ -164,12 +165,6 @@ class IosAyahAudioPlayer : AyahAudioPlayer {
         stop()
         removeRemoteCommands()
         listener = null
-    }
-
-    private fun activateAudioSession() {
-        val session = AVAudioSession.sharedInstance()
-        session.setCategory(AVAudioSessionCategoryPlayback, null)
-        session.setActive(true, null)
     }
 
     /**

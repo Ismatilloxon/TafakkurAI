@@ -29,6 +29,8 @@ import com.example.tafakkurai.ui.Fonts
 import com.example.tafakkurai.ui.TfText
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.tafakkurai.ui.components.TfArabic
+import com.example.tafakkurai.ui.components.TfArabicOrnament
 
 /** Reader colors are shared by the page, selection and verse ornaments. */
 internal object MushafColors {
@@ -50,7 +52,7 @@ internal fun MushafVerseLine(
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -63,7 +65,7 @@ internal fun MushafVerseLine(
                 val label = tr("quran.reader.ayah_a11y", word.ayahNumber)
                 Box(
                     Modifier.widthIn(min = 44.dp).heightIn(min = 66.dp)
-                        .clip(RoundedCornerShape(7.dp)).background(tint)
+                        .clip(RoundedCornerShape(8.dp)).background(tint)
                         .clickable(role = Role.Button, onClickLabel = label) {
                             onTapAyah(word.surahNumber, word.ayahNumber)
                         }
@@ -71,16 +73,18 @@ internal fun MushafVerseLine(
                             this.selected = selected
                             contentDescription = if (word.isEndMarker) label else "${word.text}. $label"
                         }
-                        .padding(horizontal = 3.dp, vertical = 4.dp),
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (word.isEndMarker) {
                         AyahRosette(word.ayahNumber)
                     } else {
-                        TfText(
-                            word.text, color = MushafColors.ink, size = 29f,
-                            family = Fonts.serif, lineHeight = 1.85f,
+                        TfArabic(
+                            text = word.text,
+                            sizeSp = 29f,
+                            color = MushafColors.ink,
                             align = TextAlign.Center,
+                            lineHeightMultiplier = 1.85f,
                         )
                     }
                 }
@@ -109,6 +113,6 @@ private fun AyahRosette(number: Int) {
             drawPath(outer, MushafColors.ink, style = Stroke(0.8.dp.toPx()))
             drawCircle(MushafColors.ink.copy(alpha = 0.85f), radius * 0.73f, style = Stroke(0.65.dp.toPx()))
         }
-        TfText(arabicIndic(number), color = MushafColors.ink, size = 16f, family = Fonts.serif)
+        TfArabicOrnament(arabicIndic(number), sizeSp = 15f, color = MushafColors.ink, align = TextAlign.Center)
     }
 }

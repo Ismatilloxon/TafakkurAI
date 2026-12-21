@@ -101,8 +101,8 @@ fun ThemeScreen(
         )
         TfText(
             tr("theme.palette.subtitle"),
-            color = c.fg2, size = 13.5f, lineHeight = 1.45f,
-            modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
+            color = c.fg2, size = 13f, lineHeight = 1.45f,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
         )
         // Automatic switches between both palettes, so both are offered for picking.
         val sections = when (selected) {
@@ -112,7 +112,7 @@ fun ThemeScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             sections.forEach { mode ->
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (sections.size > 1) {
                         Overline(tr(if (mode == AppearanceMode.LIGHT) "appearance.light" else "appearance.dark"))
                     }
@@ -167,13 +167,13 @@ private fun ThemeTile(
         }
         TfText(
             tr(option.titleKey),
-            color = c.fg, size = 14.5f, weight = FontWeight.SemiBold, align = TextAlign.Center,
+            color = c.fg, size = 15f, weight = FontWeight.SemiBold, align = TextAlign.Center,
             modifier = Modifier.padding(top = 12.dp),
         )
         TfText(
             tr(option.detailKey),
             color = c.fg3, size = 12f, lineHeight = 1.35f, align = TextAlign.Center, maxLines = 2,
-            modifier = Modifier.padding(top = 3.dp, bottom = 10.dp),
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
         )
         Spacer(Modifier.weight(1f))
         TfRadioIndicator(selected)

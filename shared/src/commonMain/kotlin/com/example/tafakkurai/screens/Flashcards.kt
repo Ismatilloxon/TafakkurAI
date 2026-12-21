@@ -31,6 +31,18 @@ import com.example.tafakkurai.ui.components.TfSecondaryButton
 import com.example.tafakkurai.ui.components.TfTextField
 import com.example.tafakkurai.vm.FlashcardsViewModel
 import org.koin.mp.KoinPlatform.getKoin
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.RectangleShape
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.tfPressableSurface
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfPlainRow
+import com.example.tafakkurai.ui.components.TfRowIcon
 
 // ── Deck list per subject ────────────────────────────────────────────────────
 @Composable
@@ -52,8 +64,8 @@ fun FlashcardDecksScreen(
         BackBar(tr("flashcards.title"), onBack)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 116.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (vm.decks.isEmpty() && !adding) {
                 item(key = "empty", contentType = "empty") {
@@ -62,30 +74,57 @@ fun FlashcardDecksScreen(
                         TfText(
                             tr("flashcards.empty.detail"),
                             color = c.fg2,
-                            size = 13.5f,
+                            size = 13f,
                             lineHeight = 1.5f,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
             }
-            items(vm.decks, key = { it.first.id }, contentType = { "deck" }) { (deck, st) ->
-                Box(Modifier.padding(horizontal = HPAD.dp)) {
-                    Card(Modifier.fillMaxWidth(), onClick = { onDeck(deck.id) }) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                            IconBadge("bookOpen", c.accent, size = 44, iconSize = 21)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                TfText(deck.name, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Pill(tr("flashcards.stats.due", st.dueCount), c.accent, c.accent.soft(0.14f))
-                                    Pill(tr("flashcards.stats.new", st.newCount), c.cyan, c.cyan.soft(0.14f))
-                                    if (st.hardCount > 0) {
-                                        Pill(tr("flashcards.stats.hard", st.hardCount), c.warn, c.warn.soft(0.14f))
-                                    }
-                                }
-                            }
-                            TfText("${st.total}", color = c.fg3, size = 13f, family = Fonts.mono)
+            itemsIndexed(
+                vm.decks,
+                key = { _, entry -> entry.first.id },
+                contentType = { _, _ -> "deck" },
+            ) { index, (deck, st) ->
+                // Decks as one grouped list. The three coloured pills under each name said the
+                // same three numbers in three colours; one sentence says them in the reader's
+                // own language, and the total sits where a list puts a count.
+                val counts = buildList {
+                    add(tr("flashcards.stats.due", st.dueCount))
+                    add(tr("flashcards.stats.new", st.newCount))
+                    if (st.hardCount > 0) add(tr("flashcards.stats.hard", st.hardCount))
+                }.joinToString(" · ")
+                TfPlainRow(
+                    modifier = Modifier
+                        .padding(horizontal = HPAD.dp)
+                        .clip(
+                            when {
+                                vm.decks.size == 1 -> TfShapes.group
+                                index == 0 -> TfShapes.groupTop
+                                index == vm.decks.lastIndex -> TfShapes.groupBottom
+                                else -> RectangleShape
+                            },
+                        ),
+                    last = index == vm.decks.lastIndex,
+                    separatorInset = TfLayout.separatorInsetWithIcon,
+                ) {
+                    TfCustomRow(
+                        modifier = Modifier.tfPressableSurface(
+                            onClick = { onDeck(deck.id) },
+                            resting = c.surface,
+                            contentDescription = listOf(deck.name, counts).joinToString(". "),
+                        ),
+                        minHeight = TfLayout.rowHeightSubtitle,
+                    ) {
+                        TfRowIcon("bookOpen", c.accent)
+                        Spacer(Modifier.width(TfSpace.md))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            TfText(deck.name, T.body, c.label, maxLines = 1)
+                            TfText(counts, T.footnote, c.labelSecondary, maxLines = 1)
                         }
+                        TfText("${st.total}", T.numeric, c.labelTertiary, maxLines = 1)
+                        Spacer(Modifier.width(TfSpace.sm))
+                        TfIcon("chevronRight", size = 14, color = c.labelTertiary)
                     }
                 }
             }
@@ -98,7 +137,7 @@ fun FlashcardDecksScreen(
                                 onValueChange = { name = it },
                                 placeholder = tr("flashcards.deck_name_hint"),
                             )
-                            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TfPrimaryButton(tr("common.create"), modifier = Modifier.weight(1f), onClick = {
                                     vm.createDeck(subjectId, name); name = ""; adding = false
                                 })
@@ -140,8 +179,8 @@ fun FlashcardDeckScreen(
         BackBar(tr("flashcards.deck.title"), onBack)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 116.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // study mode picker
             item(key = "study", contentType = "study") {
@@ -226,40 +265,53 @@ fun FlashcardDeckScreen(
 private fun CardRow(card: Flashcard, onEdit: () -> Unit, onStar: () -> Unit, onIgnore: () -> Unit, onDelete: () -> Unit) {
     val c = LocalTf.current
     val dim = card.ignored == 1L
-    Card(Modifier.fillMaxWidth(), onClick = onEdit) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                TfText(card.front, color = if (dim) c.fg3 else c.fg, size = 15f, weight = FontWeight.Medium)
-                TfText(card.back, color = if (dim) c.fg3 else c.fg2, size = 13f, lineHeight = 1.4f)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
-                    if (card.state == 0L) Pill(tr("flashcards.badge.new"), c.cyan, c.cyan.soft(0.14f))
-                    if (card.lastRating == 2L || card.lapses > 0) {
-                        Pill(tr("flashcards.badge.hard"), c.warn, c.warn.soft(0.14f))
-                    }
-                    if (card.tags.isNotBlank()) card.tags.split(",").take(3).forEach { t ->
-                        Pill("#${t.trim()}", c.fg3, c.card2)
-                    }
-                }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TfIconButton(
-                    icon = "star",
-                    contentDescription = tr(if (card.starred == 1L) "flashcards.action.unstar" else "flashcards.action.star", card.front),
-                    onClick = onStar,
-                )
-                TfIconButton(
-                    icon = "pause",
-                    contentDescription = tr(if (dim) "flashcards.action.include" else "flashcards.action.ignore", card.front),
-                    onClick = onIgnore,
-                )
-                TfIconButton(
-                    icon = "x",
-                    contentDescription = tr("flashcards.action.delete", card.front),
-                    onClick = onDelete,
-                    destructive = true,
-                )
+    // The card's two faces, then its state in words, then the three actions side by side. They
+    // used to be stacked vertically, which made every row three touch targets tall.
+    val badges = buildList {
+        if (card.state == 0L) add(tr("flashcards.badge.new"))
+        if (card.lastRating == 2L || card.lapses > 0) add(tr("flashcards.badge.hard"))
+        if (card.tags.isNotBlank()) {
+            card.tags.split(",").take(3).forEach { tag -> add("#${tag.trim()}") }
+        }
+    }.joinToString(" · ")
+    TfCustomRow(
+        modifier = Modifier.tfPressableSurface(
+            onClick = onEdit,
+            resting = c.surface,
+            contentDescription = listOf(card.front, card.back).joinToString(". "),
+        ),
+        minHeight = TfLayout.rowHeightSubtitle,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TfText(card.front, T.body, if (dim) c.labelTertiary else c.label, maxLines = 2)
+            TfText(card.back, T.footnote, if (dim) c.labelQuaternary else c.labelSecondary, maxLines = 2)
+            if (badges.isNotEmpty()) {
+                TfText(badges, T.caption1, c.labelTertiary, maxLines = 1)
             }
         }
+        Spacer(Modifier.width(TfSpace.xs))
+        TfIconButton(
+            icon = "star",
+            contentDescription = tr(
+                if (card.starred == 1L) "flashcards.action.unstar" else "flashcards.action.star",
+                card.front,
+            ),
+            onClick = onStar,
+        )
+        TfIconButton(
+            icon = "pause",
+            contentDescription = tr(
+                if (dim) "flashcards.action.include" else "flashcards.action.ignore",
+                card.front,
+            ),
+            onClick = onIgnore,
+        )
+        TfIconButton(
+            icon = "x",
+            contentDescription = tr("flashcards.action.delete", card.front),
+            onClick = onDelete,
+            destructive = true,
+        )
     }
 }
 
@@ -273,7 +325,7 @@ private fun CardEditor(initial: Flashcard?, onSave: (String, String, String) -> 
         EditorField(tr("flashcards.editor.front_hint"), front, { front = it }, minHeight = 44)
         EditorField(tr("flashcards.editor.back_hint"), back, { back = it }, minHeight = 44)
         EditorField(tr("flashcards.editor.tags_hint"), tags, { tags = it }, minHeight = 24)
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TfPrimaryButton(
                 tr("common.save"),
                 onClick = { onSave(front, back, tags) },
@@ -301,7 +353,7 @@ private fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) c.accent.soft(0.18f) else c.card2)
             .border(0.5.dp, if (on) c.accent else c.sep, RoundedCornerShape(999.dp))
-            .then(pressScale(onClick, 0.95f)).padding(horizontal = 13.dp, vertical = 7.dp),
+            .then(pressScale(onClick, 0.95f)).padding(horizontal = 12.dp, vertical = 8.dp),
     ) { TfText(label, color = if (on) c.accent else c.fg2, size = 13f, weight = FontWeight.Medium) }
 }
 
@@ -332,7 +384,7 @@ fun FlashcardReviewScreen(
                     TfText(tr("flashcards.review.empty.title"), color = c.fg, size = 16f, weight = FontWeight.SemiBold)
                     TfText(
                         tr("flashcards.review.empty.detail"),
-                        color = c.fg2, size = 13.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 4.dp),
+                        color = c.fg2, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 4.dp),
                     )
                 }
                 Box(Modifier.padding(horizontal = HPAD.dp)) {
@@ -346,14 +398,14 @@ fun FlashcardReviewScreen(
                 val question = if (vm.flippedCard) card.back else card.front
                 val answer = if (vm.flippedCard) card.front else card.back
                 Column(Modifier.fillMaxSize().padding(horizontal = HPAD.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ProgressBar(vm.index / vm.queue.size.toFloat(), c.accent, modifier = Modifier.weight(1f))
                         TfText("${vm.index + 1}/${vm.queue.size}", color = c.fg2, size = 12f, family = Fonts.mono)
                     }
                     // card face
                     Column(
-                        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                            .background(c.card).border(0.5.dp, c.line, RoundedCornerShape(18.dp))
+                        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(c.card)
                             .then(pressScale({ vm.revealed = true }, 0.99f))
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -361,14 +413,14 @@ fun FlashcardReviewScreen(
                     ) {
                         Overline(tr(if (vm.flippedCard) "flashcards.face.back_front" else "flashcards.face.front"))
                         TfText(
-                            question, color = c.fg, size = 24f, family = Fonts.serif,
+                            question, color = c.fg, size = 22f, family = Fonts.serif,
                             lineHeight = 1.3f, align = TextAlign.Center,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                         if (vm.revealed) {
-                            Box(Modifier.padding(vertical = 18.dp).fillMaxWidth(0.5f).height(0.5.dp).background(c.line))
+                            Box(Modifier.padding(vertical = 16.dp).fillMaxWidth(0.5f).height(0.5.dp).background(c.line))
                             TfText(
-                                answer, color = c.fg2, size = 18f, lineHeight = 1.45f,
+                                answer, color = c.fg2, size = 17f, lineHeight = 1.45f,
                                 align = TextAlign.Center,
                             )
                         } else {
@@ -377,7 +429,7 @@ fun FlashcardReviewScreen(
                     }
                     // grade bar
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (vm.revealed) {
@@ -406,11 +458,11 @@ private fun GradeButton(label: String, interval: String, color: Color, modifier:
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f))
             .border(0.5.dp, color.soft(0.4f), RoundedCornerShape(12.dp))
-            .then(pressScale(onClick, 0.94f)).padding(vertical = 10.dp),
+            .then(pressScale(onClick, 0.94f)).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TfText(label, color = color, size = 13.5f, weight = FontWeight.SemiBold)
-        TfText(interval, color = color, size = 10.5f, family = Fonts.mono, modifier = Modifier.padding(top = 1.dp))
+        TfText(label, color = color, size = 13f, weight = FontWeight.SemiBold)
+        TfText(interval, color = color, size = 11f, family = Fonts.mono, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -420,7 +472,7 @@ private fun SessionSummary(vm: FlashcardsViewModel, onBack: () -> Unit) {
     val counts = vm.sessionCounts()
     Column(Modifier.fillMaxSize()) {
         ScrollBody {
-            Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BreathOrb(size = 96, color = c.accent, purple = c.purple)
                 TfText(
                     tr(
@@ -428,14 +480,14 @@ private fun SessionSummary(vm: FlashcardsViewModel, onBack: () -> Unit) {
                         vm.history.size,
                     ),
                     color = c.fg,
-                    size = 24f,
+                    size = 22f,
                     weight = FontWeight.Bold,
                     family = Fonts.display,
                 )
             }
             InsetCard {
                 Overline(tr("flashcards.summary.overline"))
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill(tr("flashcards.summary.again", counts[Rating.AGAIN] ?: 0), c.danger, c.danger.soft(0.14f))
                     Pill(tr("flashcards.summary.hard", counts[Rating.HARD] ?: 0), c.warn, c.warn.soft(0.14f))
                     Pill(tr("flashcards.summary.good", counts[Rating.GOOD] ?: 0), c.green, c.green.soft(0.14f))
@@ -443,7 +495,7 @@ private fun SessionSummary(vm: FlashcardsViewModel, onBack: () -> Unit) {
                 }
                 TfText(
                     tr("flashcards.summary.detail"),
-                    color = c.fg2, size = 13.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp),
+                    color = c.fg2, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp),
                 )
             }
             Box(Modifier.padding(horizontal = HPAD.dp)) {

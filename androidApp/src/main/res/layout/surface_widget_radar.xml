@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Holder for the balance radar. RemoteViews cannot run a custom View, so the figure is
+     drawn into a bounded bitmap by SurfaceRadarPainter and set here. The spoken summary
+     lives on this node: the chart is one accessibility element, not a grid of cells. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/surface_radar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:adjustViewBounds="true"
+    android:scaleType="fitCenter"
+    android:paddingTop="4dp"
+    android:paddingBottom="8dp"
+    android:importantForAccessibility="yes" />

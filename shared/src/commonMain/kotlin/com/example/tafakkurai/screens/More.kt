@@ -11,6 +11,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.i18n.tr
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.components.TfNavigationRow
+import com.example.tafakkurai.ui.components.TfSection
+import com.example.tafakkurai.ui.TfLayout
 
 private data class MoreModule(
     val titleKey: String,
@@ -93,64 +96,39 @@ fun MoreScreen(onOpen: (String) -> Unit) {
     val c = LocalTf.current
     Column(Modifier.fillMaxSize()) {
         LargeTitle(tr("more.title"), subtitle = tr("more.subtitle"))
-        ScrollBody(gap = 22) {
-            MORE_SECTIONS.forEach { section -> MoreSectionContent(section, onOpen) }
-            Card(
-                Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                onClick = { onOpen("settings") },
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ScrollBody(gap = TfLayout.sectionGap.value.toInt()) {
+            // Every area of the product as a grouped list, the way the platform lists the things
+            // an app can take you to. The tiles this replaced put each module in a card of its
+            // own, two to a row, which made twelve equal-looking boxes and no hierarchy at all;
+            // a list gives each row its name, its one line of explanation and a disclosure, and
+            // lets the eye run down a single column instead of across a mosaic.
+            MORE_SECTIONS.forEach { section ->
+                val tint = c.named(section.color)
+                TfSection(
+                    header = tr(section.titleKey),
+                    footer = tr(section.detailKey),
+                    separatorInset = TfLayout.separatorInsetWithIcon,
                 ) {
-                    IconBadge("settings", c.accent, size = 42)
-                    Column(Modifier.weight(1f)) {
-                        TfText(tr("more.settings"), color = c.fg, size = 15f, weight = FontWeight.SemiBold)
-                        TfText(tr("more.settings_detail"), color = c.fg2, size = 12.5f)
+                    items(section.modules) { module ->
+                        TfNavigationRow(
+                            title = tr(module.titleKey),
+                            onClick = { onOpen(module.route) },
+                            detail = tr(module.detailKey),
+                            icon = module.icon,
+                            iconTint = tint,
+                        )
                     }
-                    TfIcon("chevronRight", size = 18, color = c.fg3)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MoreSectionContent(section: MoreSection, onOpen: (String) -> Unit) {
-    val c = LocalTf.current
-    val color = c.named(section.color)
-    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            IconBadge(section.icon, color, size = 40)
-            Column(Modifier.weight(1f)) {
-                TfText(tr(section.titleKey), color = c.fg, size = 18f, weight = FontWeight.Bold, family = Fonts.display)
-                TfText(tr(section.detailKey), color = c.fg2, size = 12.5f, modifier = Modifier.padding(top = 1.dp))
-            }
-        }
-        Column(Modifier.padding(horizontal = HPAD.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            section.modules.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { module ->
-                        Card(
-                            Modifier.weight(1f).heightIn(min = 96.dp),
-                            onClick = { onOpen(module.route) },
-                        ) {
-                            Box(
-                                Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(color.soft(0.14f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                TfIcon(module.icon, size = 19, color = color)
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            TfText(tr(module.titleKey), color = c.fg, size = 14f, weight = FontWeight.SemiBold)
-                            TfText(tr(module.detailKey), color = c.fg3, size = 11.5f, modifier = Modifier.padding(top = 2.dp))
-                        }
-                    }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+            TfSection(separatorInset = TfLayout.separatorInsetWithIcon) {
+                item {
+                    TfNavigationRow(
+                        title = tr("more.settings"),
+                        onClick = { onOpen("settings") },
+                        detail = tr("more.settings_detail"),
+                        icon = "settings",
+                        iconTint = c.labelSecondary,
+                    )
                 }
             }
         }

@@ -41,6 +41,7 @@ import com.example.tafakkurai.quran.presentation.ReaderSurahHeader
 import com.example.tafakkurai.quran.presentation.ReaderAyahCard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
+import com.example.tafakkurai.ui.components.TfArabic
 
 // ── Ayah reader ──────────────────────────────────────────────────────────────
 
@@ -111,11 +112,11 @@ fun AyahReaderScreen(surahNumber: Int, sessionKey: Int, onBack: () -> Unit) {
                     state = listState,
                     modifier = Modifier.weight(1f).fillMaxWidth().testTag("quran_ayah_list"),
                     contentPadding = PaddingValues(
-                        top = 10.dp,
+                        top = 8.dp,
                         // Leave room for the pinned player so the last ayah stays reachable.
                         bottom = 20.dp,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     item(key = "surah-header", contentType = "header") {
                         ReaderSurahHeader(surahNumber, state.showTranslation, state.mushaf)
@@ -239,14 +240,14 @@ private fun BoxScope.ReaderSettingsSheet(
         ) {
             Row(
                 Modifier.fillMaxWidth().drawBottomHairline(c.sep)
-                    .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
+                    .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     Overline(tr("quran.reader.settings.overline"))
                     TfText(
                         tr("quran.reader.settings.title"), color = c.fg, size = 17f,
-                        weight = FontWeight.SemiBold, family = Fonts.display,
+                        weight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -281,22 +282,23 @@ private fun BoxScope.ReaderSettingsSheet(
                                 )
                                 TfText(
                                     tr("quran.mushaf.${mushaf.id}.note"), color = c.fg3, size = 12f,
-                                    modifier = Modifier.padding(top = 1.dp),
+                                    modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
                             if (on) TfIcon("checkCircle", size = 19, color = c.green)
                         }
                         // The Basmala in that mushaf's own rasm: the picker shows the
                         // difference rather than asking anyone to take it on trust.
-                        TfText(
-                            mushaf.basmala, color = if (on) c.gold else c.fg2, size = 19f,
-                            family = Fonts.serif, align = TextAlign.End,
-                            lineHeight = mushaf.lineHeight,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        TfArabic(
+                            text = mushaf.basmala,
+                            sizeSp = 19f,
+                            color = if (on) c.accent else c.labelSecondary,
+                            lineHeightMultiplier = mushaf.lineHeight,
+                            modifier = Modifier.fillMaxWidth().padding(top = TfSpace.sm),
                         )
                     }
                 }
-                Overline(tr("quran.reader.settings.reciter_overline"), modifier = Modifier.padding(top = 10.dp))
+                Overline(tr("quran.reader.settings.reciter_overline"), modifier = Modifier.padding(top = 8.dp))
                 reciters.forEach { reciter ->
                     val on = reciter.id == selectedId
                     Card(Modifier.fillMaxWidth(), pad = 13, onClick = { onPick(reciter.id) }) {
@@ -311,15 +313,15 @@ private fun BoxScope.ReaderSettingsSheet(
                             ) {
                                 TfText(
                                     reciter.name.split(" ").mapNotNull { it.firstOrNull() }
-                                        .joinToString("").take(2).uppercase(),
+                                        .joinToString("").take(2),
                                     color = if (on) c.gold else c.fg3, size = 13f, weight = FontWeight.SemiBold,
                                 )
                             }
                             Column(Modifier.weight(1f)) {
                                 TfText(reciter.name, color = c.fg, size = 15f, weight = FontWeight.Medium)
                                 TfText(
-                                    reciter.nameArabic, color = c.gold, size = 13.5f, family = Fonts.serif,
-                                    modifier = Modifier.padding(top = 1.dp),
+                                    reciter.nameArabic, color = c.labelSecondary, size = 13f, family = Fonts.serif,
+                                    modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
                             if (on) TfIcon("checkCircle", size = 19, color = c.green)
@@ -327,7 +329,7 @@ private fun BoxScope.ReaderSettingsSheet(
                     }
                 }
                 Column(
-                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Overline(tr("quran.reader.settings.translation_overline"))
@@ -347,12 +349,12 @@ private fun BoxScope.ReaderSettingsSheet(
                                 Column(Modifier.weight(1f)) {
                                     TfText(
                                         tr(edition.labelKey),
-                                        color = c.fg, size = 14.5f, weight = FontWeight.Medium,
+                                        color = c.fg, size = 15f, weight = FontWeight.Medium,
                                     )
                                     TfText(
                                         tr(edition.translatorKey),
                                         color = c.fg3, size = 12f,
-                                        modifier = Modifier.padding(top = 1.dp),
+                                        modifier = Modifier.padding(top = 2.dp),
                                     )
                                 }
                                 if (on) TfIcon("checkCircle", size = 19, color = c.green)

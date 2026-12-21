@@ -73,18 +73,17 @@ fun TelegramLoginScreen(
     ) {
         Spacer(Modifier.height(28.dp))
         Box(contentAlignment = Alignment.Center) {
-            GlowBehind(TELEGRAM_BLUE, size = 170, opacity = 0.20f)
             BreathingOrb(size = 66, accent = TELEGRAM_BLUE, purple = c.purple)
         }
         Spacer(Modifier.height(18.dp))
         TfText(
             tr("login.telegram"),
-            color = c.fg, size = 29f, family = Fonts.serif, align = TextAlign.Center, lineHeight = 1.1f,
+            color = c.fg, size = 28f, family = Fonts.serif, align = TextAlign.Center, lineHeight = 1.1f,
         )
         Spacer(Modifier.height(10.dp))
         TfText(
             tr("telegram.instructions", codeLength),
-            color = c.fg2, size = 14f, lineHeight = 1.55f, align = TextAlign.Center,
+            color = c.fg2, size = 13f, lineHeight = 1.55f, align = TextAlign.Center,
             modifier = Modifier.widthIn(max = 300.dp),
         )
         Spacer(Modifier.height(20.dp))
@@ -100,7 +99,7 @@ fun TelegramLoginScreen(
         )
 
         Spacer(Modifier.height(20.dp))
-        TfText(tr("telegram.enter_code"), color = c.fg3, size = 12.5f)
+        TfText(tr("telegram.enter_code"), color = c.fg3, size = 12f)
         Spacer(Modifier.height(10.dp))
 
         CodeField(
@@ -116,10 +115,10 @@ fun TelegramLoginScreen(
         when {
             state.checking -> Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Spinner(c.fg2)
-                TfText(tr("telegram.checking"), color = c.fg2, size = 13.5f)
+                TfText(tr("telegram.checking"), color = c.fg2, size = 13f)
             }
 
             state.errorKey != null -> TfText(
@@ -130,7 +129,7 @@ fun TelegramLoginScreen(
 
             bot != null -> TfText(
                 tr("telegram.bot", "@${bot.botUsername}"),
-                color = c.fg3, size = 12.5f,
+                color = c.fg3, size = 12f,
             )
         }
 
@@ -142,7 +141,7 @@ fun TelegramLoginScreen(
         Spacer(Modifier.height(24.dp))
         TfText(
             tr("common.back"),
-            color = c.fg3, size = 14f,
+            color = c.fg3, size = 13f,
             modifier = Modifier.then(pressScale(onBack, 0.97f)).padding(8.dp),
         )
         Spacer(Modifier.height(28.dp))
@@ -210,7 +209,7 @@ private fun CodeField(
 
 @Composable
 private fun TelegramButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
             .fillMaxWidth()
@@ -218,9 +217,9 @@ private fun TelegramButton(label: String, enabled: Boolean, onClick: () -> Unit)
             .then(if (enabled) pressScale(onClick, 0.97f) else Modifier)
             .clip(shape)
             .background(if (enabled) TELEGRAM_BLUE else TELEGRAM_BLUE.copy(alpha = 0.45f))
-            .padding(vertical = 15.dp, horizontal = 16.dp),
+            .padding(vertical = 16.dp, horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        TfText(label, color = Color.White, size = 15.5f, weight = FontWeight.SemiBold)
+        TfText(label, color = Color.White, size = 15f, weight = FontWeight.SemiBold)
     }
 }

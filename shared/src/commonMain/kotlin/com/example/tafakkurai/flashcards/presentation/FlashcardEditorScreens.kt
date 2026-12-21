@@ -80,7 +80,7 @@ fun CardEditorScreen(deckId: String, cardId: String?, sessionKey: Int, onDone: (
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     TfIcon("checkCircle", size = 16, color = c.green)
-                    TfText(tr("flashcards.card.added_count", s.addedCount), color = c.fg, size = 14f)
+                    TfText(tr("flashcards.card.added_count", s.addedCount), color = c.fg, size = 13f)
                 }
             }
             EditorField(
@@ -105,7 +105,7 @@ fun CardEditorScreen(deckId: String, cardId: String?, sessionKey: Int, onDone: (
                 hint = tr("flashcards.card.tags_hint"),
             )
         }
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TfPrimaryButton(
                 tr(if (s.isNew) "flashcards.card.save_next" else "common.save"),
                 { vm.onEvent(CardEditorEvent.Save) }, Modifier.fillMaxWidth(),
@@ -143,9 +143,9 @@ private fun EditorField(
     counter: String? = null,
 ) {
     val c = LocalTf.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TfText(label.uppercase(), color = c.fg3, size = 11f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.2f, modifier = Modifier.weight(1f))
+            TfText(label, color = c.fg3, size = 13f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
             if (optional) TfText(tr("flashcards.field.optional"), color = c.fg4, size = 11f)
             counter?.let { TfText(it, color = c.fg4, size = 11f, family = Fonts.mono) }
         }
@@ -159,7 +159,7 @@ private fun EditorField(
                 .then(if (error != null) Modifier.border(1.dp, c.danger, RoundedCornerShape(12.dp)) else Modifier),
         )
         when {
-            error != null -> TfText(error, color = c.danger, size = 12.5f)
+            error != null -> TfText(error, color = c.danger, size = 12f)
             hint != null -> TfText(hint, color = c.fg4, size = 12f)
         }
     }
@@ -189,7 +189,7 @@ fun DeckEditorScreen(
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             DeckPreview(s.name, s.description, s.colorIndex)
             EditorField(
@@ -203,9 +203,9 @@ fun DeckEditorScreen(
                 placeholder = tr("flashcards.deck.description_placeholder"), optional = true, multiline = true,
                 counter = "${s.description.length}/${DeckAppearance.MAX_DESCRIPTION}",
             )
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                TfText(tr("flashcards.deck.color").uppercase(), color = c.fg3, size = 11f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.2f)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TfText(tr("flashcards.deck.color"), color = c.fg3, size = 13f, weight = FontWeight.Medium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     repeat(DECK_COLOR_COUNT) { i ->
                         val color = deckColor(i, c)
                         val chosen = i == s.colorIndex
@@ -236,12 +236,12 @@ private fun DeckPreview(name: String, description: String, colorIndex: Int) {
     val c = LocalTf.current
     val color = deckColor(colorIndex, c)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
-            .border(1.dp, c.hair, RoundedCornerShape(18.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
             TfIcon("bookOpen", size = 21, color = color)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

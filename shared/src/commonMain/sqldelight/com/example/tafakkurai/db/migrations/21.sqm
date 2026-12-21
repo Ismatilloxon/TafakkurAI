@@ -1,0 +1,32 @@
+-- Verse / hadith rotation: offline ayah translation cache, kept references, recent history.
+CREATE TABLE IF NOT EXISTS ayahTranslation (
+    editionCode TEXT NOT NULL,
+    surahNumber INTEGER NOT NULL,
+    ayahNumber  INTEGER NOT NULL,
+    text        TEXT NOT NULL,
+    fetchedAt   INTEGER NOT NULL,
+    PRIMARY KEY(editionCode, surahNumber, ayahNumber)
+);
+
+CREATE INDEX IF NOT EXISTS ayahTranslation_edition
+    ON ayahTranslation(editionCode, surahNumber, ayahNumber);
+
+CREATE TABLE IF NOT EXISTS scriptureBookmark (
+    reference TEXT NOT NULL PRIMARY KEY,
+    kind      TEXT NOT NULL,
+    removed   INTEGER NOT NULL DEFAULT 0 CHECK(removed IN (0, 1)),
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS scriptureBookmark_kind
+    ON scriptureBookmark(removed, kind, createdAt DESC);
+
+CREATE TABLE IF NOT EXISTS scriptureRecent (
+    kind      TEXT NOT NULL,
+    reference TEXT NOT NULL,
+    shownAt   INTEGER NOT NULL,
+    PRIMARY KEY(kind, reference)
+);
+
+CREATE INDEX IF NOT EXISTS scriptureRecent_window ON scriptureRecent(kind, shownAt DESC);

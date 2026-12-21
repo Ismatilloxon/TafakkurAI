@@ -53,6 +53,10 @@ import com.example.tafakkurai.ui.components.TfSettingsChoiceRow
 import com.example.tafakkurai.ui.components.TfSettingsLinkRow
 import com.example.tafakkurai.ui.components.TfSettingsToggleRow
 import org.koin.mp.KoinPlatform.getKoin
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
 
 // ── Deck settings ────────────────────────────────────────────────────────────
 
@@ -72,21 +76,21 @@ fun DeckSettingsScreen(deckId: String, sessionKey: Int, onBack: () -> Unit) {
             return@Column
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (s.deckName.isNotBlank()) TfText(s.deckName, color = c.fg3, size = 14f, maxLines = 1)
+            if (s.deckName.isNotBlank()) TfText(s.deckName, color = c.fg3, size = 13f, maxLines = 1)
 
             SettingsGroup(tr("flashcards.settings.session")) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        TfText(tr("flashcards.settings.session_size"), color = c.fg, size = 14.5f, weight = FontWeight.Medium)
-                        TfText(tr("flashcards.settings.session_size_detail"), color = c.fg3, size = 11.5f)
+                        TfText(tr("flashcards.settings.session_size"), color = c.fg, size = 15f, weight = FontWeight.Medium)
+                        TfText(tr("flashcards.settings.session_size_detail"), color = c.fg3, size = 11f)
                     }
                     val step = DeckStudySettings.SESSION_SIZE_STEP
                     TfIconButton("chevronDown", tr("flashcards.settings.fewer"), { vm.onEvent(DeckSettingsEvent.SessionSize(set.cardsPerSession - step)) })
                     TfText(
-                        "${set.cardsPerSession}", color = c.fg, size = 18f, weight = FontWeight.Bold, family = Fonts.mono,
+                        "${set.cardsPerSession}", color = c.fg, size = 17f, weight = FontWeight.Bold, family = Fonts.mono,
                         align = TextAlign.Center, modifier = Modifier.width(44.dp),
                     )
                     TfIconButton("chevronUp", tr("flashcards.settings.more"), { vm.onEvent(DeckSettingsEvent.SessionSize(set.cardsPerSession + step)) })
@@ -118,13 +122,13 @@ fun DeckSettingsScreen(deckId: String, sessionKey: Int, onBack: () -> Unit) {
             }
 
             SettingsGroup(tr("flashcards.settings.display")) {
-                TfText(tr("flashcards.settings.font_size"), color = c.fg, size = 14.5f, weight = FontWeight.Medium)
+                TfText(tr("flashcards.settings.font_size"), color = c.fg, size = 15f, weight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CardFontScale.entries.forEach { scale ->
                         FcChip(tr("flashcards.font.${scale.name.lowercase()}"), set.fontScale == scale, { vm.onEvent(DeckSettingsEvent.FontScale(scale)) })
                     }
                 }
-                TfText(tr("flashcards.settings.auto_flip"), color = c.fg, size = 14.5f, weight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+                TfText(tr("flashcards.settings.auto_flip"), color = c.fg, size = 15f, weight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeckStudySettings.AUTO_FLIP_CHOICES.forEach { seconds ->
                         val label = if (seconds == 0) tr("flashcards.settings.auto_flip_off") else tr("flashcards.settings.seconds", seconds)
@@ -160,12 +164,12 @@ fun DeckSettingsScreen(deckId: String, sessionKey: Int, onBack: () -> Unit) {
 @Composable
 private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     val c = LocalTf.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TfText(title.uppercase(), color = c.fg3, size = 11f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.4f, modifier = Modifier.padding(start = 4.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TfText(title, color = c.fg3, size = 13f, weight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
-                .border(1.dp, c.hair, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) { content() }
     }
 }
@@ -190,8 +194,8 @@ fun FlashcardStatsScreen(subjectId: String, sessionKey: Int, onBack: () -> Unit)
                 FcStateCard("zap", tr("flashcards.error.load_title"), tr(s.errorKey), tr("common.retry"), vm::refresh, tint = c.danger)
             }
             else -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StreakCard(s.stats.streakDays)
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -201,7 +205,7 @@ fun FlashcardStatsScreen(subjectId: String, sessionKey: Int, onBack: () -> Unit)
                 }
                 StatsCard(tr("flashcards.stats.week")) { DailyBars(s.stats.daily) }
                 StatsCard(tr("flashcards.stats.memory"), trailing = gradeText(s.grades)) {
-                    if (s.grades.total == 0) TfText(tr("flashcards.stats.no_cards"), color = c.fg3, size = 13.5f)
+                    if (s.grades.total == 0) TfText(tr("flashcards.stats.no_cards"), color = c.fg3, size = 13f)
                     else GradeChart(s.grades, barHeight = 96)
                 }
                 StatsCard(tr("flashcards.stats.answers", com.example.tafakkurai.flashcards.domain.ACCURACY_WINDOW_DAYS)) {
@@ -215,18 +219,27 @@ fun FlashcardStatsScreen(subjectId: String, sessionKey: Int, onBack: () -> Unit)
 @Composable
 private fun StreakCard(days: Int) {
     val c = LocalTf.current
+    // The streak on the ordinary surface. The tinted, outlined panel it replaced was the only
+    // thing on the statistics screen drawn in amber, which made the smallest number the loudest.
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp))
-            .background(c.warn.soft(0.08f)).border(1.dp, c.warn.soft(0.25f), RoundedCornerShape(20.dp)).padding(18.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin)
+            .clip(TfShapes.group)
+            .background(c.surface)
+            .padding(TfSpace.lg)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(TfSpace.md),
     ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(c.warn.soft(0.16f)), contentAlignment = Alignment.Center) {
-            TfIcon("flame", size = 26, color = c.warn)
-        }
+        TfIcon("flame", size = 22, color = c.warning)
         Column(Modifier.weight(1f)) {
-            TfText(tr("flashcards.streak_days", days), color = c.fg, size = 22f, weight = FontWeight.Bold)
-            TfText(tr(if (days > 0) "flashcards.stats.streak_detail" else "flashcards.stats.streak_start"), color = c.fg2, size = 13.5f, lineHeight = 1.35f)
+            TfText(tr("flashcards.streak_days", days), T.title3, c.label)
+            TfText(
+                tr(if (days > 0) "flashcards.stats.streak_detail" else "flashcards.stats.streak_start"),
+                T.footnote,
+                c.labelSecondary,
+            )
         }
     }
 }
@@ -235,13 +248,17 @@ private fun StreakCard(days: Int) {
 private fun StatsCard(title: String, trailing: String? = null, content: @Composable () -> Unit) {
     val c = LocalTf.current
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(c.card)
-            .border(1.dp, c.hair, RoundedCornerShape(18.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin)
+            .clip(TfShapes.group)
+            .background(c.surface)
+            .padding(TfSpace.lg),
+        verticalArrangement = Arrangement.spacedBy(TfSpace.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TfText(title.uppercase(), color = c.fg3, size = 11f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.4f, modifier = Modifier.weight(1f))
-            trailing?.let { TfText(it, color = c.fg, size = 15f, weight = FontWeight.Bold, family = Fonts.mono) }
+            TfText(title, T.sectionHeader, c.labelSecondary, Modifier.weight(1f))
+            trailing?.let { TfText(it, T.numeric, c.label) }
         }
         content()
     }
@@ -274,7 +291,7 @@ private fun DailyBars(daily: List<com.example.tafakkurai.flashcards.domain.Daily
                         .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                         .background(if (isToday) c.gold else if (day.count > 0) c.accent else c.card3),
                 )
-                TfText(label, color = if (isToday) c.fg else c.fg3, size = 10.5f, family = Fonts.mono, maxLines = 1)
+                TfText(label, color = if (isToday) c.fg else c.fg3, size = 11f, family = Fonts.mono, maxLines = 1)
             }
         }
     }
@@ -284,24 +301,24 @@ private fun DailyBars(daily: List<com.example.tafakkurai.flashcards.domain.Daily
 private fun AnswerBars(answers: com.example.tafakkurai.flashcards.domain.AnswerBreakdown) {
     val c = LocalTf.current
     if (answers.total == 0) {
-        TfText(tr("flashcards.stats.no_answers"), color = c.fg3, size = 13.5f)
+        TfText(tr("flashcards.stats.no_answers"), color = c.fg3, size = 13f)
         return
     }
     val rows = listOf(Rating.AGAIN to answers.again, Rating.HARD to answers.hard, Rating.GOOD to answers.good, Rating.EASY to answers.easy)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { (rating, count) ->
             val share = count.toFloat() / answers.total
             val percent = kotlin.math.round(share * 100).toInt()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.semantics(mergeDescendants = true) {},
             ) {
                 TfText(ratingLabel(rating), color = c.fg2, size = 13f, modifier = Modifier.width(64.dp), maxLines = 1)
-                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.card3)) {
-                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(ratingColor(rating)))
+                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(c.card3)) {
+                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(ratingColor(rating)))
                 }
-                TfText("$count · ${tr("flashcards.percent", percent)}", color = c.fg3, size = 11.5f, family = Fonts.mono, align = TextAlign.End, modifier = Modifier.width(76.dp))
+                TfText("$count · ${tr("flashcards.percent", percent)}", color = c.fg3, size = 11f, family = Fonts.mono, align = TextAlign.End, modifier = Modifier.width(76.dp))
             }
         }
     }

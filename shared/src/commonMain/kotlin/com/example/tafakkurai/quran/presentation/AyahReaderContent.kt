@@ -28,6 +28,9 @@ import com.example.tafakkurai.quran.BundledQuranSource
 import com.example.tafakkurai.rememberUrlOpener
 import com.example.tafakkurai.ui.*
 import com.example.tafakkurai.ui.components.TfSecondaryButton
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfArabic
+import com.example.tafakkurai.ui.components.TfArabicOrnament
 
 @Composable
 internal fun ReaderSurahHeader(surahNumber: Int, showTranslation: Boolean, mushaf: MushafEdition) {
@@ -35,17 +38,17 @@ internal fun ReaderSurahHeader(surahNumber: Int, showTranslation: Boolean, musha
     val surah = surahOf(surahNumber) ?: return
     val openUrl = rememberUrlOpener()
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TfText(surah.nameArabic, color = c.gold, size = 36f, family = Fonts.serif)
+        TfArabicOrnament(surah.nameArabic, sizeSp = 34f, color = c.label, align = TextAlign.Center)
         TfText(
             tr(
                 "quran.reader.surah_meta", surah.ayahCount,
                 tr(if (surah.revelationType == RevelationType.MECCAN) "quran.surah.meccan" else "quran.surah.medinan"),
             ),
-            color = c.fg2, size = 14f, align = TextAlign.Center,
+            color = c.fg2, size = 13f, align = TextAlign.Center,
         )
         if (LocalOnlyMode.enabled) {
             TfSecondaryButton(
@@ -55,14 +58,17 @@ internal fun ReaderSurahHeader(surahNumber: Int, showTranslation: Boolean, musha
             )
         }
         if (showsBasmala(surahNumber)) {
-            TfText(
-                mushaf.basmala, color = c.fg, size = 26f, family = Fonts.serif,
-                align = TextAlign.Center, lineHeight = mushaf.lineHeight,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            TfArabic(
+                text = mushaf.basmala,
+                sizeSp = 26f,
+                color = c.label,
+                align = TextAlign.Center,
+                lineHeightMultiplier = mushaf.lineHeight,
+                modifier = Modifier.fillMaxWidth().padding(top = TfSpace.md),
             )
             if (showTranslation) {
                 TfText(
-                    tr("quran.reader.basmala_meaning"), color = c.fg2, size = 14f,
+                    tr("quran.reader.basmala_meaning"), color = c.fg2, size = 13f,
                     align = TextAlign.Center, modifier = Modifier.testTag("quran_basmala_meaning"),
                 )
             }
@@ -119,10 +125,12 @@ internal fun ReaderAyahCard(
             )
         }
         if (ayah.hasText) {
-            TfText(
-                ayah.arabicText!!, color = c.fg, size = 29f, family = Fonts.serif,
-                align = TextAlign.End, lineHeight = mushaf.lineHeight,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+            TfArabic(
+                text = ayah.arabicText!!,
+                sizeSp = 29f,
+                color = c.label,
+                lineHeightMultiplier = mushaf.lineHeight,
+                modifier = Modifier.fillMaxWidth().padding(top = TfSpace.lg, bottom = TfSpace.sm),
             )
             if (showTranslation) {
                 TfText(
@@ -130,14 +138,14 @@ internal fun ReaderAyahCard(
                         if (LocalOnlyMode.enabled) "quran.reader.local.translation_unavailable"
                         else "quran.reader.translation_unavailable",
                     ),
-                    color = c.fg2, size = 14f, lineHeight = 1.6f,
+                    color = c.fg2, size = 13f, lineHeight = 1.6f,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)
                         .testTag("quran_ayah_meaning_${ayah.number}"),
                 )
             }
         } else {
             TfText(
-                tr("quran.reader.text_not_downloaded"), color = c.fg2, size = 14f,
+                tr("quran.reader.text_not_downloaded"), color = c.fg2, size = 13f,
                 modifier = Modifier.padding(top = 16.dp),
             )
             TfText(tr("quran.reader.tap_to_listen"), color = c.fg3, size = 12f)

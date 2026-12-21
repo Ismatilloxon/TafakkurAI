@@ -99,6 +99,9 @@ private val iconMap: Map<String, DrawableResource> = mapOf(
     "faceId" to Res.drawable.ic_face_id,
     "shieldCheck" to Res.drawable.ic_shield_check,
     "barChart" to Res.drawable.ic_bar_chart,
+    // Scripture rotation controls
+    "copy" to Res.drawable.ic_copy,
+    "refresh" to Res.drawable.ic_refresh,
 )
 
 /** TIcon — stroke icon tinted to [color]. Size in dp. */

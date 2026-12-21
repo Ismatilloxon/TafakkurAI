@@ -5,4 +5,12 @@
     <color name="surface_accent">#126344</color>
     <color name="surface_action_background">#E0EEE5</color>
     <color name="surface_ripple">#B9D8C5</color>
+    <!-- Chart colours. The data tints identify an axis; they never carry meaning on their own.
+         surface_separator is how absence is drawn: an untracked axis, a day with no record. -->
+    <color name="surface_separator">#29152C23</color>
+    <color name="surface_track">#14152C23</color>
+    <color name="surface_data_green">#4A7D3C</color>
+    <color name="surface_data_cyan">#266B8C</color>
+    <color name="surface_data_gold">#9A7320</color>
+    <color name="surface_data_purple">#68509A</color>
 </resources>

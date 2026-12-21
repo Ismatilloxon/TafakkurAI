@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verse / hadith of the moment.
+     The Arabic is an ImageView, not a TextView: a widget's text renders in the launcher's
+     process with the system face, which drops harakat. SurfaceArabicPainter typesets it here
+     in the bundled Amiri Quran face and hands it over as a bitmap. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/surface_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="@drawable/surface_widget_background">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/surface_icon" android:layout_width="30dp" android:layout_height="30dp"
+            android:layout_marginEnd="8dp" android:padding="6dp" android:src="@drawable/ic_surface_open"
+            android:tint="@color/surface_accent" android:background="@drawable/surface_action_background"
+            android:contentDescription="@null" />
+        <TextView android:id="@+id/surface_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="@string/app_name" android:textSize="16sp" android:textStyle="bold" android:textColor="@color/surface_accent" android:maxLines="1" android:ellipsize="end" />
+        <ImageButton android:id="@+id/surface_open" android:layout_width="48dp" android:layout_height="48dp"
+            android:src="@drawable/ic_surface_open" android:contentDescription="@string/surface_open" android:background="@drawable/surface_action_background" android:padding="14dp" />
+    </LinearLayout>
+    <!-- The citation: surah and ayah, or collection and report number. Always visible, because
+         an excerpt nobody can look up is not a quotation. -->
+    <TextView android:id="@+id/surface_citation" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/surface_secondary_text" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="2dp" />
+    <ImageView android:id="@+id/surface_arabic" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:adjustViewBounds="true" android:layout_marginTop="8dp" android:contentDescription="@null" android:visibility="gone" />
+    <TextView android:id="@+id/surface_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/surface_text" android:textSize="14sp" android:lineSpacingMultiplier="1.25" android:maxLines="4" android:ellipsize="end" android:layout_marginTop="8dp" />
+    <!-- The scope notice for a hadith, and the translator attribution for a verse. -->
+    <TextView android:id="@+id/surface_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/surface_secondary_text" android:textSize="11sp" android:maxLines="3" android:ellipsize="end" android:layout_marginTop="6dp" android:visibility="gone" />
+    <LinearLayout tools:ignore="UselessLeaf" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+</LinearLayout>

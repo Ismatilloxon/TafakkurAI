@@ -147,12 +147,12 @@ private fun ErrorBanner(text: String, modifier: Modifier, onDismiss: () -> Unit)
     val c = LocalTf.current
     val close = tr("common.close")
     Row(
-        modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(14.dp)).background(c.card2)
-            .border(1.dp, c.danger.soft(0.5f), RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(12.dp)).background(c.card2)
+            .border(1.dp, c.danger.soft(0.5f), RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TfIcon("zap", size = 16, color = c.danger)
-        TfText(text, color = c.fg, size = 14f, lineHeight = 1.35f, modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp))
+        TfText(text, color = c.fg, size = 13f, lineHeight = 1.35f, modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp))
         Box(
             Modifier.size(44.dp).then(pressScale(onDismiss, 0.9f)).semantics { role = Role.Button; contentDescription = close },
             contentAlignment = Alignment.Center,
@@ -174,7 +174,7 @@ private fun PageScaffold(
 ) {
     Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScrollIfNeeded().padding(top = 18.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScrollIfNeeded().padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             WizardTitle(step, steps, title, detail)
@@ -182,7 +182,7 @@ private fun PageScaffold(
         }
         if (primary != null) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                footerNote?.let { TfText(it, color = LocalTf.current.fg3, size = 12.5f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                footerNote?.let { TfText(it, color = LocalTf.current.fg3, size = 12f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 TfPrimaryButton(primary, onPrimary, Modifier.fillMaxWidth(), enabled = primaryEnabled)
             }
         }
@@ -204,27 +204,27 @@ private fun ChoosePage(source: ImportSource, step: Int, steps: Int, busy: Boolea
         primaryEnabled = !busy, onPrimary = pick,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp)).background(c.bg1)
-                .border(1.dp, c.line, RoundedCornerShape(20.dp)).then(if (busy) Modifier else pressScale(pick, 0.985f))
-                .padding(28.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(c.bg1)
+                .then(if (busy) Modifier else pressScale(pick, 0.985f))
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val icon = when (source) {
                 ImportSource.SPREADSHEET -> "list"
                 ImportSource.PDF -> "fileText"
                 ImportSource.IMAGE -> "camera"
             }
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(c.accent.soft(0.14f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(c.accent.soft(0.14f)), contentAlignment = Alignment.Center) {
                 TfIcon(icon, size = 28, color = c.accent)
             }
-            TfText(tr("flashcards.import.$key.formats"), color = c.fg2, size = 14f, align = TextAlign.Center, lineHeight = 1.4f)
+            TfText(tr("flashcards.import.$key.formats"), color = c.fg2, size = 13f, align = TextAlign.Center, lineHeight = 1.4f)
         }
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (1..3).forEach { i ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                    TfIcon("check", size = 14, color = c.green, modifier = Modifier.padding(top = 3.dp))
-                    TfText(tr("flashcards.import.$key.tip$i"), color = c.fg2, size = 14f, lineHeight = 1.4f)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                    TfIcon("check", size = 14, color = c.green, modifier = Modifier.padding(top = 2.dp))
+                    TfText(tr("flashcards.import.$key.tip$i"), color = c.fg2, size = 13f, lineHeight = 1.4f)
                 }
             }
         }
@@ -270,23 +270,23 @@ private fun MapPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -> 
                 val name = heading.ifBlank { tr("flashcards.import.map.column", columnLetter(col)) }
                 val roleLabel = tr("flashcards.import.role.${columnRole.name.lowercase()}")
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card).border(1.dp, c.hair, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
                         .then(pressScale({ onEvent(FlashcardImportEvent.CycleRole(col)) }, 0.985f))
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
                             contentDescription = "$name. $sample"
                             stateDescription = roleLabel
                         }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
                         TfText(name, color = c.fg, size = 15f, weight = FontWeight.Medium, maxLines = 1)
                         if (sample.isNotBlank()) TfText(sample, color = c.fg3, size = 13f, maxLines = 1)
                     }
                     val tint = roleColor(columnRole)
-                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(tint.soft(0.14f)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(tint.soft(0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                         TfText(roleLabel, color = tint, size = 13f, weight = FontWeight.SemiBold)
                     }
                 }
@@ -294,18 +294,18 @@ private fun MapPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -> 
             TfText(tr("flashcards.import.map.tap_hint"), color = c.fg4, size = 12f)
         }
         issueText?.let {
-            TfText(it, color = c.danger, size = 14f, modifier = Modifier.padding(horizontal = 20.dp))
+            TfText(it, color = c.danger, size = 13f, modifier = Modifier.padding(horizontal = 20.dp))
         }
         if (preview.drafts.isNotEmpty()) {
             FcSectionLabel(tr("flashcards.import.map.preview"))
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 preview.drafts.take(3).forEach { d ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2).padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        TfText(d.front, color = c.fg, size = 14f, weight = FontWeight.Medium, maxLines = 2, modifier = Modifier.weight(1f))
-                        TfText(d.back, color = c.fg2, size = 14f, maxLines = 2, modifier = Modifier.weight(1f))
+                        TfText(d.front, color = c.fg, size = 13f, weight = FontWeight.Medium, maxLines = 2, modifier = Modifier.weight(1f))
+                        TfText(d.back, color = c.fg2, size = 13f, maxLines = 2, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -346,9 +346,9 @@ private fun PagesPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -
         primary = tr("flashcards.import.pdf.extract"), onPrimary = onNext,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(c.card)
-                .border(1.dp, c.hair, RoundedCornerShape(18.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(c.card)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PageStepper(tr("flashcards.import.pdf.from"), pdf.fromPage, { onEvent(FlashcardImportEvent.PageRange(it, pdf.toPage.coerceAtLeast(it))) })
             PageStepper(tr("flashcards.import.pdf.to"), pdf.toPage, { onEvent(FlashcardImportEvent.PageRange(pdf.fromPage, it)) })
@@ -356,17 +356,17 @@ private fun PagesPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) -
                 FcChip(tr("flashcards.import.pdf.all_pages"), pdf.fromPage == 1 && pdf.toPage == pdf.pageCount, { onEvent(FlashcardImportEvent.PageRange(1, pdf.pageCount)) })
             }
         }
-        TfText(tr("flashcards.import.pdf.pairs_hint"), color = c.fg3, size = 13.5f, lineHeight = 1.4f, modifier = Modifier.padding(horizontal = 20.dp))
+        TfText(tr("flashcards.import.pdf.pairs_hint"), color = c.fg3, size = 13f, lineHeight = 1.4f, modifier = Modifier.padding(horizontal = 20.dp))
     }
 }
 
 @Composable
 private fun PageStepper(label: String, value: Int, onChange: (Int) -> Unit) {
     val c = LocalTf.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TfText(label, color = c.fg, size = 15f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
         com.example.tafakkurai.ui.components.TfIconButton("chevronLeft", tr("flashcards.import.pdf.previous_page"), { onChange(value - 1) })
-        TfText("$value", color = c.fg, size = 18f, weight = FontWeight.Bold, family = Fonts.mono, align = TextAlign.Center, modifier = Modifier.width(48.dp))
+        TfText("$value", color = c.fg, size = 17f, weight = FontWeight.Bold, family = Fonts.mono, align = TextAlign.Center, modifier = Modifier.width(48.dp))
         com.example.tafakkurai.ui.components.TfIconButton("chevronRight", tr("flashcards.import.pdf.next_page"), { onChange(value + 1) })
     }
 }
@@ -390,7 +390,7 @@ private fun ProcessPage(s: FlashcardImportState, step: Int, steps: Int, onRetry:
                     StepStatus.FAILED -> "x" to c.danger
                 }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card).padding(14.dp)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card).padding(12.dp)
                         .semantics(mergeDescendants = true) { stateDescription = statusText },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -421,7 +421,7 @@ private fun HighlightsPage(s: FlashcardImportState, onEvent: (FlashcardImportEve
                 FcChip(tr(if (image.phrases.all { it.selected }) "flashcards.import.select_none" else "flashcards.import.select_all"), false, { onEvent(FlashcardImportEvent.ToggleAllPhrases) })
             }
         }
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             image.phrases.forEachIndexed { i, row ->
                 val unsure = row.confidence < ImageStep.LOW_CONFIDENCE
                 SelectRow(row.selected, { onEvent(FlashcardImportEvent.TogglePhrase(i)) }) {
@@ -439,14 +439,14 @@ private fun HighlightsPage(s: FlashcardImportState, onEvent: (FlashcardImportEve
 private fun SelectRow(selected: Boolean, onToggle: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card)
-            .border(1.dp, if (selected) c.accent.soft(0.4f) else c.hair, RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
+            .border(1.dp, if (selected) c.accent.soft(0.4f) else c.hair, RoundedCornerShape(12.dp))
             .then(pressScale(onToggle, 0.985f))
             .semantics(mergeDescendants = true) {
                 role = Role.Checkbox
                 toggleableState = ToggleableState(selected)
             }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -459,8 +459,8 @@ private fun SelectRow(selected: Boolean, onToggle: () -> Unit, content: @Composa
 private fun CheckBox(checked: Boolean) {
     val c = LocalTf.current
     Box(
-        Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (checked) c.accent else c.card3)
-            .border(1.dp, if (checked) c.accent else c.line, RoundedCornerShape(6.dp)),
+        Modifier.size(22.dp).clip(RoundedCornerShape(8.dp)).background(if (checked) c.accent else c.card3)
+            .border(1.dp, if (checked) c.accent else c.line, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center,
     ) { if (checked) TfIcon("check", size = 14, color = c.bg0) }
 }
@@ -474,7 +474,7 @@ private fun ReviewPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) 
     var tag by rememberSaveable { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().imePadding(), contentPadding = PaddingValues(top = 18.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().imePadding(), contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item(key = "title") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         WizardTitle(step, steps, tr("flashcards.import.review.title"), tr("flashcards.import.review.detail", s.drafts.size))
@@ -494,7 +494,7 @@ private fun ReviewPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) 
             }
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.selectedIncomplete > 0) {
-                    TfText(tr("flashcards.import.review.incomplete", s.selectedIncomplete), color = c.warn, size = 12.5f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    TfText(tr("flashcards.import.review.incomplete", s.selectedIncomplete), color = c.warn, size = 12f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
                 TfPrimaryButton(
                     tr("flashcards.import.review.create", s.selectedComplete),
@@ -504,7 +504,7 @@ private fun ReviewPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) 
             }
         }
         TfBottomSheet(visible = tagSheet, onDismiss = { tagSheet = false }, dismissLabel = tr("common.close")) {
-            TfText(tr("flashcards.import.review.tag_title"), color = c.fg, size = 18f, weight = FontWeight.Bold, modifier = Modifier.padding(4.dp))
+            TfText(tr("flashcards.import.review.tag_title"), color = c.fg, size = 17f, weight = FontWeight.Bold, modifier = Modifier.padding(4.dp))
             TfTextField(tag, { tag = it }, tr("flashcards.import.review.tag_placeholder"), onImeAction = {
                 onEvent(FlashcardImportEvent.TagSelected(tag)); tag = ""; tagSheet = false
             })
@@ -519,11 +519,11 @@ private fun ReviewPage(s: FlashcardImportState, onEvent: (FlashcardImportEvent) 
 private fun DraftEditor(row: DraftRow, onEvent: (FlashcardImportEvent) -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(c.card)
-            .border(1.dp, if (row.selected && !row.complete) c.warn.soft(0.5f) else c.hair, RoundedCornerShape(14.dp))
-            .padding(10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp)).background(c.card)
+            .border(1.dp, if (row.selected && !row.complete) c.warn.soft(0.5f) else c.hair, RoundedCornerShape(12.dp))
+            .padding(8.dp),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val label = tr(if (row.selected) "flashcards.import.review.deselect" else "flashcards.import.review.select", row.front)
         Box(
@@ -531,11 +531,11 @@ private fun DraftEditor(row: DraftRow, onEvent: (FlashcardImportEvent) -> Unit) 
                 .semantics { role = Role.Checkbox; toggleableState = ToggleableState(row.selected); contentDescription = label },
             contentAlignment = Alignment.Center,
         ) { CheckBox(row.selected) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TfTextField(row.front, { onEvent(FlashcardImportEvent.EditDraft(row.key, it, row.back)) }, tr("flashcards.card.front"))
             TfTextField(row.back, { onEvent(FlashcardImportEvent.EditDraft(row.key, row.front, it)) }, tr("flashcards.card.back"), singleLine = false)
             if (row.tags.isNotEmpty()) {
-                TfText(row.tags.filterNot { ':' in it }.joinToString(" · "), color = c.fg3, size = 11.5f, family = Fonts.mono, maxLines = 1)
+                TfText(row.tags.filterNot { ':' in it }.joinToString(" · "), color = c.fg3, size = 11f, family = Fonts.mono, maxLines = 1)
             }
         }
     }
@@ -551,10 +551,10 @@ private fun DonePage(created: Int, skipped: Int, onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.size(84.dp).clip(RoundedCornerShape(26.dp)).background(c.green.soft(0.14f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)).background(c.green.soft(0.14f)), contentAlignment = Alignment.Center) {
             TfIcon("checkCircle", size = 38, color = c.green)
         }
-        TfText(tr("flashcards.import.done.title", created), color = c.fg, size = 24f, weight = FontWeight.Bold, align = TextAlign.Center)
+        TfText(tr("flashcards.import.done.title", created), color = c.fg, size = 22f, weight = FontWeight.Bold, align = TextAlign.Center)
         TfText(
             if (skipped > 0) tr("flashcards.import.done.skipped", skipped) else tr("flashcards.import.done.detail"),
             color = c.fg2, size = 15f, align = TextAlign.Center, lineHeight = 1.4f,

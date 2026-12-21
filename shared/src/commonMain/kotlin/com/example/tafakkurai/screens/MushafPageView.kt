@@ -81,21 +81,21 @@ fun MushafPageView(
                     Box(
                         Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onShowTranslation)
                             .padding(12.dp),
-                    ) { TfText(label, color = MushafColors.ink, size = 14f) }
+                    ) { TfText(label, color = MushafColors.ink, size = 13f) }
                 }
                 page == null || state.isLoading -> LoadingState(tr("quran.mushaf.opening"))
                 lines.isEmpty() -> EmptyState(tr("quran.reader.text_unavailable"))
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 5.dp, end = 5.dp, bottom = 12.dp),
+                    contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 12.dp),
                 ) {
                     items(lines, key = { it.number }, contentType = { it::class.simpleName }) { line ->
                         Column {
                             when (line) {
                                 is MushafLine.SurahBanner -> SurahBanner(line.surahNumber)
                                 is MushafLine.Basmala -> TfText(
-                                    mushaf.basmala, color = MushafColors.ink, size = 26f,
+                                    mushaf.basmala, color = MushafColors.ink, size = 28f,
                                     family = Fonts.serif, lineHeight = 1.8f, align = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
                                 )
@@ -115,25 +115,25 @@ fun MushafPageView(
 @Composable
 private fun PageHeading(state: MushafUiState, surahNumber: Int) {
     Row(
-        Modifier.fillMaxWidth().background(MushafColors.header).padding(horizontal = 12.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().background(MushafColors.header).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             TfText(state.page?.juzNumber?.let { tr("quran.mushaf.juz", it) } ?: "", color = MushafColors.ink, size = 16f)
         }
         val pageLabel = state.pageNumber?.let { tr("quran.mushaf.page_a11y", it) }.orEmpty()
         TfText(
-            state.pageNumber?.toString().orEmpty(), color = MushafColors.ink, size = 21f,
+            state.pageNumber?.toString().orEmpty(), color = MushafColors.ink, size = 20f,
             family = Fonts.serif, modifier = Modifier.semantics { contentDescription = pageLabel },
         )
         Box(
-            Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(MushafColors.paper.copy(alpha = 0.7f))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             TfText(surahOf(surahNumber)?.nameEnglish.orEmpty(), color = MushafColors.ink, size = 16f, maxLines = 1)
@@ -145,16 +145,16 @@ private fun PageHeading(state: MushafUiState, surahNumber: Int) {
 private fun SurahBanner(surahNumber: Int) {
     TfText(
         surahOf(surahNumber)?.nameArabic.orEmpty(),
-        color = MushafColors.ink, size = 26f, family = Fonts.serif,
+        color = MushafColors.ink, size = 28f, family = Fonts.serif,
         align = TextAlign.Center, lineHeight = 1.6f,
-        modifier = Modifier.fillMaxWidth().background(MushafColors.header.copy(alpha = 0.35f)).padding(14.dp),
+        modifier = Modifier.fillMaxWidth().background(MushafColors.header.copy(alpha = 0.35f)).padding(12.dp),
     )
 }
 
 @Composable
 private fun PageTurnBar(state: MushafUiState, onPrevious: () -> Unit, onNext: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -28,6 +28,7 @@ import com.example.tafakkurai.ui.components.PlatformNestedBackHandler
 import com.example.tafakkurai.ui.components.TfSearchField
 import org.koin.mp.KoinPlatform.getKoin
 import kotlin.math.roundToInt
+import com.example.tafakkurai.ui.components.TfEmptyState
 
 /**
  * The Habits module.
@@ -292,12 +293,12 @@ private fun ContextMenuHeader(habit: Habit, stats: HabitStats) {
     val tint = c.named(habit.colorKey)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(c.card2)
-            .border(0.5.dp, c.line, RoundedCornerShape(14.dp))
-            .padding(horizontal = 15.dp, vertical = 13.dp),
+            
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconBadge(habit.icon, tint, size = 38, iconSize = 19, soft = tint.soft(0.18f))
         Column {
@@ -364,10 +365,10 @@ private fun HabitsHome(
     Column(Modifier.fillMaxSize()) {
         // header
         Row(
-            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp),
+            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.then(pressScale(onExit, 0.9f)).padding(6.dp)) {
+            Box(Modifier.then(pressScale(onExit, 0.9f)).padding(4.dp)) {
                 TfIcon("chevronLeft", size = 22, color = accent)
             }
             Spacer(Modifier.weight(1f))
@@ -381,16 +382,15 @@ private fun HabitsHome(
         ) {
             // ── hero ─────────────────────────────────────────────────────────
             Box(Modifier.fillMaxWidth()) {
-                HeroGlow(accent, Modifier.fillMaxWidth().height(260.dp).align(Alignment.TopCenter))
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                     Overline(tr("habits.home.overline", localizedHabitDay(today, today)), c.gold)
                     TfText(
-                        tr("habits.title"), color = c.fg, size = 32f, weight = FontWeight.Bold,
-                        family = Fonts.display, letterSpacing = 0.3f,
-                        modifier = Modifier.padding(top = 6.dp),
+                        tr("habits.title"), color = c.fg, size = 34f, weight = FontWeight.Bold,
+                        letterSpacing = 0.3f,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 14.dp),
+                        Modifier.fillMaxWidth().padding(top = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
@@ -398,16 +398,16 @@ private fun HabitsHome(
                             Row(verticalAlignment = Alignment.Bottom) {
                                 CountUp(doneToday.toFloat(), c.fg, size = 34f)
                                 TfText(
-                                    "/${dueToday.size}", color = c.fg3, size = 19f,
-                                    weight = FontWeight.SemiBold, family = Fonts.display,
+                                    "/${dueToday.size}", color = c.fg3, size = 20f,
+                                    weight = FontWeight.SemiBold,
                                 )
                             }
                             TfText(
-                                tr("habits.home.percent_today", (percent * 100).roundToInt()), color = accent, size = 10f,
+                                tr("habits.home.percent_today", (percent * 100).roundToInt()), color = accent, size = 11f,
                                 family = Fonts.mono, letterSpacing = 0.8f,
                             )
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             HeroStat("flame", tr("habits.stats.current"), habitDays(streaks.first), c.gold)
                             HeroStat("star", tr("habits.stats.longest"), habitDays(streaks.second), c.gold)
                             HeroStat("target", tr("habits.stats.consistency"), "$consistency/100", c.green)
@@ -421,7 +421,7 @@ private fun HabitsHome(
                             streaks.first > 1 -> tr("habits.home.remaining_streak", remaining, streaks.first)
                             else -> tr("habits.home.remaining_restart", remaining)
                         },
-                        color = c.fg2, size = 13.5f, lineHeight = 1.5f, align = TextAlign.Center,
+                        color = c.fg2, size = 13f, lineHeight = 1.5f, align = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     )
                 }
@@ -430,7 +430,7 @@ private fun HabitsHome(
             // ── quick nav ────────────────────────────────────────────────────
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 QuickNav("lineChart", tr("habits.nav.stats"), c.cyan, Modifier.weight(1f)) { onNav("stats") }
                 QuickNav("calendar", tr("habits.nav.calendar"), c.gold, Modifier.weight(1f)) { onNav("calendar") }
@@ -461,7 +461,7 @@ private fun HabitsHome(
             Row(
                 Modifier.fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HOME_FILTERS.forEach { (key, labelKey) ->
@@ -474,10 +474,9 @@ private fun HabitsHome(
             }
 
             when {
-                shown.isEmpty() -> TfText(
-                    tr("habits.filter.empty"),
-                    color = c.fg3, size = 14f, align = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 48.dp),
+                shown.isEmpty() -> TfEmptyState(
+                    title = tr("habits.filter.empty"),
+                    icon = "repeat",
                 )
 
                 filter == "all" && query.isEmpty() -> {
@@ -488,21 +487,23 @@ private fun HabitsHome(
                         if (items.isEmpty()) return@forEach
                         val slotDone = items.count { stats[it.id]?.isDoneToday == true }
                         Row(
-                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            TfIcon(slot.icon, size = 15, color = c.fg3)
-                            TfText(
-                                tr(slot.labelKey).uppercase(), color = c.fg3, size = 11f,
-                                weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.8f,
-                            )
-                            TfText("$slotDone/${items.size}", color = c.fg4, size = 11f, family = Fonts.mono)
-                            if (slotDone == items.size) TfIcon("checkCircle", size = 14, color = c.green)
+                            // A section heading in the platform's own role: sentence case, the
+                            // footnote size, with the count beside it rather than a tracked-out
+                            // monospace label shouting the time of day.
+                            TfIcon(slot.icon, size = 14, color = c.labelSecondary)
+                            TfText(tr(slot.labelKey), T.sectionHeader, c.labelSecondary)
+                            TfText("$slotDone/${items.size}", T.footnote, c.labelTertiary)
+                            if (slotDone == items.size) {
+                                TfIcon("checkCircle", size = 14, color = c.success)
+                            }
                         }
                         Column(
                             Modifier.padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items.forEach { h ->
                                 HabitRow(h, stats[h.id] ?: HabitStats(h.id), onToggle, onOpen, onLongPress, onSkip)
@@ -512,8 +513,8 @@ private fun HabitsHome(
                 }
 
                 else -> Column(
-                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     shown.forEach { h ->
                         HabitRow(h, stats[h.id] ?: HabitStats(h.id), onToggle, onOpen, onLongPress, onSkip)
@@ -525,7 +526,7 @@ private fun HabitsHome(
                 HabitSection(tr("habits.section.paused"), modifier = Modifier.padding(horizontal = 20.dp))
                 Column(
                     Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     store.paused.forEach { h ->
                         PausedRow(h, stats[h.id] ?: HabitStats(h.id)) { store.resume(h.id) }
@@ -538,11 +539,11 @@ private fun HabitsHome(
     if (!reordering) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Row(
-                Modifier.padding(bottom = 30.dp)
+                Modifier.padding(bottom = 32.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Brush.linearGradient(listOf(accent, c.purple)))
+                    .background(accent)
                     .then(pressScale(onCreate, 0.95f))
-                    .padding(horizontal = 22.dp, vertical = 13.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -567,14 +568,14 @@ private fun HeaderToggle(icon: String, on: Boolean, accent: Color, onClick: () -
 @Composable
 private fun HeroStat(icon: String, label: String, value: String, tint: Color) {
     val c = LocalTf.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(tint.soft(0.14f)),
+            Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(tint.soft(0.14f)),
             contentAlignment = Alignment.Center,
         ) { TfIcon(icon, size = 15, color = tint) }
         Column {
-            TfText(label.uppercase(), color = c.fg3, size = 9f, family = Fonts.mono, letterSpacing = 0.6f)
-            TfText(value, color = c.fg, size = 13.5f, weight = FontWeight.Bold)
+            TfText(label, color = c.fg3, size = 13f)
+            TfText(value, color = c.fg, size = 13f, weight = FontWeight.Bold)
         }
     }
 }
@@ -584,13 +585,13 @@ private fun QuickNav(icon: String, label: String, tint: Color, modifier: Modifie
     val c = LocalTf.current
     Column(
         modifier
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(c.card)
-            .border(0.5.dp, c.sep, RoundedCornerShape(15.dp))
+            
             .then(pressScale(onClick, 0.97f))
-            .padding(vertical = 13.dp),
+            .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TfIcon(icon, size = 20, color = tint)
         TfText(label, color = c.fg2, size = 12f, weight = FontWeight.SemiBold)
@@ -639,7 +640,7 @@ private fun HomeNudge(
         action = tr(if (risk >= 3) "habits.action.open" else "habits.action.set_reminder"),
         onAction = { onAct(target) },
         compact = true,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }
 
@@ -681,11 +682,11 @@ private fun HabitRow(
     ) {
         Row(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Brush.verticalGradient(listOf(c.card2, c.card)))
-                .border(0.5.dp, if (done) tint.soft(0.45f) else c.hair, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(c.card2)
+                .border(0.5.dp, if (done) tint.soft(0.45f) else c.hair, RoundedCornerShape(16.dp))
                 .then(pressScale({ onOpen(habit) }, 0.99f))
-                .padding(horizontal = 14.dp, vertical = 13.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -701,7 +702,7 @@ private fun HabitRow(
                     size = 15f, weight = FontWeight.SemiBold, maxLines = 1,
                 )
                 Row(
-                    Modifier.padding(top = 3.dp),
+                    Modifier.padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -740,14 +741,14 @@ private fun PausedRow(habit: Habit, stats: HabitStats, onResume: () -> Unit) {
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(c.card)
-            .border(0.5.dp, c.sep, RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconBadge(habit.icon, c.fg3, size = 34, iconSize = 17, soft = c.fg4)
         Column(Modifier.weight(1f)) {
-            TfText(habit.name, color = c.fg2, size = 14.5f, weight = FontWeight.Medium)
+            TfText(habit.name, color = c.fg2, size = 15f, weight = FontWeight.Medium)
             TfText(
                 tr("habits.paused.streak_held", stats.current),
                 color = c.fg3, size = 11f, family = Fonts.mono,
@@ -789,15 +790,15 @@ private fun ReorderList(habits: List<Habit>, onCommit: (List<String>) -> Unit) {
             val lifted = dragging == id
             Row(
                 Modifier.fillMaxWidth().height(58.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (lifted) c.card3 else c.card)
-                    .border(0.5.dp, if (lifted) tint.soft(0.5f) else c.sep, RoundedCornerShape(14.dp))
+                    .border(0.5.dp, if (lifted) tint.soft(0.5f) else c.sep, RoundedCornerShape(12.dp))
                     .padding(start = 12.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IconBadge(h.icon, tint, size = 34, iconSize = 17, soft = tint.soft(0.16f))
-                TfText(h.name, color = c.fg, size = 14.5f, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TfText(h.name, color = c.fg, size = 15f, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 TfText(h.timeLocal.ifBlank { tr("habits.time.all_day") }, color = c.fg3, size = 11f, family = Fonts.mono)
                 DragHandle(
                     onStart = { dragging = id },
@@ -824,7 +825,7 @@ private fun DragHandle(onStart: () -> Unit, onMove: (Int) -> Unit, onEnd: () -> 
     val strideDp = 66f
     Box(
         Modifier
-            .padding(horizontal = 4.dp, vertical = 10.dp)
+            .padding(horizontal = 4.dp, vertical = 8.dp)
             .verticalDrag(
                 onStart = {
                     accumulated = 0f

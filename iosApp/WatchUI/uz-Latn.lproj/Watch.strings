@@ -1,0 +1,17 @@
+"next" = "Keyingi namoz";
+"next.description" = "Namoz vaqti va ungacha qolgan vaqt.";
+"today" = "Namoz vaqtlari";
+"today.description" = "Bugungi besh mahal namoz vaqti.";
+"refresh" = "Namoz vaqtlarini yangilash uchun iPhone’da TafakkurAI’ni oching.";
+"error" = "Yangilanmadi. iPhone’da TafakkurAI’ni qayta oching.";
+"summary.refresh" = "Yangilash uchun iPhone’da TafakkurAI’ni oching.";
+"summary.description" = "TafakkurAI’dagi qisqa ma’lumotlar.";
+"surface.today.title" = "Bugungi reja";
+"surface.quran.title" = "Qurʼonni davom ettirish";
+"surface.habits.title" = "Odatlar";
+"surface.dhikr.title" = "Zikr va azkor";
+"surface.reviews.title" = "Takrorlash vaqti";
+"surface.learning.title" = "Oʻquv maqsadlari";
+"surface.journal.title" = "Tafakkur";
+"surface.finance.title" = "Byudjet va jamgʻarma";
+"surface.balance.title" = "Kunlik muvozanat";

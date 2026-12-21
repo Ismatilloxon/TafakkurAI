@@ -34,6 +34,15 @@ import com.example.tafakkurai.screens.HPAD
 import com.example.tafakkurai.screens.InsetCard
 import com.example.tafakkurai.sleep.*
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfButtonSize
+import com.example.tafakkurai.ui.components.TfEmptyState
+import com.example.tafakkurai.ui.components.TfInlineError
+import com.example.tafakkurai.ui.components.TfPlainButton
+import com.example.tafakkurai.ui.components.TfPrimaryButton
+import com.example.tafakkurai.ui.components.TfSkeleton
 
 /**
  * The Sleep & Rest component kit.
@@ -140,7 +149,7 @@ fun SleepRing(
 
             drawArc(c.card3, -90f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             drawArc(
-                brush = Brush.sweepGradient(listOf(color.copy(alpha = 0.55f), color, color)),
+                color = color,
                 startAngle = -90f,
                 sweepAngle = 360f * progress,
                 useCenter = false,
@@ -193,17 +202,17 @@ fun DualScoreRing(
             ring(stroke / 2f, sleepProgress, sleepColor)
             ring(stroke / 2f + stroke + gap, recoveryProgress, recoveryColor)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            TfText("${sleep.value}", color = c.fg, size = 40f, weight = FontWeight.Bold, family = Fonts.mono)
-            TfText(tr("sleep.score.sleep"), color = c.fg3, size = 10.5f, family = Fonts.mono, letterSpacing = 0.6f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TfText("${sleep.value}", color = c.fg, size = 34f, weight = FontWeight.Bold, family = Fonts.mono)
+            TfText(tr("sleep.score.sleep"), color = c.fg3, size = 11f, family = Fonts.mono, letterSpacing = 0.6f)
             if (recovery.hasBaseline) {
                 Row(
-                    Modifier.padding(top = 3.dp),
+                    Modifier.padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(recoveryColor))
-                    TfText(tr("sleep.score.recovery_value", recovery.value), color = c.fg2, size = 11.5f, family = Fonts.mono)
+                    TfText(tr("sleep.score.recovery_value", recovery.value), color = c.fg2, size = 11f, family = Fonts.mono)
                 }
             }
         }
@@ -286,11 +295,11 @@ fun SleepTimeline(
         ) {
             TfText(
                 SleepTime.formatClockAt(windowStart, use24Hour),
-                color = c.fg3, size = 10.5f, family = Fonts.mono,
+                color = c.fg3, size = 11f, family = Fonts.mono,
             )
             TfText(
                 SleepTime.formatClockAt(windowEnd, use24Hour),
-                color = c.fg3, size = 10.5f, family = Fonts.mono,
+                color = c.fg3, size = 11f, family = Fonts.mono,
             )
         }
     }
@@ -305,13 +314,13 @@ fun SleepTimelineLegend(showUnknown: Boolean = false) {
         if (showUnknown) add(SleepStage.UNKNOWN)
     }
     Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         stages.forEach { stage ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(stageColor(stage)))
                 TfText(stageLabel(stage), color = c.fg3, size = 11f)
@@ -336,9 +345,9 @@ fun StageCard(
     val inRange = healthyRange == null || percent in healthyRange
 
     Card(Modifier.fillMaxWidth(), pad = 14) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-            TfText(stageLabel(stage), color = c.fg, size = 14f, weight = FontWeight.SemiBold)
+            TfText(stageLabel(stage), color = c.fg, size = 13f, weight = FontWeight.SemiBold)
             Box(Modifier.weight(1f)) {
                 if (healthyRange != null) {
                     TfText(
@@ -348,7 +357,7 @@ fun StageCard(
                             tr("sleep.stage.outside_range", healthyRange.first, healthyRange.last)
                         },
                         color = if (inRange) c.fg3 else c.warn,
-                        size = 11.5f,
+                        size = 11f,
                     )
                 }
             }
@@ -358,7 +367,7 @@ fun StageCard(
         ProgressBar(
             value = share.toFloat().coerceIn(0f, 1f),
             color = color,
-            modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
     }
 }
@@ -379,9 +388,9 @@ fun StatisticCard(
     Card(modifier, pad = 14) {
         Overline(label)
         Row(
-            Modifier.padding(top = 6.dp),
+            Modifier.padding(top = 4.dp),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             TfText(value, color = accent ?: c.fg, size = 22f, weight = FontWeight.Bold, family = Fonts.mono)
             if (trend != null) {
@@ -390,11 +399,11 @@ fun StatisticCard(
                     TrendDirection.DECLINING -> "trendingDown" to c.danger
                     TrendDirection.STABLE -> "arrowRight" to c.fg3
                 }
-                Box(Modifier.padding(bottom = 3.dp)) { TfIcon(icon, size = 14, color = tint) }
+                Box(Modifier.padding(bottom = 2.dp)) { TfIcon(icon, size = 14, color = tint) }
             }
         }
         if (caption != null) {
-            TfText(caption, color = c.fg3, size = 11.5f, lineHeight = 1.35f, modifier = Modifier.padding(top = 3.dp))
+            TfText(caption, color = c.fg3, size = 11f, lineHeight = 1.35f, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -541,9 +550,9 @@ fun SleepCalendarHeatmap(
     val cells: List<SleepDayPoint?> = List(leading) { null } + points
     val weeks = cells.chunked(7)
 
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         weeks.forEach { week ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(7) { day ->
                     val point = week.getOrNull(day)
                     val alpha = when {
@@ -554,7 +563,7 @@ fun SleepCalendarHeatmap(
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(if (alpha == 0f) c.card3.copy(alpha = 0.5f) else accent.copy(alpha = alpha))
                             .then(
                                 if (point != null && point.hasSession && onSelect != null) {
@@ -588,13 +597,13 @@ fun RecommendationCard(
     Card(modifier.fillMaxWidth(), pad = 15) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(recommendation.icon, accent, size = 38, iconSize = 19)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                TfText(title, color = c.fg, size = 14.5f, weight = FontWeight.SemiBold, lineHeight = 1.3f)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TfText(title, color = c.fg, size = 15f, weight = FontWeight.SemiBold, lineHeight = 1.3f)
                 TfText(body, color = c.fg2, size = 13f, lineHeight = 1.5f)
                 Row(
                     Modifier.padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TfIcon("barChart", size = 11, color = c.fg3)
                     // The number that fired the rule, verbatim. Advice you can audit is
@@ -604,15 +613,15 @@ fun RecommendationCard(
                 if (recommendation.actionRoute != null) {
                     Row(
                         Modifier
-                            .padding(top = 6.dp)
-                            .clip(RoundedCornerShape(9.dp))
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(accent.soft(0.18f))
                             .then(pressScale(onAction, 0.96f))
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        TfText(tr("sleep.coach.${recommendation.id}.action"), color = accent, size = 12.5f, weight = FontWeight.SemiBold)
+                        TfText(tr("sleep.coach.${recommendation.id}.action"), color = accent, size = 12f, weight = FontWeight.SemiBold)
                         TfIcon("arrowRight", size = 12, color = accent)
                     }
                 }
@@ -690,7 +699,7 @@ fun RoutineStepRow(
                     TfText(
                         tr("sleep.routine.step.${step.id}.title"),
                         color = if (done) c.fg3 else c.fg,
-                        size = 14.5f,
+                        size = 15f,
                         weight = FontWeight.SemiBold,
                     )
                     TfText(
@@ -706,28 +715,28 @@ fun RoutineStepRow(
                     TfText(
                         step.arabic,
                         color = if (done) c.fg3 else c.fg,
-                        size = 19f,
+                        size = 20f,
                         family = Fonts.serif,
                         lineHeight = 1.7f,
                         align = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     )
                 }
                 if (step.arabic != null) {
                     TfText(
                         tr("sleep.routine.step.${step.id}.transliteration"),
                         color = c.fg2,
-                        size = 12.5f,
+                        size = 12f,
                         lineHeight = 1.45f,
                     )
                 }
                 if (step.hasTranslation) {
-                    TfText("“${tr("sleep.routine.step.${step.id}.translation")}”", color = c.fg2, size = 12.5f, lineHeight = 1.45f)
+                    TfText("“${tr("sleep.routine.step.${step.id}.translation")}”", color = c.fg2, size = 12f, lineHeight = 1.45f)
                 }
                 TfText(tr("sleep.routine.step.${step.id}.detail"), color = c.fg3, size = 12f, lineHeight = 1.45f)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (step.source != null) {
-                        TfText(step.source, color = c.fg3, size = 10.5f, family = Fonts.mono)
+                        TfText(step.source, color = c.fg3, size = 11f, family = Fonts.mono)
                     }
                     if (step.quranRoute != null && onOpenQuran != null) {
                         Row(
@@ -735,7 +744,7 @@ fun RoutineStepRow(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            TfText(tr("sleep.routine.read"), color = accent, size = 11.5f, weight = FontWeight.SemiBold)
+                            TfText(tr("sleep.routine.read"), color = accent, size = 11f, weight = FontWeight.SemiBold)
                             TfIcon("arrowRight", size = 11, color = accent)
                         }
                     }
@@ -757,7 +766,7 @@ fun RoutineCard(
     val fraction by animateFloatAsState(progress.fraction, tween(500), label = "routine")
 
     InsetCard(pad = 16, onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(52.dp)) {
                     val stroke = 5.dp.toPx()
@@ -772,15 +781,15 @@ fun RoutineCard(
                     color = accent,
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                TfText(title, color = c.fg, size = 15.5f, weight = FontWeight.SemiBold)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                TfText(title, color = c.fg, size = 15f, weight = FontWeight.SemiBold)
                 TfText(
                     when {
                         progress.totalCount == 0 -> tr("sleep.routine.no_steps")
                         progress.isComplete -> tr("sleep.routine.complete_well_done")
                         else -> tr("sleep.routine.progress", progress.completedCount, progress.totalCount, progress.remainingSeconds / 60)
                     },
-                    color = c.fg2, size = 12.5f,
+                    color = c.fg2, size = 12f,
                 )
             }
             TfIcon("chevronRight", size = 18, color = c.fg3)
@@ -802,37 +811,27 @@ fun SleepEmptyState(
     onConnectHealth: () -> Unit,
     onLogManually: () -> Unit,
 ) {
-    val c = LocalTf.current
+    // The shared empty state, then the two ways out of it. Where health data is available,
+    // connecting it is the one filled button; logging a night by hand stays a plain action, so
+    // the reader is never offered two equally loud choices.
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 40.dp),
+        Modifier.fillMaxWidth().padding(horizontal = TfLayout.screenMargin),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(TfSpace.md),
     ) {
-        Box(
-            Modifier
-                .size(88.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(Brush.verticalGradient(listOf(c.purple.soft(0.22f), c.purple.soft(0.06f)))),
-            contentAlignment = Alignment.Center,
-        ) { TfIcon("moonStars", size = 40, color = c.purple) }
-
-        TfText(tr("sleep.empty.title"), color = c.fg, size = 21f, weight = FontWeight.Bold, family = Fonts.display, align = TextAlign.Center)
-        TfText(
-            tr("sleep.empty.body"),
-            color = c.fg2, size = 14f, lineHeight = 1.5f, align = TextAlign.Center,
+        TfEmptyState(
+            title = tr("sleep.empty.title"),
+            detail = tr("sleep.empty.body"),
+            icon = "moonStars",
         )
-
         if (healthAvailable) {
             SleepPrimaryButton(tr("sleep.health.connect"), onConnectHealth)
         }
-        Row(
-            Modifier.then(pressScale(onLogManually, 0.95f)).padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            TfIcon("plus", size = 15, color = c.accent)
-            TfText(tr("sleep.manual.log_night"), color = c.accent, size = 14f, weight = FontWeight.SemiBold)
-        }
+        TfPlainButton(
+            label = tr("sleep.manual.log_night"),
+            onClick = onLogManually,
+            icon = "plus",
+        )
     }
 }
 
@@ -840,59 +839,50 @@ fun SleepEmptyState(
 @Composable
 fun SleepLoadingState() {
     val c = LocalTf.current
+    val description = tr("sleep.loading.history")
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = HPAD.dp, vertical = 24.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin, vertical = TfSpace.xxl)
+            .semantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(TfSpace.md),
     ) {
-        Box(Modifier.size(168.dp).clip(CircleShape).background(c.card2))
-        repeat(3) {
-            Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(16.dp)).background(c.card2))
-        }
-        TfText(tr("sleep.loading.history"), color = c.fg3, size = 13f)
+        TfSkeleton(Modifier.size(168.dp), cornerRadius = 84.dp)
+        repeat(3) { TfSkeleton(Modifier.fillMaxWidth().height(64.dp)) }
+        TfText(description, T.footnote, c.labelSecondary)
     }
 }
 
 /** Error state. Always offers a retry, because every failure here is transient or a permission. */
 @Composable
 fun SleepErrorState(message: String, onRetry: () -> Unit) {
-    val c = LocalTf.current
-    InsetCard(pad = 16) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge("x", c.danger, size = 36, iconSize = 17)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                TfText(tr("sleep.error.sync_title"), color = c.fg, size = 14f, weight = FontWeight.SemiBold)
-                TfText(tr("sleep.error.sync_body"), color = c.fg3, size = 12f, lineHeight = 1.4f)
-            }
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(c.card3)
-                    .then(pressScale(onRetry, 0.95f))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-            ) { TfText(tr("common.retry"), color = c.accent, size = 12.5f, weight = FontWeight.SemiBold) }
-        }
-    }
+    TfInlineError(
+        message = tr("sleep.error.sync_title"),
+        modifier = Modifier.padding(horizontal = TfLayout.screenMargin),
+        retryLabel = tr("common.retry"),
+        onRetry = onRetry,
+    )
 }
 
 // ─────────────────────────────────────────────────────────── primitives
 
-/** Full-width primary action, matching the app's button weight. */
+/**
+ * The module's full-width primary action.
+ *
+ * It is the system's button now, kept under this name so the sleep screens read the same as
+ * before. The hand-built version used white text over the accent, which disappeared on the two
+ * light palettes where the accent is a pale ink.
+ */
 @Composable
 fun SleepPrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    val c = LocalTf.current
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (enabled) c.accent else c.card3)
-            .semantics { contentDescription = label; role = Role.Button }
-            .then(if (enabled) pressScale(onClick, 0.98f) else Modifier)
-            .padding(vertical = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        TfText(label, color = if (enabled) Color.White else c.fg3, size = 15f, weight = FontWeight.SemiBold)
-    }
+    TfPrimaryButton(
+        label = label,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        size = TfButtonSize.Large,
+    )
 }
 
 /** A labelled row inside a summary card. */
@@ -900,8 +890,8 @@ fun SleepPrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = tr
 fun SleepMetaRow(label: String, value: String, accent: Color? = null) {
     val c = LocalTf.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        TfText(label, color = c.fg3, size = 12.5f)
-        TfText(value, color = accent ?: c.fg2, size = 12.5f, family = Fonts.mono, weight = FontWeight.Medium)
+        TfText(label, color = c.fg3, size = 12f)
+        TfText(value, color = accent ?: c.fg2, size = 12f, family = Fonts.mono, weight = FontWeight.Medium)
     }
 }
 
@@ -912,15 +902,15 @@ fun ScoreBreakdown(components: List<ScoreComponent>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         components.forEach { component ->
             val tint = bandColor(ScoreBand.of(component.value))
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TfText(tr("sleep.score.${component.key}.label"), color = c.fg, size = 13.5f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    TfText(tr("sleep.score.${component.key}.label"), color = c.fg, size = 13f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     TfText("${(component.weight * 100).toInt()}%", color = c.fg3, size = 11f, family = Fonts.mono)
                     Spacer(Modifier.width(10.dp))
-                    TfText("${component.value}", color = tint, size = 14f, weight = FontWeight.Bold, family = Fonts.mono)
+                    TfText("${component.value}", color = tint, size = 13f, weight = FontWeight.Bold, family = Fonts.mono)
                 }
                 ProgressBar(component.value / 100f, tint, modifier = Modifier.fillMaxWidth())
-                TfText(localizedScoreDetail(component), color = c.fg3, size = 11.5f, lineHeight = 1.35f)
+                TfText(localizedScoreDetail(component), color = c.fg3, size = 11f, lineHeight = 1.35f)
             }
         }
     }

@@ -1,15 +1,14 @@
 package com.example.tafakkurai.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -17,9 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -32,19 +31,62 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.tafakkurai.i18n.tr
+import androidx.compose.ui.semantics.heading
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Primitives. Everything a screen draws goes through one of these, so a change
+// to press feedback, text rendering or surface treatment reaches the whole
+// product at once.
+// ─────────────────────────────────────────────────────────────────────────────
 
 // ── Text ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Renders a string in one of the system's text roles.
+ *
+ * This is the form new code uses: pick the role from [TfType] and let it carry size, line
+ * height, weight and tracking together, so a heading cannot drift a point away from its
+ * neighbour on another screen.
+ */
+@Composable
+fun TfText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    align: TextAlign? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        maxLines = maxLines,
+        overflow = overflow,
+        style = if (align != null) style.copy(color = color, textAlign = align) else style.copy(color = color),
+    )
+}
+
+/**
+ * The point-and-weight form kept for screens that have not yet moved to a text role.
+ *
+ * Takes the same arguments the previous kit did so existing call sites keep compiling and keep
+ * their intended size. New code should prefer the [TextStyle] overload above; this one cannot
+ * guarantee that two screens asking for "15f, Medium" mean the same thing.
+ *
+ * @param lineHeight a multiple of [size]; 0 leaves the font's own leading.
+ */
 @Composable
 fun TfText(
     text: String,
     color: Color,
     size: Float = 14f,
     weight: FontWeight = FontWeight.Normal,
-    family: FontFamily = Fonts.sans,
+    family: FontFamily = TfFonts.sans,
     lineHeight: Float = 0f,
     letterSpacing: Float = 0f,
     align: TextAlign = TextAlign.Start,
@@ -68,240 +110,463 @@ fun TfText(
     )
 }
 
-// ── Press feedback (button:active { scale .94 } in the prototype) ─────────────
+// ── Press feedback ───────────────────────────────────────────────────────────
+
+/**
+ * Press feedback for a control that has no fill of its own — a bar button, an inline link, a
+ * glyph. The platform's signal here is opacity, not movement.
+ */
 @Composable
-fun pressScale(onClick: () -> Unit, scaleTo: Float = 0.94f): Modifier {
+fun Modifier.tfPressable(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    role: Role = Role.Button,
+    contentDescription: String? = null,
+): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) scaleTo else 1f, tween(160))
-    return Modifier
-        .scale(scale)
-        .clickableNoRipple(interaction, onClick)
+    val reduced = rememberReducedMotionState()
+    val alpha by animateFloatAsState(
+        targetValue = if (pressed && enabled) TfPress.dimAlpha else 1f,
+        animationSpec = tween(if (reduced) 0 else TfMotion.quick, easing = TfMotion.easeOut),
+        label = "press-dim",
+    )
+    return this
+        .alpha(if (enabled) alpha else TfPress.dimAlpha)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick,
+        )
+        .semantics {
+            this.role = role
+            if (contentDescription != null) this.contentDescription = contentDescription
+        }
 }
 
+/**
+ * Press feedback for a row or card: the surface takes the palette's [TfColors.selection] tint
+ * while the finger is down and releases it on lift, which is how a list reports a tap on iOS.
+ *
+ * Draws its own background, so the caller should not also set one.
+ */
 @Composable
-private fun Modifier.clickableNoRipple(interaction: MutableInteractionSource, onClick: () -> Unit): Modifier =
-    this.clickable(
-        interactionSource = interaction,
-        indication = null,
-        onClick = onClick,
+fun Modifier.tfPressableSurface(
+    onClick: () -> Unit,
+    resting: Color,
+    enabled: Boolean = true,
+    contentDescription: String? = null,
+): Modifier {
+    val c = LocalTf.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduced = rememberReducedMotionState()
+    val fill by animateColorAsState(
+        targetValue = if (pressed && enabled) c.selection.compositeOver(resting) else resting,
+        animationSpec = tween(if (reduced) 0 else TfMotion.quick, easing = TfMotion.easeOut),
+        label = "press-fill",
     )
+    return this
+        .background(fill)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick,
+        )
+        .semantics {
+            role = Role.Button
+            if (contentDescription != null) this.contentDescription = contentDescription
+        }
+}
 
-// ── Card ─────────────────────────────────────────────────────────────────────
+/** Flattens a translucent tint onto an opaque base so no surface shows what is behind it. */
+private fun Color.compositeOver(base: Color): Color {
+    if (alpha >= 1f) return this
+    val a = alpha
+    return Color(
+        red = red * a + base.red * (1 - a),
+        green = green * a + base.green * (1 - a),
+        blue = blue * a + base.blue * (1 - a),
+        alpha = 1f,
+    )
+}
+
+/**
+ * The previous kit's press modifier, retained because several hundred call sites pass it.
+ *
+ * It no longer honours the scale it is handed. Callers asked for dips as deep as 0.9, which
+ * reads as a web button rather than an iOS control, so the system floors every press at
+ * [TfPress.subtle] and adds the opacity change the platform actually uses. Remove the argument
+ * as screens migrate; new code should call [tfPressable] or [tfPressableSurface].
+ */
+@Composable
+fun pressScale(onClick: () -> Unit, scaleTo: Float = TfPress.subtle): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduced = rememberReducedMotionState()
+    val floored = scaleTo.coerceAtLeast(TfPress.subtle)
+    val duration = if (reduced) 0 else TfMotion.quick
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) floored else 1f,
+        animationSpec = tween(duration, easing = TfMotion.easeOut),
+        label = "press-scale",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (pressed) 0.72f else 1f,
+        animationSpec = tween(duration, easing = TfMotion.easeOut),
+        label = "press-alpha",
+    )
+    return Modifier
+        .scale(scale)
+        .alpha(alpha)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            onClick = onClick,
+        )
+}
+
+// ── Surfaces ─────────────────────────────────────────────────────────────────
+
+/**
+ * A content surface.
+ *
+ * One flat fill, one radius, no border and no gradient. The previous card drew a vertical
+ * gradient and a hairline outline, which made every piece of content look like a separate
+ * floating object; grouping is the job of space and a section heading, and a card is for
+ * content that genuinely is one object.
+ *
+ * Prefer a grouped list ([com.example.tafakkurai.ui.components.TfSection]) when the content is
+ * a set of rows. Reach for a card only when it is a single composed thing — a summary, an
+ * entry, a chart.
+ */
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
     pad: Int = 16,
-    radius: Int = 16,
+    radius: Int = TfRadius.group.value.toInt(),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalTf.current
-    val base = Modifier
-        .clip(RoundedCornerShape(radius.dp))
-        .background(Brush.verticalGradient(listOf(c.card2, c.card)))
-        .border(0.5.dp, c.hair, RoundedCornerShape(radius.dp))
+    val shape = RoundedCornerShape(radius.dp)
+    val base = Modifier.clip(shape)
     Column(
-        modifier = (if (onClick != null) modifier.then(pressScale(onClick, 0.985f)) else modifier)
-            .then(base)
-            .padding(pad.dp),
+        modifier = if (onClick != null) {
+            modifier.then(base).tfPressableSurface(onClick, resting = c.surface)
+        } else {
+            modifier.then(base).background(c.surface)
+        }.padding(pad.dp),
         content = content,
     )
 }
 
-// ── Section title ─────────────────────────────────────────────────────────────
+// ── Headings ─────────────────────────────────────────────────────────────────
+
+/**
+ * A screen's large title, matching the platform's own.
+ *
+ * [serif] sets the title in the reading face, which belongs on scripture and reflection and
+ * nowhere else.
+ */
 @Composable
-fun SectionTitle(title: String, action: String? = null, onAction: () -> Unit = {}, serif: Boolean = false) {
+fun LargeTitle(
+    title: String,
+    subtitle: String? = null,
+    serif: Boolean = false,
+    right: @Composable (() -> Unit)? = null,
+) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(start = TfLayout.screenMargin, end = TfLayout.screenMargin, top = TfSpace.sm, bottom = TfSpace.md),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Column(Modifier.weight(1f)) {
+            // Title first, then the line that explains it. The explanation used to sit above the
+            // title as an eyebrow, so the smallest, palest text on the screen was the first thing
+            // read and the screen's own name came second.
+            TfText(
+                text = title,
+                style = if (serif) T.readingTitle.copy(fontSize = T.largeTitle.fontSize) else T.largeTitle,
+                color = c.label,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (subtitle != null) {
+                TfText(subtitle, T.subheadline, c.labelSecondary, Modifier.padding(top = TfSpace.xxs))
+            }
+        }
+        right?.let {
+            Box(Modifier.padding(start = TfSpace.md, bottom = TfSpace.xs)) { it() }
+        }
+    }
+}
+
+/**
+ * A heading above a group of content.
+ *
+ * Sentence case at footnote size in the secondary label colour — the platform's grouped section
+ * header. The previous version set it at 21–27pt bold, which competed with the screen title.
+ */
+@Composable
+fun SectionTitle(
+    title: String,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    serif: Boolean = false,
+) {
+    val c = LocalTf.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = TfLayout.screenMargin, end = TfLayout.screenMargin, bottom = TfLayout.headerGap),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
         TfText(
-            title,
-            color = c.fg,
-            size = if (serif) 27f else 21f,
-            weight = if (serif) FontWeight.Normal else FontWeight.Bold,
-            family = if (serif) Fonts.serif else Fonts.display,
-            letterSpacing = 0.3f,
+            text = title,
+            style = if (serif) T.readingTitle else T.title3,
+            color = c.label,
+            modifier = Modifier.weight(1f),
         )
         if (action != null) {
-            TfText(action, color = c.accent, size = 15f, modifier = pressScale(onAction, 0.9f))
+            TfText(
+                text = action,
+                style = T.subheadline,
+                color = c.accent,
+                modifier = Modifier
+                    .padding(start = TfSpace.md)
+                    .tfPressable(onAction, contentDescription = action),
+            )
         }
     }
 }
 
+/**
+ * A minor heading inside a section.
+ *
+ * Previously an uppercase monospace eyebrow. Capitals and letter-spacing were doing decorative
+ * work rather than carrying meaning, and they read as a template, so this is now the platform's
+ * grouped-section header: sentence case, footnote, secondary.
+ */
 @Composable
 fun Overline(text: String, color: Color? = null, modifier: Modifier = Modifier) {
     val c = LocalTf.current
-    TfText(text.uppercase(), color = color ?: c.fg3, size = 10f, weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.8f, modifier = modifier)
+    TfText(
+        text = text,
+        style = T.sectionHeader,
+        color = color ?: c.labelSecondary,
+        modifier = modifier,
+    )
 }
 
-// ── Progress bar ──────────────────────────────────────────────────────────────
+// ── Indicators ───────────────────────────────────────────────────────────────
+
+/**
+ * A determinate progress track.
+ *
+ * Reports its value to assistive technology, so progress is never conveyed by the fill alone.
+ */
 @Composable
-fun ProgressBar(value: Float, color: Color, height: Int = 5, modifier: Modifier = Modifier, track: Color? = null) {
+fun ProgressBar(
+    value: Float,
+    color: Color,
+    height: Int = 4,
+    modifier: Modifier = Modifier,
+    track: Color? = null,
+) {
     val c = LocalTf.current
-    val boundedValue = value.coerceIn(0f, 1f)
+    val bounded = value.coerceIn(0f, 1f)
     Box(
         modifier
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(boundedValue, 0f..1f) }
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(bounded, 0f..1f) }
             .height(height.dp)
-            .clip(RoundedCornerShape(height.dp))
-            .background(track ?: Color(120 / 255f, 130 / 255f, 150 / 255f, 0.22f))
+            .clip(TfShapes.full)
+            .background(track ?: c.fill),
     ) {
         Box(
             Modifier
-                .fillMaxWidth(boundedValue)
+                .fillMaxWidth(bounded)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(height.dp))
-                .background(color)
+                .clip(TfShapes.full)
+                .background(color),
         )
     }
 }
 
-// ── Pill ──────────────────────────────────────────────────────────────────────
+/**
+ * A small status capsule.
+ *
+ * Sentence case at footnote size. The previous version uppercased its label in a monospace
+ * face, which turned every status into a badge competing for attention.
+ */
 @Composable
-fun Pill(text: String, color: Color, soft: Color, modifier: Modifier = Modifier, leading: @Composable (() -> Unit)? = null) {
+fun Pill(
+    text: String,
+    color: Color,
+    soft: Color,
+    modifier: Modifier = Modifier,
+    leading: @Composable (() -> Unit)? = null,
+) {
     Row(
         modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(TfShapes.full)
             .background(soft)
-            .padding(horizontal = 9.dp, vertical = 3.dp),
+            .padding(horizontal = TfSpace.sm, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(TfSpace.xs),
     ) {
         leading?.invoke()
-        TfText(text.uppercase(), color = color, size = 10.5f, weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.3f)
+        TfText(text, T.caption1, color, maxLines = 1)
     }
 }
 
-// ── Icon badge ────────────────────────────────────────────────────────────────
+/**
+ * A tinted glyph that identifies a piece of content.
+ *
+ * Draws the glyph alone. The previous version wrapped every icon in a coloured rounded square,
+ * which scattered unrelated colour blocks across each screen; where that tile is genuinely the
+ * platform pattern — a Settings navigation row — [com.example.tafakkurai.ui.components.TfRowIcon]
+ * draws it systematically instead.
+ */
 @Composable
-fun IconBadge(name: String, color: Color, size: Int = 40, iconSize: Int = 20, soft: Color? = null) {
-    Box(
-        Modifier
-            .size(size.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(soft ?: color.soft()),
-        contentAlignment = Alignment.Center,
-    ) {
+fun IconBadge(
+    name: String,
+    color: Color,
+    size: Int = 40,
+    iconSize: Int = 20,
+    soft: Color? = null,
+) {
+    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
         TfIcon(name, size = iconSize, color = color)
     }
 }
 
-// ── Segmented control ─────────────────────────────────────────────────────────
+/**
+ * A segmented control.
+ *
+ * The selected segment is a raised surface inside a recessed track, which is the platform's
+ * own construction and reads correctly in every palette.
+ */
 @Composable
-fun Segmented(tabs: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun Segmented(
+    tabs: List<Pair<String, String>>,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = LocalTf.current
     Row(
         modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(Color(120 / 255f, 130 / 255f, 150 / 255f, 0.16f))
+            .fillMaxWidth()
+            .height(32.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(c.fillSecondary)
             .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        tabs.forEach { (k, l) ->
-            val on = value == k
+        tabs.forEach { (key, label) ->
+            val on = value == key
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (!on) Color.Transparent else if (c.isLight) c.card else Color(0xFF3A4150))
-                    .then(pressScale({ onChange(k) }, 0.97f))
-                    .padding(vertical = 7.dp),
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(
+                        if (on) Modifier.background(c.surfaceElevated) else Modifier,
+                    )
+                    .tfPressable(
+                        onClick = { onChange(key) },
+                        role = Role.Tab,
+                        contentDescription = label,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                TfText(l, color = if (on) c.fg else c.fg2, size = 13f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                TfText(
+                    text = label,
+                    style = if (on) T.footnoteEmphasized else T.footnote,
+                    color = if (on) c.label else c.labelSecondary,
+                    maxLines = 1,
+                )
             }
         }
     }
 }
 
-// ── Proactive AI card ─────────────────────────────────────────────────────────
+/**
+ * An assistant suggestion, shown inline where it applies.
+ *
+ * Reads as a quiet note rather than a promoted banner: a flat surface, a leading accent rule to
+ * mark where it came from, and a plain text action. It previously used a purple-to-accent
+ * gradient with a glowing circular sparkle, which announced "generated" rather than saying
+ * anything useful, and looked identical on every screen it appeared on.
+ */
 @Composable
-fun ProactiveCard(text: String, action: String? = null, onAction: () -> Unit = {}, compact: Boolean = false, modifier: Modifier = Modifier) {
+fun ProactiveCard(
+    text: String,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     val c = LocalTf.current
-    val proactivity = LocalProactivity.current
-    if (proactivity == "ambient" && compact) return
-    val accent = c.accent
+    if (LocalProactivity.current == "ambient" && compact) return
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.linearGradient(listOf(accent.soft(0.16f), c.purple.soft(0.05f))))
-            .border(0.5.dp, accent.copy(alpha = 0.33f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clip(TfShapes.group)
+            .background(c.surface)
+            .height(IntrinsicSize.Min),
     ) {
-        Box(
-            Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(accent, c.purple))),
-            contentAlignment = Alignment.Center,
-        ) { TfIcon("sparkles", size = 16, color = Color.White) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            TfText(text, color = c.fg, size = 13.5f, lineHeight = 1.5f)
+        Box(Modifier.width(3.dp).fillMaxHeight().background(c.accent))
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = TfLayout.rowInset, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(TfSpace.sm),
+        ) {
+            TfText(text, T.subheadline, c.label)
             if (action != null) {
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(accent)
-                        .then(pressScale(onAction))
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    TfText(action, color = Color.White, size = 12.5f, weight = FontWeight.SemiBold)
-                    TfIcon("arrowRight", size = 12, color = Color.White)
-                }
+                TfText(
+                    text = action,
+                    style = T.subheadlineEmphasized,
+                    color = c.accent,
+                    modifier = Modifier.tfPressable(onAction, contentDescription = action),
+                )
             }
         }
     }
 }
 
-// ── Screen scaffolding ────────────────────────────────────────────────────────
-@Composable
-fun LargeTitle(title: String, subtitle: String? = null, serif: Boolean = false, right: @Composable (() -> Unit)? = null) {
-    val c = LocalTf.current
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column {
-            if (subtitle != null) {
-                TfText(subtitle, color = c.fg2, size = 14f, modifier = Modifier.padding(bottom = 3.dp))
-            }
-            TfText(
-                title, color = c.fg,
-                size = if (serif) 40f else 33f,
-                weight = if (serif) FontWeight.Normal else FontWeight.Bold,
-                family = if (serif) Fonts.serif else Fonts.display,
-                letterSpacing = if (serif) 0f else 0.36f,
-                lineHeight = 1.05f,
-            )
-        }
-        right?.invoke()
-    }
-}
+// ── Dividers ─────────────────────────────────────────────────────────────────
 
+/**
+ * A separator between rows.
+ *
+ * [inset] aligns the rule with the row's text rather than its leading glyph, which is how the
+ * platform keeps a list's left edge reading as a single column.
+ */
 @Composable
-fun BackBar(title: String, onBack: () -> Unit, right: @Composable (() -> Unit)? = null) {
+fun TfSeparator(inset: Dp = TfLayout.rowInset, modifier: Modifier = Modifier) {
     val c = LocalTf.current
-    Row(
-        Modifier
+    Box(
+        modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .background(c.glass)
-            .drawBottomHairline(c.sep)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        com.example.tafakkurai.ui.components.TfBackButton(onBack)
-        TfText(
-            title, color = c.fg, size = 16f, weight = FontWeight.SemiBold,
-            align = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp),
-        )
-        Box(Modifier.widthIn(min = 64.dp), contentAlignment = Alignment.CenterEnd) { right?.invoke() }
-    }
+            .padding(start = inset)
+            .height(hairlineThickness)
+            .drawHairline(c.separator),
+    )
 }
+
+/**
+ * Reduce Motion, readable from the `ui` package.
+ *
+ * Delegates to the platform implementation in `ui.components`; the alias exists so primitives
+ * here do not have to reach across packages at every call site.
+ */
+@Composable
+fun rememberReducedMotionState(): Boolean =
+    com.example.tafakkurai.ui.components.rememberReducedMotion()

@@ -28,3 +28,8 @@
 "surface.finance.description" = "Your recorded spending and goal progress.";
 "surface.balance.title" = "Daily balance";
 "surface.balance.description" = "Your balance across six areas of life.";
+"surface.ayah.title" = "Verse of the moment";
+"surface.ayah.description" = "A verse of the Qur’an with its translation, changing through the day.";
+"surface.hadith.title" = "Hadith of the moment";
+"surface.hadith.description" = "A report from Sahih al-Bukhari or Sahih Muslim, changing through the day.";
+"surface.hadith.scope" = "A study summary of the indicated teaching, not a full translation or a ruling.";

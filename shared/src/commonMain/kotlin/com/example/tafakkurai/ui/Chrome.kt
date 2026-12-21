@@ -1,16 +1,12 @@
 package com.example.tafakkurai.ui
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -20,194 +16,297 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.tafakkurai.i18n.tr
-import androidx.compose.ui.unit.sp
 import com.example.tafakkurai.ChatMsg
+import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.ui.components.TfBackButton
+import com.example.tafakkurai.ui.components.TfNavigationRow
+import com.example.tafakkurai.ui.components.TfSection
+import com.example.tafakkurai.ui.components.TfSheet
 
-// ── Avatar (colored initials) ────────────────────────────────────────────────
-private val AVATAR_COLORS = listOf(
+// ─────────────────────────────────────────────────────────────────────────────
+// Navigation chrome: bars, tabs, the assistant surface and chat.
+//
+// The drawn status bar, notch and home indicator that used to live here are
+// gone. They duplicated real system furniture a few points away from where iOS
+// actually draws it, so the app showed two clocks and two home indicators on
+// device; the system supplies all three and the layout defers to safe areas.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Avatars ──────────────────────────────────────────────────────────────────
+
+private val AVATAR_TINTS = listOf(
     Color(0xFF3D7BFF), Color(0xFF2BB673), Color(0xFFC9A24E), Color(0xFF7C5CFF),
     Color(0xFFE07B3B), Color(0xFF4CC2FF), Color(0xFFE5486B),
 )
 
+/** Initials on a stable tint, for someone whose photo the app does not have. */
 @Composable
 fun Avatar(name: String, seed: Int = 0, size: Int = 32) {
-    val c = AVATAR_COLORS[((if (seed != 0) seed else name.firstOrNull()?.code ?: 0) % AVATAR_COLORS.size).coerceAtLeast(0)]
+    val tint = AVATAR_TINTS[
+        ((if (seed != 0) seed else name.firstOrNull()?.code ?: 0) % AVATAR_TINTS.size).coerceAtLeast(0),
+    ]
     val initials = name.split(" ").mapNotNull { it.firstOrNull() }.joinToString("").take(2).uppercase()
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(c),
+        Modifier.size(size.dp).clip(CircleShape).background(tint),
         contentAlignment = Alignment.Center,
-    ) { TfText(initials, color = Color.White, size = size * 0.4f, weight = FontWeight.SemiBold) }
+    ) {
+        TfText(initials, T.footnoteEmphasized, Color.White, maxLines = 1)
+    }
 }
 
-/** Gradient initial avatar for the user ("A"). */
+/**
+ * The signed-in reader's own avatar: their photo when there is one, otherwise their initial on
+ * the palette's fill. A gradient here would make the person's own entry point the brightest
+ * thing in the bar, which is not what it is for.
+ */
 @Composable
-fun UserAvatar(size: Int = 34, letter: String = "A", onClick: (() -> Unit)? = null) {
+fun UserAvatar(size: Int = 32, letter: String = "A", onClick: (() -> Unit)? = null) {
     val c = LocalTf.current
+    val label = tr("profile.photo_content_description")
     val bytes = com.example.tafakkurai.LocalProfilePhotoBytes.current
     val photo = remember(bytes) { bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
-    val base = Modifier.size(size.dp).clip(CircleShape)
-        .background(Brush.linearGradient(listOf(c.gold, c.rose)))
+    val base = Modifier
+        .size(size.dp)
+        .clip(CircleShape)
+        .background(c.fill)
     Box(
-        if (onClick != null) base.then(pressScale(onClick, 0.9f)) else base,
+        if (onClick != null) base.tfPressable(onClick, contentDescription = label) else base,
         contentAlignment = Alignment.Center,
     ) {
         if (photo != null) {
-            androidx.compose.foundation.Image(
+            Image(
                 bitmap = photo,
-                contentDescription = tr("profile.photo_content_description"),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                contentDescription = label,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
             )
         } else {
-            TfText(letter, color = Color.White, size = size * 0.41f, weight = FontWeight.SemiBold)
+            TfText(letter, T.subheadlineEmphasized, c.labelSecondary, maxLines = 1)
         }
     }
 }
 
-// ── iOS chrome ───────────────────────────────────────────────────────────────
+// ── Navigation bar ───────────────────────────────────────────────────────────
+
+/**
+ * The bar above a pushed screen: a back control, a centred inline title, optional trailing
+ * actions.
+ *
+ * Opaque rather than translucent. Compose cannot blur a backdrop the way the platform does, and
+ * a flat 80%-alpha fill pretending to be a material only smears whatever scrolls under it, so
+ * this is the palette's own chrome colour with a true one-pixel rule beneath it.
+ */
 @Composable
-fun TStatusBar(time: String = "9:41") {
+fun BackBar(title: String, onBack: () -> Unit, right: @Composable (() -> Unit)? = null) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().height(54.dp).padding(start = 32.dp, end = 32.dp, top = 21.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+        Modifier
+            .fillMaxWidth()
+            .background(c.chrome)
+            .drawBottomHairline(c.separator)
+            .heightIn(min = TfLayout.navBarHeight)
+            .padding(horizontal = TfSpace.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        TfText(time, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            // signal bars
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                listOf(4, 6, 8, 11).forEach { h ->
-                    Box(Modifier.size(width = 3.dp, height = h.dp).clip(RoundedCornerShape(1.dp)).background(c.fg))
-                }
-            }
-            // wifi (drawn — no bundled glyph)
-            androidx.compose.foundation.Canvas(Modifier.size(15.dp)) {
-                val cx = size.width / 2f
-                for (i in 0..2) {
-                    val rad = size.width * (0.22f + i * 0.16f)
-                    drawArc(
-                        color = c.fg, startAngle = 220f, sweepAngle = 100f, useCenter = false,
-                        topLeft = androidx.compose.ui.geometry.Offset(cx - rad, size.height * 0.78f - rad),
-                        size = androidx.compose.ui.geometry.Size(rad * 2, rad * 2),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx()),
-                    )
-                }
-                drawCircle(c.fg, 1.1.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, size.height * 0.78f))
-            }
-            // battery
-            Box(
-                Modifier.size(width = 24.dp, height = 12.dp).clip(RoundedCornerShape(3.dp))
-                    .border(1.dp, c.fg.copy(alpha = 0.4f), RoundedCornerShape(3.dp)).padding(2.dp),
-            ) { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(1.dp)).background(c.fg)) }
+        Box(Modifier.weight(1f, fill = false).widthIn(min = 72.dp), contentAlignment = Alignment.CenterStart) {
+            TfBackButton(onBack)
+        }
+        TfText(
+            text = title,
+            style = T.headline,
+            color = c.label,
+            align = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.weight(2f).padding(horizontal = TfSpace.sm),
+        )
+        Box(Modifier.weight(1f, fill = false).widthIn(min = 72.dp), contentAlignment = Alignment.CenterEnd) {
+            right?.invoke()
         }
     }
 }
 
+/**
+ * A bar button: the platform's text action at the trailing edge of a navigation bar.
+ *
+ * Text, not a filled pill. A bar action is a destination or a commit, and dressing it as a
+ * button competes with whatever the screen is actually for.
+ */
 @Composable
-fun Notch() {
+fun TfBarAction(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    emphasized: Boolean = false,
+    destructive: Boolean = false,
+) {
+    val c = LocalTf.current
+    val tint = when {
+        !enabled -> c.disabled
+        destructive -> c.destructive
+        else -> c.accent
+    }
     Box(
-        Modifier.padding(top = 11.dp).size(width = 124.dp, height = 36.dp)
-            .clip(RoundedCornerShape(24.dp)).background(Color.Black),
-    )
-}
-
-@Composable
-fun HomeIndicator(modifier: Modifier = Modifier) {
-    Box(
-        modifier.padding(bottom = 8.dp).size(width = 134.dp, height = 5.dp)
-            .clip(RoundedCornerShape(100.dp)).background(Color.White.copy(alpha = 0.32f)),
-    )
+        Modifier
+            .heightIn(min = TfLayout.touchTarget)
+            .tfPressable(onClick, enabled = enabled, contentDescription = label)
+            .padding(horizontal = TfSpace.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        TfText(
+            text = label,
+            style = if (emphasized) T.bodyEmphasized else T.body,
+            color = tint,
+            maxLines = 1,
+        )
+    }
 }
 
 // ── Tab bar ──────────────────────────────────────────────────────────────────
+
 /** route, icon, label key — the label is a catalog key so the bar follows the chosen language. */
 val TABS = listOf(
-    Triple("today", "sparkles", "tab.today"),
+    Triple("today", "sun", "tab.today"),
     Triple("learn", "bookOpen", "tab.learn"),
     Triple("do", "checkSquare", "tab.do"),
     Triple("thoughts", "messageCircle", "tab.thoughts"),
     Triple("more", "layoutGrid", "tab.more"),
 )
 
+/** Original docked bar for iOS versions before Liquid Glass. */
 @Composable
 fun TTabBar(active: String, onChange: (String) -> Unit) {
     val c = LocalTf.current
-    Row(
-        Modifier.fillMaxWidth().background(c.glass).drawTopHairline(c.sep)
-            .padding(top = 9.dp, bottom = 22.dp),
-    ) {
-        TABS.forEach { (k, ic, labelKey) ->
-            val on = active == k
-            val indScale by animateFloatAsState(if (on) 1f else 0.55f, tween(200))
+    TabItems(
+        active, onChange, c.labelTertiary,
+        Modifier.fillMaxWidth()
+            .background(c.chrome)
+            .drawTopHairline(c.separator)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .height(TfLayout.tabBarHeight),
+    )
+}
+
+@Composable
+internal fun TabItems(active: String, onChange: (String) -> Unit, inactiveTint: Color, modifier: Modifier) {
+    val c = LocalTf.current
+    val fontScale = LocalDensity.current.fontScale
+    Row(modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+        TABS.forEach { (key, icon, labelKey) ->
+            val on = active == key
+            val label = tr(labelKey)
+            val tint = if (on) c.accent else inactiveTint
             Column(
-                Modifier.weight(1f).then(pressScale({ onChange(k) }, 0.92f)),
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .tfPressable(
+                        onClick = { onChange(key) },
+                        role = Role.Tab,
+                        contentDescription = label,
+                    )
+                    .semantics { selected = on },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.Center,
             ) {
-                Box(Modifier.size(width = 52.dp, height = 32.dp), contentAlignment = Alignment.Center) {
-                    if (on) {
-                        Box(
-                            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 1.dp)
-                                .scale(indScale)
-                                .clip(RoundedCornerShape(11.dp)).background(c.accent.soft(0.18f)),
-                        )
-                    }
-                    TfIcon(ic, size = 22, color = if (on) c.accent else c.fg3)
-                }
-                TfText(tr(labelKey), color = if (on) c.accent else c.fg3, size = 10f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                TfIcon(icon, size = 25, color = tint)
+                Spacer(Modifier.height(2.dp))
+                TfText(
+                    text = label,
+                    style = T.caption2.limitScaling(1.3f, fontScale),
+                    color = tint,
+                    maxLines = 1,
+                )
             }
         }
     }
 }
 
-// ── Companion FAB ────────────────────────────────────────────────────────────
+// ── Assistant entry point ────────────────────────────────────────────────────
+
+/**
+ * The assistant's floating entry point.
+ *
+ * One flat accent circle with a conversation glyph. It used to be a 58pt accent-to-purple
+ * gradient holding a sparkle, which read as decoration rather than as a control and said
+ * "generated by a machine" instead of "ask a question". It stays floating because it has a job
+ * on every screen, and it lifts clear of the tab bar when one is present.
+ */
 @Composable
-fun BoxScope.CompanionFab(onClick: () -> Unit, raised: Boolean) {
+fun BoxScope.CompanionFab(onClick: () -> Unit, raised: Boolean, tabInset: Dp) {
     val c = LocalTf.current
-    val bottom by animateDpAsState(if (raised) 92.dp else 30.dp, tween(220))
+    val label = tr("coach.title")
+    val bottom by animateDpAsState(
+        targetValue = if (raised) maxOf(86.dp, tabInset + 12.dp) else 28.dp,
+        animationSpec = TfMotion.spring(),
+        label = "fab-lift",
+    )
     Box(
-        Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = bottom)
-            .size(58.dp).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(c.accent, c.purple)))
-            .then(pressScale(onClick, 0.9f)),
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = TfSpace.lg, bottom = bottom)
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(c.accent)
+            .tfPressable(onClick, contentDescription = label),
         contentAlignment = Alignment.Center,
-    ) { TfIcon("sparkles", size = 26, color = Color.White) }
+    ) {
+        TfIcon("messageCircle", size = 24, color = c.onAccent)
+    }
 }
 
 // ── Chat ─────────────────────────────────────────────────────────────────────
+
+/** One message. The reader's own messages carry the accent; the assistant's sit on a surface. */
 @Composable
 fun ChatBubble(m: ChatMsg) {
     val c = LocalTf.current
     val me = m.from == "me"
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.End else Arrangement.Start) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = if (me) Arrangement.End else Arrangement.Start,
+    ) {
         Box(
-            Modifier.fillMaxWidth(0.82f).wrapContentWidth(if (me) Alignment.End else Alignment.Start)
+            Modifier
+                .fillMaxWidth(0.84f)
+                .wrapContentWidth(if (me) Alignment.End else Alignment.Start)
                 .clip(
                     RoundedCornerShape(
-                        topStart = 16.dp, topEnd = 16.dp,
-                        bottomEnd = if (me) 5.dp else 16.dp, bottomStart = if (me) 16.dp else 5.dp,
-                    )
+                        topStart = 18.dp,
+                        topEnd = 18.dp,
+                        bottomEnd = if (me) 5.dp else 18.dp,
+                        bottomStart = if (me) 18.dp else 5.dp,
+                    ),
                 )
-                .background(if (me) c.accent else c.card)
-                .then(if (me) Modifier else Modifier.border(0.5.dp, c.sep, RoundedCornerShape(16.dp)))
-                .padding(horizontal = 13.dp, vertical = 10.dp),
-        ) { TfText(m.text, color = if (me) Color.White else c.fg, size = 14f, lineHeight = 1.5f) }
+                .background(if (me) c.accent else c.surface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            TfText(m.text, T.body, if (me) c.onAccent else c.label)
+        }
     }
 }
 
+/**
+ * The chat composer.
+ *
+ * Grows with the text to a few lines, then scrolls, so a long question is never typed into a
+ * one-line slot. Send stays disabled until there is something to send, which is cheaper than
+ * explaining an empty message after the fact.
+ */
 @Composable
 fun ChatInput(
     draft: String,
@@ -216,180 +315,148 @@ fun ChatInput(
     placeholder: String,
 ) {
     val c = LocalTf.current
+    val canSend = draft.isNotBlank()
+    val sendLabel = tr("common.send")
     Row(
-        Modifier.fillMaxWidth().drawTopHairline(c.sep).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(c.chrome)
+            .drawTopHairline(c.separator)
+            .padding(start = TfSpace.md, end = TfSpace.md, top = TfSpace.sm, bottom = TfSpace.md),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
     ) {
-        Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(c.card)
-                .border(0.5.dp, c.line, RoundedCornerShape(999.dp)).padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Box(
+            Modifier
+                .weight(1f)
+                .clip(TfShapes.full)
+                .background(c.fillSecondary)
+                .padding(horizontal = TfSpace.lg, vertical = 8.dp),
         ) {
-            Box(Modifier.weight(1f)) {
-                if (draft.isEmpty()) TfText(placeholder, color = c.fg3, size = 15f)
-                BasicTextField(
-                    value = draft,
-                    onValueChange = onDraft,
-                    singleLine = true,
-                    textStyle = TextStyle(color = c.fg, fontSize = 15.sp, fontFamily = Fonts.sans),
-                    cursorBrush = SolidColor(c.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { onSend() }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            if (draft.isEmpty()) TfText(placeholder, T.body, c.placeholder, maxLines = 1)
+            BasicTextField(
+                value = draft,
+                onValueChange = onDraft,
+                maxLines = 5,
+                textStyle = T.body.copy(color = c.label),
+                cursorBrush = SolidColor(c.accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(c.accent).then(pressScale(onSend, 0.9f)),
+            Modifier
+                .size(TfLayout.touchTarget)
+                .clip(CircleShape)
+                .background(if (canSend) c.accent else c.fill)
+                .tfPressable(onSend, enabled = canSend, contentDescription = sendLabel),
             contentAlignment = Alignment.Center,
-        ) { TfIcon("send", size = 18, color = Color.White) }
+        ) {
+            TfIcon("send", size = 18, color = if (canSend) c.onAccent else c.labelTertiary)
+        }
     }
 }
 
-// ── Suggestion chips row ─────────────────────────────────────────────────────
+/** Starter prompts, offered once and dismissed by use. */
 @Composable
 fun SuggestRow(suggestions: List<String>, onPick: (String) -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = TfSpace.md, end = TfSpace.md, bottom = TfSpace.sm),
+        horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
     ) {
         suggestions.forEach { s ->
             Box(
-                Modifier.clip(RoundedCornerShape(999.dp)).background(c.card2)
-                    .border(0.5.dp, c.sep, RoundedCornerShape(999.dp))
-                    .then(pressScale({ onPick(s) }, 0.95f)).padding(horizontal = 12.dp, vertical = 7.dp),
-            ) { TfText(s, color = c.fg2, size = 12.5f) }
+                Modifier
+                    .clip(TfShapes.full)
+                    .background(c.fillSecondary)
+                    .tfPressable({ onPick(s) }, contentDescription = s)
+                    .padding(horizontal = TfSpace.md, vertical = 8.dp),
+            ) {
+                TfText(s, T.footnote, c.labelSecondary, maxLines = 1)
+            }
         }
     }
 }
 
-// ── Companion bottom sheet ───────────────────────────────────────────────────
+// ── Assistant sheet ──────────────────────────────────────────────────────────
+
+/**
+ * The assistant's compact presentation: a detent-height sheet with a grabber, a title row and
+ * one way through to the full conversation.
+ */
 @Composable
 fun BoxScope.CompanionSheet(open: Boolean, onClose: () -> Unit, onFull: () -> Unit) {
     val c = LocalTf.current
-    val scrim by animateFloatAsState(if (open) 1f else 0f, tween(280))
-    val offsetFrac by animateFloatAsState(if (open) 0f else 1f, tween(340))
-    if (scrim <= 0f && !open) return
-
-    Box(
-        Modifier.matchParentSize().background(Color(0xFF07090D).copy(alpha = 0.55f * scrim))
-            .then(pressScale(onClose, 1f)),
-    )
-    BoxWithConstraints(Modifier.align(Alignment.BottomCenter)) {
-        val sheetH = maxHeight * 0.74f
-        Column(
-            Modifier.fillMaxWidth().height(sheetH)
-                .offset(y = sheetH * offsetFrac)
-                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(c.bg1).drawTopHairline(c.line),
+    val expandLabel = tr("coach.sheet.open")
+    TfSheet(
+        visible = open,
+        onDismiss = onClose,
+        dismissLabel = tr("common.close"),
+        heightFraction = 0.74f,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .drawBottomHairline(c.separator)
+                .padding(start = TfLayout.rowInset, end = TfSpace.sm, bottom = TfSpace.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TfSpace.md),
         ) {
-            Row(
-                Modifier.fillMaxWidth().drawBottomHairline(c.sep).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(Brush.linearGradient(listOf(c.accent, c.purple))),
-                    contentAlignment = Alignment.Center,
-                ) { TfIcon("sparkles", size = 19, color = Color.White) }
-                Column(Modifier.weight(1f)) {
-                    TfText(tr("coach.title"), color = c.fg, size = 16f, weight = FontWeight.SemiBold, family = Fonts.display)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(c.green))
-                        TfText(tr("coach.mode"), color = c.green, size = 12f)
-                    }
-                }
-                Box(Modifier.then(pressScale(onFull, 0.9f)).padding(6.dp)) { TfIcon("arrowUpRight", size = 20, color = c.accent) }
-                com.example.tafakkurai.ui.components.TfBackButton(onClose)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                TfText(tr("coach.title"), T.headline, c.label, maxLines = 1)
+                TfText(tr("coach.mode"), T.footnote, c.labelSecondary, maxLines = 1)
             }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().padding(20.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Card(Modifier.fillMaxWidth()) {
-                    TfText(
-                        tr("coach.sheet.explanation"),
-                        color = c.fg2,
-                        size = 14f,
-                        lineHeight = 1.5f,
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp))
-                        .background(c.accent).then(pressScale(onFull, 0.97f)).padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    TfText(tr("coach.sheet.open"), color = Color.White, size = 15f, weight = FontWeight.SemiBold)
-                }
-            }
+            TfBarAction(expandLabel, onFull)
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(TfLayout.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(TfSpace.lg),
+        ) {
+            TfText(tr("coach.sheet.explanation"), T.subheadline, c.labelSecondary)
         }
     }
 }
 
-// ── Hub launcher (hub nav mode) ──────────────────────────────────────────────
+// ── Module launcher ──────────────────────────────────────────────────────────
+
 private data class HubModule(
     val k: String,
     val nameKey: String,
     val icon: String,
-    val color: String,
     val detailKey: String,
 )
 
 private val HUB_MODULES = listOf(
-    HubModule("today", "tab.today", "sparkles", "teal", "hub.today.detail"),
-    HubModule("coach", "coach.title", "brain", "purple", "hub.coach.detail"),
-    HubModule("learn", "more.module.learn", "bookOpen", "cyan", "more.module.learn_detail"),
-    HubModule("do", "hub.productivity.title", "checkSquare", "teal", "hub.productivity.detail"),
-    HubModule("thoughts", "more.module.thoughts", "messageCircle", "rose", "more.module.thoughts_detail"),
-    HubModule("finance", "more.module.finance", "wallet", "gold", "more.module.finance_detail"),
+    HubModule("today", "tab.today", "sun", "hub.today.detail"),
+    HubModule("coach", "coach.title", "messageCircle", "hub.coach.detail"),
+    HubModule("learn", "more.module.learn", "bookOpen", "more.module.learn_detail"),
+    HubModule("do", "hub.productivity.title", "checkSquare", "hub.productivity.detail"),
+    HubModule("thoughts", "more.module.thoughts", "users", "more.module.thoughts_detail"),
+    HubModule("finance", "more.module.finance", "wallet", "more.module.finance_detail"),
 )
 
+/**
+ * The hub navigation mode's launcher.
+ *
+ * A grouped list rather than a grid of tinted tiles: the modules are destinations, each with a
+ * one-line description that only fits on a row, and a list reads top to bottom in the order
+ * someone would actually work through their day.
+ */
 @Composable
 fun HubLauncher(onOpen: (String) -> Unit) {
-    val c = LocalTf.current
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HUB_MODULES.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { m ->
-                    val col = c.named(m.color)
-                    Column(
-                        Modifier.weight(1f).heightIn(min = 118.dp).clip(RoundedCornerShape(18.dp))
-                            .background(c.card).border(0.5.dp, c.sep, RoundedCornerShape(18.dp))
-                            .then(pressScale({ onOpen(m.k) }, 0.97f)).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Box(
-                            Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(col.soft()),
-                            contentAlignment = Alignment.Center,
-                        ) { TfIcon(m.icon, size = 24, color = col) }
-                        Column {
-                            TfText(tr(m.nameKey), color = c.fg, size = 17f, weight = FontWeight.SemiBold, family = Fonts.display)
-                            TfText(tr(m.detailKey), color = c.fg2, size = 12.5f, modifier = Modifier.padding(top = 2.dp))
-                        }
-                    }
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
+    TfSection(separatorInset = TfLayout.separatorInsetWithIcon) {
+        items(HUB_MODULES) { m ->
+            TfNavigationRow(
+                title = tr(m.nameKey),
+                detail = tr(m.detailKey),
+                icon = m.icon,
+                onClick = { onOpen(m.k) },
+            )
         }
     }
-}
-
-// ── Ambient glow positioned at top of a screen ───────────────────────────────
-@Composable
-fun BoxScope.TopGlow(color: Color, opacity: Float = 0.16f) {
-    Box(
-        Modifier.align(Alignment.TopCenter).offset(y = (-40).dp).size(width = 460.dp, height = 360.dp)
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(color.copy(alpha = opacity), Color.Transparent),
-                        radius = size.minDimension / 2f,
-                    ),
-                    radius = size.minDimension / 2f,
-                )
-            },
-    )
 }

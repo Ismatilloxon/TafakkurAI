@@ -25,11 +25,17 @@ struct SurfaceWidgetView: View {
         Group {
             switch family {
             case .accessoryInline:
-                Label(card.map { $0.subtitle.isEmpty ? title : $0.subtitle } ?? unavailable, systemImage: kind.symbol).privacySensitive()
+                inlineLabel
             case .accessoryCircular:
                 accessoryCircular
             case .accessoryRectangular:
-                accessoryRectangular
+                if kind == .prayer {
+                    prayerAccessory
+                } else if kind == .ayah || kind == .hadith, let card {
+                    ScriptureAccessory(card: card, shortTitle: shortTitle, symbol: kind.symbol)
+                } else {
+                    accessoryRectangular
+                }
             default:
                 homeContent
             }
@@ -44,24 +50,80 @@ struct SurfaceWidgetView: View {
 
     // MARK: - Accessory (Lock Screen) — vibrant monochrome
 
+    /// The short name, because an accessory header holds about 14 characters before it
+    /// truncates mid-word — which is what "Qur’onni davo…" was.
+    private var shortTitle: String {
+        // The catalogs own these, so they arrive with the snapshot. The bundled full title is
+        // the fallback for a snapshot that is missing or too old to carry them.
+        entry.snapshot?.strings["short.\(kind.rawValue)"] ?? title
+    }
+
+    /// The Hijri reading for the day this snapshot describes, when the shared code wrote one.
+    private var hijriDate: String? { entry.snapshot?.hijri.isEmpty == false ? entry.snapshot?.hijri : nil }
+
+    /// "2 soat 13 daqiqa", recomputed for this entry's own minute.
+    ///
+    /// `entry.date` and not `Date()`: every minute-dated entry is rendered by WidgetKit at its
+    /// own date, so reading the wall clock here would make all of them show the same figure.
+    private var remaining: String? {
+        guard let snapshot = entry.snapshot, let target = card?.nextDate else { return nil }
+        return snapshot.remaining(until: target, now: entry.date)
+    }
+
+    @ViewBuilder private var inlineLabel: some View {
+        // A prayer time is a public calendar, not something the reader wrote, so it is not
+        // redacted on a locked screen. Everything else keeps its redaction.
+        let text = card.map { $0.subtitle.isEmpty ? title : $0.subtitle } ?? unavailable
+        if kind.isPublicContent {
+            Label(text, systemImage: kind.symbol)
+        } else {
+            Label(text, systemImage: kind.symbol).privacySensitive()
+        }
+    }
+
+    /// Three data lines and no chrome: the Hijri date, the next prayer with its clock time,
+    /// and the time left. An icon and a title would cost the third line, and the reader
+    /// already knows which widget they placed.
+    private var prayerAccessory: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let hijriDate {
+                Text(hijriDate).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Text(card?.subtitle ?? unavailable).font(.caption).lineLimit(1)
+            if let remaining {
+                Text(remaining).font(.caption.monospacedDigit()).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        // Three stacked lines would be three separate stops for VoiceOver. Read as one phrase
+        // the tile says what it means: the day, the prayer, and the time left.
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel([title, hijriDate, card?.subtitle ?? unavailable, remaining]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+
     @ViewBuilder private var accessoryCircular: some View {
+        // A prayer schedule is a public calendar; the reader's completion marks are not, and
+        // those never reach an accessory family.
+        let isPublic = kind.isPublicContent
         if let progress = card?.progress {
             Gauge(value: min(1, max(0, progress)), in: 0...1) { Image(systemName: kind.symbol) }
                 .gaugeStyle(.accessoryCircularCapacity)
                 .accessibilityLabel(title)
                 .accessibilityValue(SurfaceText.percentage(progress, language: language))
-                .privacySensitive()
+                .privacySensitive(!isPublic)
         } else {
             ZStack { AccessoryWidgetBackground(); Image(systemName: kind.symbol) }
                 .accessibilityLabel(title)
-                .accessibilityValue(card?.subtitle ?? unavailable)
-                .privacySensitive()
+                .accessibilityValue([card?.subtitle ?? unavailable, remaining]
+                    .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+                .privacySensitive(!isPublic)
         }
     }
 
     private var accessoryRectangular: some View {
         VStack(alignment: .leading) {
-            Label(title, systemImage: kind.symbol).font(.headline)
+            Label(shortTitle, systemImage: kind.symbol).font(.headline)
             Text(card?.subtitle ?? unavailable).font(.caption).lineLimit(2)
             if let progress = card?.progress { Gauge(value: min(1, max(0, progress)), in: 0...1) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity) }
         }.privacySensitive()
@@ -74,7 +136,11 @@ struct SurfaceWidgetView: View {
             switch kind {
             case .balance: BalanceHome(card: card, family: family, accent: accent)
             case .dhikr: DhikrHome(card: card, family: family, accent: accent, strings: entry.snapshot?.strings ?? [:])
-            case .prayer: PrayerHome(card: card, family: family, accent: accent, title: title)
+            case .prayer: PrayerHome(card: card, family: family, accent: accent, title: title,
+                                 hijriDate: hijriDate, remaining: remaining)
+            case .ayah: ScriptureHome(kind: kind, card: card, family: family, accent: accent, title: title)
+            case .hadith: ScriptureHome(kind: kind, card: card, family: family, accent: accent,
+                                        title: title, note: text("surface.hadith.scope"))
             default: GenericHome(kind: kind, card: card, family: family, accent: accent, title: title)
             }
         } else {
@@ -163,13 +229,26 @@ private struct PrayerHome: View {
     let family: WidgetFamily
     let accent: Color
     let title: String
+    var hijriDate: String? = nil
+    var remaining: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             SurfaceHeader(title: title, systemImage: "moon.stars.fill", accent: accent,
                           trailing: family == .systemSmall ? nil : (card.detail.isEmpty ? nil : card.detail))
+            // Which prayer is next, when it is, and how long is left: a calendar, not private
+            // content, so these three lines are readable on a locked screen. The completion
+            // marks below them are the reader’s own record and stay redacted.
+            if let hijriDate, family != .systemSmall {
+                Text(hijriDate).font(.caption).foregroundStyle(SurfaceDesign.fg2).lineLimit(1)
+            }
             if !card.subtitle.isEmpty {
-                Text(card.subtitle).font(family == .systemSmall ? .subheadline.weight(.semibold) : .subheadline).foregroundStyle(SurfaceDesign.fg).lineLimit(2).privacySensitive()
+                Text(card.subtitle).font(family == .systemSmall ? .subheadline.weight(.semibold) : .subheadline).foregroundStyle(SurfaceDesign.fg).lineLimit(2)
+            }
+            if let remaining {
+                Text(remaining)
+                    .font(family == .systemSmall ? .title3.weight(.semibold).monospacedDigit() : .title3.monospacedDigit())
+                    .foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
             if family == .systemSmall {
@@ -276,39 +355,76 @@ private struct BalanceHome: View {
     let family: WidgetFamily
     let accent: Color
 
-    private var values: [Double] { card.items.map { $0.meterValue ?? 0 } }
+    /// Typed axes straight from the snapshot. `nil` is untracked, and stays `nil` all the way
+    /// into the figure — it is never coerced to zero on the way.
+    private var values: [Double?] { card.items.map { $0.value } }
     private var dotColors: [Color] { card.items.map { SurfaceDesign.balanceColor($0.id) } }
-    private var score: Int? {
-        let tracked = card.items.compactMap { $0.meterValue }
-        guard !tracked.isEmpty else { return nil }
-        return Int((tracked.reduce(0, +) / Double(tracked.count) * 100).rounded())
+    private var trackedCount: Int { card.items.compactMap { $0.value }.count }
+
+    /// One sentence, built from the typed values, naming every axis in order. A chart is one
+    /// accessibility element: VoiceOver reads the reading, not six coloured shapes.
+    private var summary: String {
+        ([card.title] + card.items.map { "\($0.title) \($0.subtitle)" }).joined(separator: ", ")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SurfaceHeader(title: card.title, systemImage: "chart.pie.fill", accent: accent,
-                          trailing: score.map { "\($0)" })
+                          trailing: card.items.isEmpty ? nil : "\(trackedCount)/\(card.items.count)")
             if card.items.isEmpty {
                 Text(card.subtitle).font(.caption).foregroundStyle(SurfaceDesign.fg2)
                 Spacer(minLength: 0)
             } else if family == .systemSmall {
                 SurfaceRadar(values: values, dotColors: dotColors, accent: accent)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity).privacySensitive()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .privacySensitive()
+                    .accessibilityElement()
+                    .accessibilityLabel(summary)
             } else {
                 HStack(spacing: 14) {
-                    SurfaceRadar(values: values, dotColors: dotColors, accent: accent, showDots: family == .systemLarge)
-                        .frame(width: family == .systemLarge ? 120 : 96, height: family == .systemLarge ? 120 : 96)
+                    SurfaceRadar(values: values, dotColors: dotColors, accent: accent,
+                                 showDots: family == .systemLarge)
+                        .frame(width: family == .systemLarge ? 120 : 96,
+                               height: family == .systemLarge ? 120 : 96)
+                        .accessibilityHidden(true)
                     VStack(spacing: family == .systemLarge ? 7 : 6) {
                         ForEach(card.items) { item in
-                            HStack(spacing: 7) {
-                                Circle().fill(SurfaceDesign.balanceColor(item.id)).frame(width: 7, height: 7)
-                                Text(item.title).font(.caption2).foregroundStyle(SurfaceDesign.fg2).frame(width: 66, alignment: .leading)
-                                SurfaceBar(progress: item.meterValue ?? 0, color: SurfaceDesign.balanceColor(item.id), height: 4)
-                                Text(item.meterValue.map { "\(Int($0 * 100))" } ?? "—").font(.caption2.monospacedDigit()).foregroundStyle(SurfaceDesign.fg2).frame(width: 22, alignment: .trailing)
-                            }
+                            BalanceAxisRow(item: item)
                         }
-                    }.privacySensitive()
+                    }
+                    .privacySensitive()
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(summary)
                 }
+            }
+        }
+    }
+}
+
+/// One axis: a dot, its name, its meter, its figure. An untracked axis keeps the row — the
+/// reader is told the dimension exists and is not measured — but shows no dot fill, no bar
+/// fill and no number, because none of those would be true.
+private struct BalanceAxisRow: View {
+    let item: SurfaceItem
+
+    var body: some View {
+        let tracked = item.value != nil
+        let tint = tracked ? SurfaceDesign.balanceColor(item.id) : SurfaceDesign.untracked
+        HStack(spacing: 7) {
+            Group {
+                if tracked { Circle().fill(tint) } else { Circle().strokeBorder(tint, lineWidth: 1) }
+            }
+            .frame(width: 7, height: 7)
+            Text(item.title).font(.caption2).foregroundStyle(SurfaceDesign.fg2)
+                .frame(width: 66, alignment: .leading)
+            if let value = item.value {
+                SurfaceBar(progress: value, color: SurfaceDesign.balanceColor(item.id), height: 4)
+                Text("\(Int((value * 100).rounded()))").font(.caption2.monospacedDigit())
+                    .foregroundStyle(SurfaceDesign.fg2).frame(width: 22, alignment: .trailing)
+            } else {
+                Text(item.subtitle).font(.caption2).foregroundStyle(SurfaceDesign.fg3)
+                    .lineLimit(1).minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

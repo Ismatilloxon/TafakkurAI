@@ -1,0 +1,17 @@
+"next" = "Следующий намаз";
+"next.description" = "Время намаза и обратный отсчёт.";
+"today" = "Время намазов";
+"today.description" = "Расписание пяти намазов на сегодня.";
+"refresh" = "Откройте TafakkurAI на iPhone, чтобы обновить время намазов.";
+"error" = "Сбой синхронизации. Снова откройте TafakkurAI на iPhone.";
+"summary.refresh" = "Для обновления откройте TafakkurAI на iPhone.";
+"summary.description" = "Сводка из TafakkurAI.";
+"surface.today.title" = "План на сегодня";
+"surface.quran.title" = "Продолжить Коран";
+"surface.habits.title" = "Привычки";
+"surface.dhikr.title" = "Зикр и азкары";
+"surface.reviews.title" = "Пора повторить";
+"surface.learning.title" = "Учебные цели";
+"surface.journal.title" = "Размышление";
+"surface.finance.title" = "Бюджет и сбережения";
+"surface.balance.title" = "Баланс дня";

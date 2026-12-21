@@ -31,7 +31,7 @@ fun WelcomeCarousel(onSkip: () -> Unit, onFinish: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         // top chrome — skip hides on the last slide
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(40.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).height(40.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -66,7 +66,7 @@ private fun SlideBody(slide: Slide) {
     val c = LocalTf.current
     val accent = accentOf(c, slide.accent)
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 26.dp),
+        Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -79,7 +79,7 @@ private fun SlideBody(slide: Slide) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TfText(
-                tr(slide.overlineKey), color = accent, size = 10.5f,
+                tr(slide.overlineKey), color = accent, size = 11f,
                 weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 1f,
             )
             TfText(
@@ -115,12 +115,10 @@ private fun SlideArtView(slide: Slide, accent: Color) {
     val c = LocalTf.current
     when (slide.art) {
         SlideArt.ORB -> Box(contentAlignment = Alignment.Center) {
-            GlowBehind(accent, size = 300, opacity = 0.22f)
             BreathingOrb(size = 156, accent = accent, purple = c.purple)
         }
 
         SlideArt.RADAR -> Box(contentAlignment = Alignment.Center) {
-            GlowBehind(accent, size = 300, opacity = 0.14f)
             BalanceRadar(
                 axes = listOf(
                     RadarAxis(tr("onb.aspect.spiritual"), 0.82f, c.gold),
@@ -142,9 +140,8 @@ private fun SlideArtView(slide: Slide, accent: Color) {
                 PrayerTime(tr("onb.prayer.maghrib"), "20:08", 1208, c.gold),
                 PrayerTime(tr("onb.prayer.isha"), "21:28", 1288, c.gold),
             )
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    GlowBehind(accent, size = 260, opacity = 0.16f)
                     PrayerDayRing(
                         prayers = prayers,
                         fajrMin = 312, maghribMin = 1208, nowMin = 581,

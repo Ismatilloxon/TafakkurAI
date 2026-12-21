@@ -39,6 +39,17 @@ import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSearchField
 import com.example.tafakkurai.ui.components.TfSettingsToggleRow
 import org.koin.mp.KoinPlatform.getKoin
+import com.example.tafakkurai.ui.components.TfArabic
+import com.example.tafakkurai.ui.components.TfArabicOrnament
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.RectangleShape
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.tfPressableSurface
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfPlainRow
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hifz — memorization.
@@ -82,7 +93,7 @@ fun HifzHomeScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 116.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "today", contentType = "today") {
@@ -96,7 +107,7 @@ fun HifzHomeScreen(
                 item(key = "stats", contentType = "stats") {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         StatTile(stats.memorized.toString(), tr("hifz.home.stat.memorized"), c.green)
                         StatTile(stats.total.toString(), tr("hifz.home.stat.enrolled"))
@@ -108,13 +119,13 @@ fun HifzHomeScreen(
                         InsetCard(pad = 13) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 TfIcon("checkCircle", size = 16, color = c.green)
                                 TfText(
                                     tr("hifz.home.reviewed_today", stats.reviewedToday),
                                     color = c.fg2,
-                                    size = 13.5f,
+                                    size = 13f,
                                 )
                             }
                         }
@@ -123,12 +134,25 @@ fun HifzHomeScreen(
                 item(key = "surah-heading", contentType = "heading") {
                     SectionTitle(tr("hifz.home.your_surahs"))
                 }
-                items(
+                itemsIndexed(
                     items = vm.rows,
-                    key = { it.surah.number },
-                    contentType = { "surah-progress" },
-                ) { row ->
-                    Box(Modifier.padding(horizontal = HPAD.dp)) {
+                    key = { _, row -> row.surah.number },
+                    contentType = { _, _ -> "surah-progress" },
+                ) { index, row ->
+                    TfPlainRow(
+                        modifier = Modifier
+                            .padding(horizontal = HPAD.dp)
+                            .clip(
+                                when {
+                                    vm.rows.size == 1 -> TfShapes.group
+                                    index == 0 -> TfShapes.groupTop
+                                    index == vm.rows.lastIndex -> TfShapes.groupBottom
+                                    else -> RectangleShape
+                                },
+                            ),
+                        last = index == vm.rows.lastIndex,
+                        separatorInset = TfLayout.separatorInsetWithIcon,
+                    ) {
                         SurahHifzRow(
                             row,
                             onOpen = { onOpenSurah(row.surah.number) },
@@ -171,16 +195,16 @@ fun HifzHomeScreen(
 private fun EmptyHifz(onSetup: () -> Unit) {
     val c = LocalTf.current
     InsetCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BreathOrb(size = 56, color = c.gold, purple = c.accent)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Overline(tr("hifz.home.empty.overline"))
-                TfText(tr("hifz.home.empty.title"), color = c.fg, size = 16.5f, weight = FontWeight.SemiBold)
+                TfText(tr("hifz.home.empty.title"), color = c.fg, size = 16f, weight = FontWeight.SemiBold)
             }
         }
         TfText(
             tr("hifz.home.empty.detail"),
-            color = c.fg2, size = 13.5f, lineHeight = 1.55f, modifier = Modifier.padding(top = 12.dp),
+            color = c.fg2, size = 13f, lineHeight = 1.55f, modifier = Modifier.padding(top = 12.dp),
         )
     }
     Box(Modifier.padding(horizontal = HPAD.dp)) {
@@ -194,7 +218,7 @@ private fun TodayCard(due: Int, fresh: Int, reciter: String, onReview: () -> Uni
     InsetCard {
         Overline(tr("hifz.home.today"))
         Row(
-            Modifier.padding(top = 9.dp),
+            Modifier.padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -207,10 +231,10 @@ private fun TodayCard(due: Int, fresh: Int, reciter: String, onReview: () -> Uni
             } else {
                 tr("hifz.home.ready", reciter)
             },
-            color = c.fg2, size = 13.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 11.dp),
+            color = c.fg2, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp),
         )
         if (due + fresh > 0) {
-            Box(Modifier.padding(top = 13.dp)) {
+            Box(Modifier.padding(top = 12.dp)) {
                 TfPrimaryButton(
                     tr("hifz.home.start", due + fresh),
                     onClick = onReview,
@@ -226,35 +250,56 @@ private fun SurahHifzRow(row: HifzSurahRow, onOpen: () -> Unit, onDrop: () -> Un
     val c = LocalTf.current
     val p = row.progress
     // The row opens the surah in the reader; the remove action is the only part that doesn't.
-    Card(Modifier.fillMaxWidth(), onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(c.gold.soft(0.14f)),
-                contentAlignment = Alignment.Center,
-            ) { TfText("${row.surah.number}", color = c.gold, size = 15f, family = Fonts.mono) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    TfText(row.surah.nameEnglish, color = c.fg, size = 15.5f, weight = FontWeight.SemiBold)
-                    TfText(row.surah.nameArabic, color = c.fg3, size = 13f, family = Fonts.serif)
-                    Spacer(Modifier.weight(1f))
-                    if (p.due > 0) Pill(tr("hifz.row.due", p.due), c.accent, c.accent.soft(0.14f))
-                }
-                TfText(
-                    tr("hifz.row.memorized", p.memorized, p.total),
-                    color = c.fg2, size = 12.5f,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProgressBar(p.fraction, c.green, modifier = Modifier.weight(1f))
-                    TfText("${p.percent}%", color = c.fg2, size = 11.5f, family = Fonts.mono)
+    // It draws no card of its own — the list it sits in is the group.
+    TfCustomRow(
+        modifier = Modifier.tfPressableSurface(
+            onClick = onOpen,
+            resting = c.surface,
+            contentDescription = listOf(
+                row.surah.nameEnglish,
+                tr("hifz.row.memorized", p.memorized, p.total),
+            ).joinToString(". "),
+        ),
+        minHeight = TfLayout.rowHeightSubtitle,
+    ) {
+        Box(
+            Modifier.size(29.dp).clip(TfShapes.control).background(c.accent),
+            contentAlignment = Alignment.Center,
+        ) { TfText("${row.surah.number}", T.caption1, c.onAccent, maxLines = 1) }
+        Spacer(Modifier.width(TfSpace.md))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TfSpace.xxs)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
+            ) {
+                TfText(row.surah.nameEnglish, T.body, c.label, maxLines = 1)
+                TfArabicOrnament(row.surah.nameArabic, sizeSp = 13f, color = c.labelTertiary)
+                Spacer(Modifier.weight(1f))
+                if (p.due > 0) {
+                    TfText(tr("hifz.row.due", p.due), T.footnote, c.accent, maxLines = 1)
                 }
             }
-            TfIconButton(
-                icon = "trash",
-                contentDescription = tr("hifz.row.remove_a11y", row.surah.nameEnglish),
-                onClick = onDrop,
-                destructive = true,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
+            ) {
+                ProgressBar(p.fraction, c.accent, modifier = Modifier.weight(1f))
+                TfText("${p.percent}%", T.footnote, c.labelSecondary, maxLines = 1)
+            }
+            TfText(
+                tr("hifz.row.memorized", p.memorized, p.total),
+                T.footnote,
+                c.labelSecondary,
+                maxLines = 1,
             )
         }
+        Spacer(Modifier.width(TfSpace.xs))
+        TfIconButton(
+            icon = "trash",
+            contentDescription = tr("hifz.row.remove_a11y", row.surah.nameEnglish),
+            onClick = onDrop,
+            destructive = true,
+        )
     }
 }
 
@@ -304,10 +349,10 @@ private fun Stepper(
     val c = LocalTf.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            TfText(label, color = c.fg, size = 14.5f, weight = FontWeight.Medium)
-            TfText(hint, color = c.fg3, size = 11.5f, lineHeight = 1.4f)
+            TfText(label, color = c.fg, size = 15f, weight = FontWeight.Medium)
+            TfText(hint, color = c.fg3, size = 11f, lineHeight = 1.4f)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TfIconButton(
                 icon = "chevronDown",
                 contentDescription = tr("hifz.pace.decrease_a11y", label),
@@ -344,7 +389,7 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
             val matches = vm.availableSurahs
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 116.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(key = "search", contentType = "search") {
@@ -390,8 +435,8 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
                 val count = vm.ayahCount(surah.number)
                 InsetCard {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            TfText(surah.nameEnglish, color = c.fg, size = 18f, weight = FontWeight.SemiBold)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            TfText(surah.nameEnglish, color = c.fg, size = 17f, weight = FontWeight.SemiBold)
                             TfText(
                                 tr(
                                     "hifz.setup.surah_meta",
@@ -404,12 +449,12 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
                                         },
                                     ),
                                 ),
-                                color = c.fg2, size = 12.5f,
+                                color = c.fg2, size = 12f,
                             )
                         }
-                        TfText(surah.nameArabic, color = c.gold, size = 24f, family = Fonts.serif)
+                        TfArabicOrnament(surah.nameArabic, sizeSp = 23f, color = c.labelSecondary)
                     }
-                    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp).height(0.5.dp).background(c.line))
+                    Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(0.5.dp).background(c.line))
                     Stepper(
                         label = tr("hifz.setup.from_ayah"),
                         hint = tr("hifz.setup.from_hint"),
@@ -434,7 +479,7 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
                             durationFor(span, vm.planner.dailyNew),
                             vm.planner.dailyNew,
                         ),
-                        color = c.fg, size = 14f, weight = FontWeight.Medium,
+                        color = c.fg, size = 13f, weight = FontWeight.Medium,
                     )
                     TfText(
                         tr("hifz.setup.overlap_hint"),
@@ -443,7 +488,7 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
                 }
                 Column(
                     Modifier.padding(horizontal = HPAD.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     TfPrimaryButton(tr("hifz.setup.add_action"), modifier = Modifier.fillMaxWidth(), onClick = {
                         vm.enrol(surah.number, from, to)
@@ -451,15 +496,15 @@ fun HifzSetupScreen(onBack: () -> Unit, onDone: () -> Unit) {
                     })
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .border(0.5.dp, c.line, RoundedCornerShape(12.dp))
+                            
                             .then(pressScale({ picked = null }, 0.98f))
-                            .padding(vertical = 13.dp),
+                            .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         TfText(
                             tr("hifz.setup.choose_different"),
                             color = c.fg2,
-                            size = 14f,
+                            size = 13f,
                             weight = FontWeight.Medium,
                         )
                     }
@@ -477,7 +522,7 @@ private fun SurahPickRow(s: Surah, onClick: () -> Unit) {
             Box(
                 Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(c.card2),
                 contentAlignment = Alignment.Center,
-            ) { TfText("${s.number}", color = c.fg3, size = 12.5f, family = Fonts.mono) }
+            ) { TfText("${s.number}", color = c.fg3, size = 12f, family = Fonts.mono) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TfText(s.nameEnglish, color = c.fg, size = 15f, weight = FontWeight.Medium)
                 TfText(
@@ -493,10 +538,10 @@ private fun SurahPickRow(s: Surah, onClick: () -> Unit) {
                         ),
                     ),
                     color = c.fg3,
-                    size = 11.5f,
+                    size = 11f,
                 )
             }
-            TfText(s.nameArabic, color = c.gold, size = 17f, family = Fonts.serif)
+            TfArabicOrnament(s.nameArabic, sizeSp = 17f, color = c.labelSecondary)
         }
     }
 }
@@ -549,7 +594,7 @@ private fun ColumnScope.NothingDue(onBack: () -> Unit) {
             TfText(tr("hifz.review.empty.title"), color = c.fg, size = 16f, weight = FontWeight.SemiBold)
             TfText(
                 tr("hifz.review.empty.detail"),
-                color = c.fg2, size = 13.5f, lineHeight = 1.55f, modifier = Modifier.padding(top = 4.dp),
+                color = c.fg2, size = 13f, lineHeight = 1.55f, modifier = Modifier.padding(top = 4.dp),
             )
         }
         Box(Modifier.padding(horizontal = HPAD.dp)) {
@@ -565,9 +610,9 @@ private fun ColumnScope.ReviewBody(state: HifzSessionUiState, vm: HifzSessionVie
 
     Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = HPAD.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ProgressBar(state.progress, c.gold, modifier = Modifier.weight(1f))
             TfText(
@@ -578,10 +623,10 @@ private fun ColumnScope.ReviewBody(state: HifzSessionUiState, vm: HifzSessionVie
 
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (card == null) {
-                TfText(tr("hifz.review.loading"), color = c.fg3, size = 14f, modifier = Modifier.padding(top = 40.dp))
+                TfText(tr("hifz.review.loading"), color = c.fg3, size = 13f, modifier = Modifier.padding(top = 40.dp))
             } else {
                 PromptCard(card, state)
                 if (state.revealed) AnswerCard(card, state, vm)
@@ -592,7 +637,7 @@ private fun ColumnScope.ReviewBody(state: HifzSessionUiState, vm: HifzSessionVie
         }
 
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.isLoading) {
@@ -637,9 +682,9 @@ private fun ColumnScope.ReviewBody(state: HifzSessionUiState, vm: HifzSessionVie
 private fun PromptCard(card: HifzCardUi, state: HifzSessionUiState) {
     val c = LocalTf.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
-            .border(0.5.dp, c.line, RoundedCornerShape(18.dp)).padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Overline(tr("hifz.review.recite"))
@@ -664,10 +709,11 @@ private fun PromptCard(card: HifzCardUi, state: HifzSessionUiState) {
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Overline(tr("hifz.review.cue"))
-                        TfText(
-                            card.cue.arabicText!!,
-                            color = c.fg2, size = 19f, family = Fonts.serif,
-                            align = TextAlign.End, lineHeight = state.mushaf.lineHeight,
+                        TfArabic(
+                            text = card.cue.arabicText!!,
+                            sizeSp = 19f,
+                            color = c.labelSecondary,
+                            lineHeightMultiplier = state.mushaf.lineHeight,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -675,14 +721,14 @@ private fun PromptCard(card: HifzCardUi, state: HifzSessionUiState) {
             }
             else -> TfText(
                 tr("hifz.review.cue_missing"),
-                color = c.fg3, size = 12.5f, lineHeight = 1.45f, modifier = Modifier.padding(top = 2.dp),
+                color = c.fg3, size = 12f, lineHeight = 1.45f, modifier = Modifier.padding(top = 2.dp),
             )
         }
 
         if (!state.revealed) {
             TfText(
                 tr("hifz.review.instruction"),
-                color = c.fg3, size = 12.5f, modifier = Modifier.padding(top = 6.dp),
+                color = c.fg3, size = 12f, modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -697,23 +743,24 @@ private fun AnswerCard(card: HifzCardUi, state: HifzSessionUiState, vm: HifzSess
         if (state.audio.isPlaying) "hifz.review.pause_a11y" else "hifz.review.play_a11y",
     )
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.gold.soft(0.07f))
-            .border(0.5.dp, c.gold.soft(0.35f), RoundedCornerShape(18.dp)).padding(22.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.gold.soft(0.07f))
+            .border(0.5.dp, c.gold.soft(0.35f), RoundedCornerShape(16.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Overline(tr("hifz.review.ayah_heading", card.card.ayah))
         if (ayah?.hasText == true) {
-            TfText(
-                ayah.arabicText!!,
-                color = c.fg, size = 25f, family = Fonts.serif,
-                align = TextAlign.End, lineHeight = state.mushaf.lineHeight,
+            TfArabic(
+                text = ayah.arabicText!!,
+                sizeSp = 25f,
+                color = c.label,
+                lineHeightMultiplier = state.mushaf.lineHeight,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (state.showTranslation && !ayah.translation.isNullOrBlank()) {
-                TfText(ayah.translation, color = c.fg2, size = 14f, lineHeight = 1.6f)
+                TfText(ayah.translation, color = c.fg2, size = 13f, lineHeight = 1.6f)
             }
         } else {
-            TfText(tr("hifz.review.text_unavailable"), color = c.fg3, size = 13.5f)
+            TfText(tr("hifz.review.text_unavailable"), color = c.fg3, size = 13f)
             TfText(
                 tr("hifz.review.text_unavailable_detail"),
                 color = c.fg3, size = 12f, lineHeight = 1.45f,
@@ -745,7 +792,7 @@ private fun AnswerCard(card: HifzCardUi, state: HifzSessionUiState, vm: HifzSess
                         (state.audio.repeatLap + 1).coerceAtMost(state.audio.repeatTarget),
                         state.audio.repeatTarget,
                     ),
-                    color = c.fg2, size = 12.5f, family = Fonts.mono,
+                    color = c.fg2, size = 12f, family = Fonts.mono,
                 )
                 ProgressBar(state.audio.progress, c.gold, height = 3, modifier = Modifier.fillMaxWidth())
             }
@@ -769,11 +816,11 @@ private fun GradeBtn(label: String, interval: String, color: Color, modifier: Mo
             .border(0.5.dp, color.soft(0.4f), RoundedCornerShape(12.dp))
             .then(pressScale(onClick, 0.94f))
             .semantics { role = Role.Button; contentDescription = a11y }
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TfText(label, color = color, size = 13.5f, weight = FontWeight.SemiBold)
-        TfText(interval, color = color, size = 10.5f, family = Fonts.mono, modifier = Modifier.padding(top = 1.dp))
+        TfText(label, color = color, size = 13f, weight = FontWeight.SemiBold)
+        TfText(interval, color = color, size = 11f, family = Fonts.mono, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -791,7 +838,7 @@ private fun ColumnScope.SessionResult(state: HifzSessionUiState, onBack: () -> U
         Column(
             Modifier.fillMaxWidth().padding(top = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BreathOrb(size = 96, color = c.gold, purple = c.accent)
             TfText(
@@ -799,12 +846,12 @@ private fun ColumnScope.SessionResult(state: HifzSessionUiState, onBack: () -> U
                     if (state.reviewed == 1) "hifz.result.reviewed_one" else "hifz.result.reviewed_many",
                     state.reviewed,
                 ),
-                color = c.fg, size = 24f, weight = FontWeight.Bold, family = Fonts.display,
+                color = c.fg, size = 22f, weight = FontWeight.Bold,
             )
         }
         InsetCard {
             Overline(tr("hifz.result.session"))
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill(tr("hifz.result.again", state.counts[Rating.AGAIN] ?: 0), c.danger, c.danger.soft(0.14f))
                 Pill(tr("hifz.result.hard", state.counts[Rating.HARD] ?: 0), c.warn, c.warn.soft(0.14f))
                 Pill(tr("hifz.result.good", state.counts[Rating.GOOD] ?: 0), c.green, c.green.soft(0.14f))
@@ -812,7 +859,7 @@ private fun ColumnScope.SessionResult(state: HifzSessionUiState, onBack: () -> U
             }
             TfText(
                 tr("hifz.result.detail"),
-                color = c.fg2, size = 13.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp),
+                color = c.fg2, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp),
             )
         }
         Box(Modifier.padding(horizontal = HPAD.dp)) {

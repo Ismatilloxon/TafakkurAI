@@ -28,6 +28,11 @@ import com.example.tafakkurai.ui.*
 import com.example.tafakkurai.ui.components.TfActionButton
 import com.example.tafakkurai.ui.components.TfConfirmationDialog
 import com.example.tafakkurai.ui.components.TfTextField
+import com.example.tafakkurai.ui.components.TfEmptyState
+import com.example.tafakkurai.ui.components.TfErrorState
+import com.example.tafakkurai.ui.components.TfInlineError
+import com.example.tafakkurai.ui.components.TfInlineLoading
+import com.example.tafakkurai.ui.components.TfPlainButton
 
 @Composable
 fun ThoughtsScreen(
@@ -64,7 +69,7 @@ fun ThoughtsScreen(
                     TfText(
                         tr(if (socialState.loadFailed) "social.load_failed" else actionErrorKey!!),
                         color = c.rose,
-                        size = 13.5f,
+                        size = 13f,
                         lineHeight = 1.45f,
                     )
                     TfActionButton(
@@ -73,20 +78,20 @@ fun ThoughtsScreen(
                             actionErrorKey = null
                             stateHolder.refresh()
                         },
-                        modifier = Modifier.padding(top = 10.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp)
-                    .clip(RoundedCornerShape(14.dp)).background(c.card)
-                    .border(0.5.dp, c.sep, RoundedCornerShape(14.dp))
-                    .then(pressScale(onCompose, 0.985f)).padding(14.dp),
+                    .clip(RoundedCornerShape(12.dp)).background(c.card)
+                    
+                    .then(pressScale(onCompose, 0.985f)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 UserAvatar(size = 32)
-                TfText(tr("thoughts.compose_hint"), color = c.fg3, size = 14.5f, modifier = Modifier.weight(1f))
+                TfText(tr("thoughts.compose_hint"), color = c.fg3, size = 15f, modifier = Modifier.weight(1f))
                 TfIcon("penLine", size = 18, color = c.fg3)
             }
 
@@ -96,15 +101,14 @@ fun ThoughtsScreen(
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                         .padding(start = 20.dp, end = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     joined.forEach { circle ->
                         Row(
-                            Modifier.clip(RoundedCornerShape(999.dp)).background(c.card2)
-                                .border(0.5.dp, c.sep, RoundedCornerShape(999.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            Modifier.clip(TfShapes.full).background(c.fill)
+                                .padding(horizontal = TfSpace.md, vertical = TfSpace.sm),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             TfIcon(circle.icon, size = 15, color = c.green)
                             TfText(tr(circle.titleKey), color = c.fg, size = 13f, weight = FontWeight.Medium)
@@ -113,40 +117,29 @@ fun ThoughtsScreen(
                 }
             }
 
+            // The shared states, so a slow feed, a failed one and an empty one look the way
+            // they look everywhere else in the app rather than three cards invented here.
             if (loading && posts.isEmpty()) {
-                InsetCard {
-                    TfText(tr("thoughts.loading"), color = c.fg2, size = 13.5f)
-                }
+                TfInlineLoading(message = tr("thoughts.loading"))
             } else if (errorKey != null && posts.isEmpty()) {
-                InsetCard {
-                    TfText(tr(errorKey), color = c.rose, size = 13.5f, lineHeight = 1.45f)
-                    TfActionButton(
-                        label = tr("common.retry"),
-                        onClick = onRetry,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
+                TfErrorState(
+                    message = tr(errorKey),
+                    retryLabel = tr("common.retry"),
+                    onRetry = onRetry,
+                )
             } else if (posts.isEmpty()) {
-                InsetCard {
-                    TfIcon("messageCircle", size = 23, color = c.fg3)
-                    TfText(
-                        tr("thoughts.empty"),
-                        color = c.fg2,
-                        size = 13.5f,
-                        lineHeight = 1.45f,
-                        modifier = Modifier.padding(top = 9.dp),
-                    )
-                }
+                TfEmptyState(
+                    title = tr("thoughts.empty"),
+                    icon = "messageCircle",
+                )
             } else {
                 if (errorKey != null) {
-                    InsetCard {
-                        TfText(tr(errorKey), color = c.rose, size = 13.5f, lineHeight = 1.45f)
-                        TfActionButton(
-                            label = tr("common.retry"),
-                            onClick = onRetry,
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                    }
+                    TfInlineError(
+                        message = tr(errorKey),
+                        modifier = Modifier.padding(horizontal = HPAD.dp),
+                        retryLabel = tr("common.retry"),
+                        onRetry = onRetry,
+                    )
                 }
                 Column(
                     Modifier.padding(horizontal = HPAD.dp, vertical = 2.dp),
@@ -161,20 +154,20 @@ fun ThoughtsScreen(
                         )
                     }
                     if (loadMoreErrorKey != null) {
-                        Card(Modifier.fillMaxWidth()) {
-                            TfText(tr(loadMoreErrorKey), color = c.rose, size = 13.5f, lineHeight = 1.45f)
-                            TfActionButton(
-                                label = tr("common.retry"),
-                                onClick = onLoadMore,
-                                enabled = !loadingMore && !loading,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                        }
+                        TfInlineError(
+                            message = tr(loadMoreErrorKey),
+                            retryLabel = tr("common.retry"),
+                            onRetry = onLoadMore,
+                        )
                     } else if (hasMore) {
-                        TfActionButton(
-                            label = tr(if (loadingMore) "common.loading" else "common.continue"),
+                        // Loading more is not the screen's main action, so it is a plain
+                        // accented control, and it keeps its label while it works.
+                        TfPlainButton(
+                            label = tr("common.continue"),
                             onClick = onLoadMore,
                             enabled = !loadingMore && !loading,
+                            emphasized = true,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -195,19 +188,19 @@ private fun PostCard(
     val liked = p.likedByMe
     val visibleLikeCount = p.likes.coerceAtLeast(0)
     Card(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Avatar(p.author, p.avatarSeed, size = 38)
             Column(Modifier.weight(1f)) {
-                TfText(p.author, color = c.fg, size = 14.5f, weight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (p.handle.isNotBlank()) TfText(p.handle, color = c.fg3, size = 12.5f)
-                    if (p.time.isNotBlank()) TfText("· ${p.time}", color = c.fg3, size = 12.5f)
+                TfText(p.author, color = c.fg, size = 15f, weight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (p.handle.isNotBlank()) TfText(p.handle, color = c.fg3, size = 12f)
+                    if (p.time.isNotBlank()) TfText("· ${p.time}", color = c.fg3, size = 12f)
                 }
             }
         }
-        TfText(p.text, color = c.fg, size = 14.5f, lineHeight = 1.6f, modifier = Modifier.padding(top = 11.dp))
+        TfText(p.text, color = c.fg, size = 15f, lineHeight = 1.6f, modifier = Modifier.padding(top = 12.dp))
         Row(
-            Modifier.fillMaxWidth().padding(top = 13.dp),
+            Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -235,10 +228,10 @@ private fun PostCard(
                     }
                 }, 0.9f)),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfIcon("bookmark", size = 17, color = if (preference.bookmarked) c.gold else c.fg3)
-                TfText(bookmarkLabel, color = c.fg3, size = 11.5f)
+                TfText(bookmarkLabel, color = c.fg3, size = 11f)
             }
         }
     }
@@ -256,12 +249,12 @@ private fun ActionStat(
     Row(
         Modifier.heightIn(min = 44.dp).then(pressScale(onClick, 0.9f)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TfIcon(icon, size = 17, color = color)
-        TfText("$count", color = c.fg3, size = 12.5f, family = Fonts.mono)
+        TfText("$count", color = c.fg3, size = 12f, family = Fonts.mono)
         // The label is visible as well as available to assistive technology.
-        TfText(contentDescription, color = c.fg3, size = 11.5f)
+        TfText(contentDescription, color = c.fg3, size = 11f)
     }
 }
 
@@ -284,12 +277,12 @@ fun ComposeThoughtScreen(
                     .then(if (enabled) pressScale({
                         onPublish(text.trim())
                     }, 0.92f) else Modifier)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 TfText(
                     tr(if (publishing) "thoughts.publishing" else "thoughts.publish"),
                     color = if (enabled) Color.White else c.fg3,
-                    size = 14f,
+                    size = 13f,
                     weight = FontWeight.SemiBold,
                 )
             }
@@ -306,7 +299,7 @@ fun ComposeThoughtScreen(
                 TfText(
                     tr("thoughts.character_count", text.length, MAX_SOCIAL_POST_LENGTH),
                     color = c.fg3,
-                    size = 11.5f,
+                    size = 11f,
                     family = Fonts.mono,
                     modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
                 )
@@ -314,7 +307,7 @@ fun ComposeThoughtScreen(
                     TfText(
                         tr(key),
                         color = c.rose,
-                        size = 12.5f,
+                        size = 12f,
                         lineHeight = 1.4f,
                         modifier = Modifier.padding(top = 8.dp),
                     )
@@ -341,7 +334,7 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("social.title"), onBack)
-        Box(Modifier.padding(horizontal = HPAD.dp, vertical = 10.dp)) {
+        Box(Modifier.padding(horizontal = HPAD.dp, vertical = 8.dp)) {
             Segmented(
                 listOf(
                     "circles" to tr("social.tab.circles"),
@@ -357,7 +350,7 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
                     TfText(
                         tr(if (uiState.loadFailed) "social.load_failed" else actionErrorKey!!),
                         color = c.rose,
-                        size = 13.5f,
+                        size = 13f,
                         lineHeight = 1.45f,
                     )
                     TfActionButton(
@@ -366,17 +359,17 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
                             actionErrorKey = null
                             stateHolder.refresh()
                         },
-                        modifier = Modifier.padding(top = 10.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
             if (tab == "circles") {
                 InsetCard {
-                    TfText(tr("social.circles_intro"), color = c.fg2, size = 13.5f, lineHeight = 1.45f)
+                    TfText(tr("social.circles_intro"), color = c.fg2, size = 13f, lineHeight = 1.45f)
                 }
                 Column(
                     Modifier.padding(horizontal = HPAD.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     uiState.circles.forEach { circleState ->
                         val circle = circleState.circle
@@ -385,8 +378,8 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 IconBadge(circle.icon, c.named("cyan"), size = 44)
                                 Column(Modifier.weight(1f)) {
-                                    TfText(tr(circle.titleKey), color = c.fg, size = 15.5f, weight = FontWeight.SemiBold)
-                                    TfText(tr(circle.descriptionKey), color = c.fg2, size = 12.5f, lineHeight = 1.35f)
+                                    TfText(tr(circle.titleKey), color = c.fg, size = 15f, weight = FontWeight.SemiBold)
+                                    TfText(tr(circle.descriptionKey), color = c.fg2, size = 12f, lineHeight = 1.35f)
                                 }
                                 Box(
                                     Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(999.dp))
@@ -399,7 +392,7 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
                                                 actionErrorKey = "social.save_failed"
                                             }
                                         }, 0.95f))
-                                        .padding(horizontal = 14.dp),
+                                        .padding(horizontal = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     TfText(
@@ -421,9 +414,9 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
                         value = connectionName,
                         onValueChange = { connectionName = it.take(80); actionErrorKey = null },
                         placeholder = tr("social.connection_name_hint"),
-                        modifier = Modifier.padding(top = 10.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
-                    RelationshipPicker(relationship, { relationship = it }, Modifier.padding(top = 10.dp))
+                    RelationshipPicker(relationship, { relationship = it }, Modifier.padding(top = 8.dp))
                     TfActionButton(
                         label = tr("social.save_connection"),
                         onClick = {
@@ -449,12 +442,12 @@ fun SocialScreen(store: SocialRepository, onBack: () -> Unit) {
                 val summaries = uiState.connections
                 if (summaries.isEmpty()) {
                     InsetCard {
-                        TfText(tr("social.connections_empty"), color = c.fg2, size = 13.5f, lineHeight = 1.45f)
+                        TfText(tr("social.connections_empty"), color = c.fg2, size = 13f, lineHeight = 1.45f)
                     }
                 } else {
                     Column(
                         Modifier.padding(horizontal = HPAD.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val visibleConnections = if (showAllConnections) {
                             summaries
@@ -520,7 +513,7 @@ private fun RelationshipPicker(selected: String, onSelect: (String) -> Unit, mod
     val c = LocalTf.current
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RELATIONSHIP_IDS.forEach { id ->
             val active = selected == id
@@ -531,7 +524,7 @@ private fun RelationshipPicker(selected: String, onSelect: (String) -> Unit, mod
                     .then(pressScale({ onSelect(id) }, 0.95f))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                TfText(tr("social.relationship.$id"), color = if (active) c.accent else c.fg2, size = 12.5f)
+                TfText(tr("social.relationship.$id"), color = if (active) c.accent else c.fg2, size = 12f)
             }
         }
     }
@@ -549,7 +542,7 @@ private fun ConnectionCard(
     val connection = summary.connection
     val checkedInToday = connection.lastContactDate == todayKey
     Card(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Avatar(connection.name, size = 42)
             Column(Modifier.weight(1f)) {
                 TfText(connection.name, color = c.fg, size = 15f, weight = FontWeight.SemiBold)
@@ -569,7 +562,7 @@ private fun ConnectionCard(
             TfText(
                 tr("social.relationship.${connection.relationshipId}"),
                 color = c.fg3,
-                size = 11.5f,
+                size = 11f,
             )
         }
         TfActionButton(
@@ -585,7 +578,7 @@ private fun ConnectionCard(
             Row(
                 Modifier.heightIn(min = 44.dp).then(pressScale(onDelete, 0.92f)),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfIcon("trash", size = 15, color = c.rose)
                 TfText(tr("social.delete_connection"), color = c.rose, size = 12f)

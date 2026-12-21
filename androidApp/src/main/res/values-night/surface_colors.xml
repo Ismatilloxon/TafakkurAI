@@ -5,4 +5,10 @@
     <color name="surface_accent">#97DDB4</color>
     <color name="surface_action_background">#273C30</color>
     <color name="surface_ripple">#3C604B</color>
+    <color name="surface_separator">#24F3FAF5</color>
+    <color name="surface_track">#14F3FAF5</color>
+    <color name="surface_data_green">#86CBA2</color>
+    <color name="surface_data_cyan">#76C2D9</color>
+    <color name="surface_data_gold">#E0C182</color>
+    <color name="surface_data_purple">#AE90E2</color>
 </resources>

@@ -31,4 +31,9 @@
     <string name="widget_journal_description">Откройте запись благодарности или дневник.</string>
     <string name="widget_finance_description">Смотрите записанные расходы, бюджет и накопления.</string>
     <string name="widget_balance_description">Смотрите шесть измерений баланса на основе ваших записей.</string>
+    <string name="widget_ayah">Аят мгновения</string>
+    <string name="widget_hadith">Хадис мгновения</string>
+    <string name="widget_ayah_description">Аят Корана с переводом, меняющийся в течение дня.</string>
+    <string name="widget_hadith_description">Хадис из «Сахих аль-Бухари» или «Сахих Муслим», меняющийся в течение дня.</string>
+    <string name="widget_hadith_scope">Учебное изложение указанного наставления, а не полный перевод и не правовое заключение.</string>
 </resources>

@@ -28,3 +28,8 @@
 "surface.finance.description" = "Записанные расходы и прогресс целей.";
 "surface.balance.title" = "Баланс дня";
 "surface.balance.description" = "Баланс шести сфер вашей жизни.";
+"surface.ayah.title" = "Аят мгновения";
+"surface.ayah.description" = "Аят Корана с переводом, меняющийся в течение дня.";
+"surface.hadith.title" = "Хадис мгновения";
+"surface.hadith.description" = "Хадис из «Сахих аль-Бухари» или «Сахих Муслим», меняющийся в течение дня.";
+"surface.hadith.scope" = "Учебное изложение указанного наставления, а не полный перевод и не правовое заключение.";

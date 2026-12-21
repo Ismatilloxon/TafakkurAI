@@ -62,63 +62,27 @@ fun accentOf(c: TfColors, key: String): Color = when (key) {
 fun onAccent(accent: Color): Color =
     if (accent.luminance() > 0.45f) Color(0xFF0B0E16) else Color.White
 
-// ── Ambient glow ──────────────────────────────────────────────────────────────
-/** Soft radial glow behind a hero, in the slide's accent color. */
-@Composable
-fun GlowBehind(color: Color, size: Int = 320, opacity: Float = 0.22f) {
-    Canvas(Modifier.size(size.dp)) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(color.copy(alpha = opacity), Color.Transparent),
-                center = center,
-                radius = this.size.minDimension / 2f,
-            ),
-            radius = this.size.minDimension / 2f,
-            center = center,
-        )
-    }
-}
-
-// ── Breathing orb ───────────────────────────────────────────────────────────
+// ── Hero mark ───────────────────────────────────────────────────────────────
 /**
- * Three concentric pulsing rings + a gradient core (accent→purple) with a
- * sparkles glyph. ~4.8s ease-in-out loop (2.4s each way, reversed).
+ * The mark that stands above a welcome or sign-in screen: two concentric rings and a filled
+ * centre, in the screen's own accent.
+ *
+ * It does not pulse. The three rings that used to expand forever, over a two-colour core, were
+ * motion with nothing to say: nothing was loading, nothing was being waited for, and a reader who
+ * has asked the system to reduce motion was given it anyway. [purple] is accepted for the call
+ * sites that still pass it and is ignored — the mark takes one colour, the accent, like every
+ * other accented thing in the product.
  */
 @Composable
 fun BreathingOrb(size: Int, accent: Color, purple: Color, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "orb")
-    val p by t.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "breath",
-    )
     Box(modifier.size(size.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2f
-            // 3 expanding rings, fading as they grow
-            for (i in 0..2) {
-                val phase = ((p + i / 3f) % 1f)
-                val ringR = r * (0.5f + phase * 0.5f)
-                drawCircle(
-                    color = accent.copy(alpha = (1f - phase) * 0.28f),
-                    radius = ringR,
-                    center = center,
-                    style = Stroke(width = 1.5f),
-                )
-            }
-            // gradient core, gently pulsing
-            val coreR = r * (0.44f + p * 0.06f)
-            drawCircle(
-                brush = Brush.linearGradient(
-                    colors = listOf(accent, purple),
-                    start = Offset(center.x - coreR, center.y - coreR),
-                    end = Offset(center.x + coreR, center.y + coreR),
-                ),
-                radius = coreR,
-                center = center,
-            )
+            drawCircle(accent.copy(alpha = 0.18f), radius = r * 0.94f, center = center, style = Stroke(width = 1.5f))
+            drawCircle(accent.copy(alpha = 0.30f), radius = r * 0.70f, center = center, style = Stroke(width = 1.5f))
+            drawCircle(accent, radius = r * 0.44f, center = center)
         }
-        TfIcon("sparkles", size = (size * 0.3f).toInt().coerceAtLeast(14), color = Color.White)
+        TfIcon("moonStars", size = (size * 0.3f).toInt().coerceAtLeast(14), color = onAccent(accent))
     }
 }
 
@@ -129,7 +93,7 @@ fun PageDots(count: Int, index: Int, accent: Color) {
     val description = tr("onb.page_indicator_a11y", index + 1, count)
     Row(
         modifier = Modifier.semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) { i ->
@@ -153,7 +117,7 @@ fun OnbCta(label: String, accent: Color, arrow: Boolean = true, onClick: () -> U
         Modifier
             .fillMaxWidth()
             .then(pressScale(onClick, 0.94f))
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(accent)
             .padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.Center,
@@ -172,7 +136,7 @@ fun OnbCta(label: String, accent: Color, arrow: Boolean = true, onClick: () -> U
 fun SkipButton(onClick: () -> Unit) {
     val c = LocalTf.current
     Box(Modifier.then(pressScale(onClick, 0.92f)).padding(8.dp)) {
-        TfText(tr("onb.skip"), color = c.fg3, size = 14f, weight = FontWeight.Medium)
+        TfText(tr("onb.skip"), color = c.fg3, size = 13f, weight = FontWeight.Medium)
     }
 }
 
@@ -184,7 +148,7 @@ fun PillChip(text: String, accent: Color) {
             .clip(RoundedCornerShape(999.dp))
             .background(accent.soft(0.14f))
             .border(0.5.dp, accent.soft(0.35f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TfText(text, color = accent, size = 12f, weight = FontWeight.Medium)
@@ -199,27 +163,27 @@ fun AspectTileView(tile: AspectTile, accent: Color, modifier: Modifier = Modifie
     val c = LocalTf.current
     Column(
         modifier
-            .clip(RoundedCornerShape(15.dp))
-            .background(Brush.verticalGradient(listOf(c.card2, c.card)))
-            .border(0.5.dp, accent.soft(0.28f), RoundedCornerShape(15.dp))
-            .padding(13.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.card2)
+            .border(0.5.dp, accent.soft(0.28f), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(accent.soft(0.16f)),
+            Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(accent.soft(0.16f)),
             contentAlignment = Alignment.Center,
         ) { TfIcon(tile.icon, size = 19, color = accent) }
         TfText(tr(tile.titleKey), color = c.fg, size = 13f, weight = FontWeight.SemiBold)
-        TfText(tr(tile.subtitleKey).uppercase(), color = c.fg3, size = 9.5f, family = Fonts.mono, letterSpacing = 0.4f)
+        TfText(tr(tile.subtitleKey), color = c.fg3, size = 13f)
     }
 }
 
 /** Tiles laid out in [columns]-wide rows. */
 @Composable
 fun AspectTileGrid(tiles: List<AspectTile>, accent: Color, columns: Int = 2) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(columns).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { t -> AspectTileView(t, accent, Modifier.weight(1f)) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -297,7 +261,7 @@ fun PrayerDayRing(
     size: Int = 210,
 ) {
     val c = LocalTf.current
-    val nextLabel = tr("onb.prayer.next", nextName.uppercase())
+    val nextLabel = tr("onb.prayer.next", nextName)
     val description = tr("onb.prayer_ring_a11y", nextName, countdown)
     fun sweep(fromMin: Int, toMin: Int): Pair<Float, Float> {
         val start = -90f + fromMin / 1440f * 360f
@@ -330,9 +294,9 @@ fun PrayerDayRing(
             drawCircle(c.fg, radius = 5.5f, center = nowC)
             drawCircle(c.bg1, radius = 2.5f, center = nowC)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            TfText(nextLabel, color = c.fg3, size = 10f, family = Fonts.mono, letterSpacing = 0.8f)
-            TfText(countdown, color = c.fg, size = 26f, weight = FontWeight.Bold, family = Fonts.display)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TfText(nextLabel, color = c.fg3, size = 11f, family = Fonts.mono, letterSpacing = 0.8f)
+            TfText(countdown, color = c.fg, size = 28f, weight = FontWeight.Bold)
         }
     }
 }
@@ -340,21 +304,21 @@ fun PrayerDayRing(
 @Composable
 fun PrayerTimesStrip(prayers: List<PrayerTime>, nextIndex: Int) {
     val c = LocalTf.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         prayers.forEachIndexed { i, p ->
             val next = i == nextIndex
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(if (next) c.gold.soft(0.16f) else Color.Transparent)
-                    .border(0.5.dp, if (next) c.gold.soft(0.4f) else Color.Transparent, RoundedCornerShape(11.dp))
+                    .border(0.5.dp, if (next) c.gold.soft(0.4f) else Color.Transparent, RoundedCornerShape(10.dp))
                     .padding(vertical = 8.dp, horizontal = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                TfText(p.name, color = if (next) c.gold else c.fg2, size = 10.5f, weight = FontWeight.Medium, maxLines = 1)
-                TfText(p.time, color = if (next) c.gold else c.fg3, size = 11.5f, family = Fonts.mono, weight = FontWeight.SemiBold, maxLines = 1)
+                TfText(p.name, color = if (next) c.gold else c.fg2, size = 11f, weight = FontWeight.Medium, maxLines = 1)
+                TfText(p.time, color = if (next) c.gold else c.fg3, size = 11f, family = Fonts.mono, weight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }

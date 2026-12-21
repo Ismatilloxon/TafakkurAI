@@ -109,7 +109,7 @@ private fun FlashcardReviewContent(
 private fun ReviewTopBar(title: String, counter: String?, canUndo: Boolean, onClose: () -> Unit, onUndo: () -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -151,7 +151,7 @@ private fun ColumnScope.Studying(state: FlashcardReviewState, onEvent: (Flashcar
     ReviewTopBar(state.title, tr("flashcards.review.counter", shownPosition, state.total), state.canUndo, onClose) {
         onEvent(FlashcardReviewEvent.Undo)
     }
-    SegmentedProgress(state.outcomes, state.position, state.total, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+    SegmentedProgress(state.outcomes, state.position, state.total, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 
     val revealLabel = tr("flashcards.review.show_answer")
     val ratingLabels = Rating.entries.associateWith { ratingLabel(it) }
@@ -160,7 +160,7 @@ private fun ColumnScope.Studying(state: FlashcardReviewState, onEvent: (Flashcar
         offset < -threshold / 2 -> Rating.AGAIN
         else -> null
     }
-    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         FlipCard(
             revealed = state.revealed,
             reducedMotion = reducedMotion,
@@ -203,14 +203,14 @@ private fun ColumnScope.Studying(state: FlashcardReviewState, onEvent: (Flashcar
                     Box(
                         Modifier.align(if (hint == Rating.GOOD) Alignment.TopStart else Alignment.TopEnd)
                             .clip(RoundedCornerShape(8.dp)).background(ratingColor(hint).soft(0.18f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) { TfText(ratingLabel(hint), color = ratingColor(hint), size = 13f, weight = FontWeight.Bold) }
                 }
             },
         )
     }
 
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.revealed) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Rating.entries.forEach { r ->
@@ -255,15 +255,15 @@ private fun CardFace(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TfText(tr("flashcards.card.note").uppercase(), color = c.fg3, size = 10.5f, family = Fonts.mono, letterSpacing = 1f)
-                TfText(note, color = c.fg2, size = 14f * scale, lineHeight = 1.4f)
+                TfText(tr("flashcards.card.note"), color = c.fg3, size = 13f)
+                TfText(note, color = c.fg2, size = 13f * scale, lineHeight = 1.4f)
             }
         }
         val visibleTags = tags.filterNot { ':' in it }.take(3)
         if (visibleTags.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 visibleTags.forEach { tag ->
-                    Box(Modifier.clip(RoundedCornerShape(6.dp)).background(c.card3).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.card3).padding(horizontal = 8.dp, vertical = 2.dp)) {
                         TfText(tag, color = c.fg3, size = 11f, family = Fonts.mono, maxLines = 1)
                     }
                 }
@@ -290,13 +290,13 @@ private fun Completion(
     ) {
         Spacer(Modifier.height(8.dp))
         if (reducedMotion) {
-            Box(Modifier.size(96.dp).clip(RoundedCornerShape(48.dp)).background(c.gold.soft(0.16f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)).background(c.gold.soft(0.16f)), contentAlignment = Alignment.Center) {
                 TfIcon("checkCircle", size = 40, color = c.gold)
             }
         } else {
             BreathOrb(size = 112, color = c.gold, purple = c.purple)
         }
-        TfText(tr("flashcards.complete.title"), color = c.fg, size = 26f, weight = FontWeight.Bold, align = TextAlign.Center)
+        TfText(tr("flashcards.complete.title"), color = c.fg, size = 28f, weight = FontWeight.Bold, align = TextAlign.Center)
         TfText(tr("flashcards.complete.detail", s.reviewed), color = c.fg2, size = 15f, align = TextAlign.Center, lineHeight = 1.4f)
 
         s.accuracyPercent?.let { percent ->
@@ -308,7 +308,7 @@ private fun Completion(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     TfText(tr("flashcards.percent", percent), color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.mono)
-                    TfText(label.uppercase(), color = c.fg3, size = 10f, family = Fonts.mono, letterSpacing = 1.2f)
+                    TfText(label, color = c.fg3, size = 13f)
                 }
             }
         }
@@ -322,20 +322,20 @@ private fun Completion(
 
         if (s.grade.total > 0) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card)
-                    .border(1.dp, c.hair, RoundedCornerShape(18.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TfText(tr("flashcards.deck.grade_label").uppercase(), color = c.gold, size = 12f, family = Fonts.mono, letterSpacing = 1.6f, modifier = Modifier.weight(1f))
-                    TfText(gradeText(s.grade), color = c.fg, size = 18f, weight = FontWeight.Bold, family = Fonts.mono)
+                    TfText(tr("flashcards.deck.grade_label"), color = c.gold, size = 13f, modifier = Modifier.weight(1f))
+                    TfText(gradeText(s.grade), color = c.fg, size = 17f, weight = FontWeight.Bold, family = Fonts.mono)
                 }
                 GradeSegmentBar(s.grade, height = 8)
                 GradeLegend(s.grade)
             }
         }
 
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StudyButton(tr("common.done"), onClose)
             if (s.reviewed > 0) TfSecondaryButton(tr("flashcards.complete.again"), { onEvent(FlashcardReviewEvent.StudyAgain) }, Modifier.fillMaxWidth())
             state.deckId?.let { id ->

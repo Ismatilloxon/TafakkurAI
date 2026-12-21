@@ -43,6 +43,16 @@ import com.example.tafakkurai.ui.components.PlatformNestedBackHandler
 import com.example.tafakkurai.ui.components.TfConfirmationDialog
 import com.example.tafakkurai.ui.components.TfSearchField
 import org.koin.mp.KoinPlatform.getKoin
+import com.example.tafakkurai.ui.components.TfArabicOrnament
+import com.example.tafakkurai.ui.BackBar
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfButtonSize
+import com.example.tafakkurai.ui.components.TfField
+import com.example.tafakkurai.ui.components.TfFieldKind
+import com.example.tafakkurai.ui.components.TfIconButton
+import com.example.tafakkurai.ui.components.TfPrimaryButton
+import com.example.tafakkurai.ui.components.TfProseField
+import com.example.tafakkurai.ui.T
 
 // ── palette helper ───────────────────────────────────────────────────────────
 
@@ -170,7 +180,7 @@ private fun CatTag(category: String, small: Boolean = false) {
         Modifier.clip(RoundedCornerShape(999.dp)).background(color.soft(0.14f))
             .padding(horizontal = if (small) 8.dp else 10.dp, vertical = if (small) 3.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TfIcon(cat.icon, size = if (small) 11 else 12, color = color)
         TfText(
@@ -182,32 +192,36 @@ private fun CatTag(category: String, small: Boolean = false) {
     }
 }
 
+/**
+ * A bar icon button. Delegates to the shared control so this module has no icon button of its
+ * own; [color] is kept for the call sites that pass it and is deliberately ignored, because a
+ * bar button takes the tint that says whether it is ordinary or destructive, not a per-call hue.
+ */
 @Composable
 private fun GIconBtn(name: String, contentDescription: String, onClick: () -> Unit, color: Color? = null) {
     val c = LocalTf.current
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(c.card2)
-            .semantics { this.contentDescription = contentDescription }
-            .then(pressScale(onClick, 0.9f)),
-        contentAlignment = Alignment.Center,
-    ) { TfIcon(name, size = 18, color = color ?: c.fg2) }
+    TfIconButton(
+        icon = name,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        destructive = color == c.danger,
+    )
 }
 
 /** Back bar with optional trailing actions — the Gratitude module's own chrome. */
 @Composable
 private fun GTop(onBack: () -> Unit, right: @Composable RowScope.() -> Unit = {}) {
-    val c = LocalTf.current
-    Row(
-        Modifier.fillMaxWidth().height(48.dp).background(c.glass).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(Modifier.then(pressScale(onBack, 0.9f)).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            TfIcon("chevronLeft", size = 20, color = c.accent)
-            TfText(tr("common.back"), color = c.accent, size = 16f)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = right)
-    }
+    BackBar(
+        title = "",
+        onBack = onBack,
+        right = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                content = right,
+            )
+        },
+    )
 }
 
 @Composable
@@ -216,33 +230,35 @@ private fun EntryCard(entry: GratEntry, todayKey: String, onOpen: (GratEntry) ->
     val mood = moodOf(entry.mood)
     Card(Modifier.fillMaxWidth(), pad = 15, onClick = { onOpen(entry) }) {
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 9.dp),
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TfText(gratDateText(entry.entryDate, todayKey), color = c.fg3, size = 11f, family = Fonts.mono)
+            TfText(gratDateText(entry.entryDate, todayKey), T.footnote, c.labelSecondary, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (mood != null) MoodFace(mood, size = 18)
                 CatTag(entry.category, small = true)
             }
         }
-        TfText(entry.text, color = c.fg, size = 16.5f, family = Fonts.serif, lineHeight = 1.45f)
+        // The entry itself is the only thing here set for reading, so it takes the reading role
+        // and its own generous line height; everything around it is interface text.
+        TfText(entry.text, T.readingBody, c.label)
         if (entry.photoCount > 0 || entry.hasAudio || entry.favourite) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 11.dp),
+                Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (entry.photoCount > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TfIcon("image", size = 13, color = c.fg3)
-                        TfText("${entry.photoCount}", color = c.fg3, size = 10.5f, family = Fonts.mono)
+                        TfText("${entry.photoCount}", color = c.fg3, size = 11f, family = Fonts.mono)
                     }
                 }
                 if (entry.hasAudio) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TfIcon("mic", size = 13, color = c.fg3)
-                        TfText(tr("gratitude.media.voice"), color = c.fg3, size = 10.5f, family = Fonts.mono)
+                        TfText(tr("gratitude.media.voice"), color = c.fg3, size = 11f, family = Fonts.mono)
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -252,33 +268,27 @@ private fun EntryCard(entry: GratEntry, todayKey: String, onOpen: (GratEntry) ->
     }
 }
 
+/** A section heading. Sentence case in the footnote role, like every other heading in the app. */
 @Composable
 private fun GOverline(text: String, modifier: Modifier = Modifier) {
-    val c = LocalTf.current
-    TfText(
-        text.uppercase(), color = c.fg3, size = 10.5f, weight = FontWeight.SemiBold,
-        family = Fonts.mono, letterSpacing = 0.8f, modifier = modifier,
-    )
+    Overline(text, modifier = modifier)
 }
 
+/**
+ * The one filled button on a Gratitude screen. [color] is accepted for the existing call sites
+ * and ignored: a filled button carries the theme's accent so that the reader can tell at a glance
+ * which control commits, and a second hue would only compete with it.
+ */
 @Composable
 private fun GPrimaryButton(label: String, icon: String? = null, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
-    val c = LocalTf.current
-    val bg = if (enabled) color else c.card2
-    val fg = if (enabled) Color(0xFF0C1A12) else c.fg4
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bg)
-            .then(if (enabled) pressScale(onClick, 0.97f) else Modifier)
-            .padding(vertical = 14.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            TfIcon(icon, size = 18, color = fg)
-            Spacer(Modifier.width(8.dp))
-        }
-        TfText(label, color = fg, size = 15.5f, weight = FontWeight.Bold)
-    }
+    TfPrimaryButton(
+        label = label,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        icon = icon,
+        size = TfButtonSize.Large,
+    )
 }
 
 // ── router ───────────────────────────────────────────────────────────────────
@@ -390,10 +400,9 @@ private fun SavedOverlay() {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.size(110.dp), contentAlignment = Alignment.Center) {
-                AmbientGlow(c.green, opacity = 0.5f)
                 Box(
                     Modifier.size(64.dp).clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(c.green, c.green.soft(0.5f)))),
+                        .background(c.green),
                     contentAlignment = Alignment.Center,
                 ) { TfIcon("check", size = 30, color = Color(0xFF0C1A12)) }
             }
@@ -431,47 +440,46 @@ private fun GratHome(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 40.dp),
         ) {
             // title
-            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
-                AmbientGlow(accent, opacity = 0.34f)
+            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TfText(tr("gratitude.title"), color = c.fg, size = 33f, weight = FontWeight.Bold, family = Fonts.display)
-                        TfText("الشكر", color = accent.soft(0.85f), size = 22f, family = Fonts.serif)
+                        TfText(tr("gratitude.title"), color = c.fg, size = 34f, weight = FontWeight.Bold)
+                        TfArabicOrnament("الشكر", sizeSp = 22f, color = c.labelTertiary)
                     }
-                    TfText(tr("gratitude.subtitle"), color = c.fg2, size = 14.5f, modifier = Modifier.padding(top = 3.dp))
+                    TfText(tr("gratitude.subtitle"), color = c.fg2, size = 15f, modifier = Modifier.padding(top = 2.dp))
                 }
             }
 
             // today's gratitude — the primary CTA
             Box(Modifier.padding(start = GPAD.dp, end = GPAD.dp, top = 16.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(accent.soft(0.16f), c.cyan.soft(0.05f))))
-                        .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(18.dp))
-                        .padding(18.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(accent.soft(0.16f))
+                        .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(16.dp))
+                        .padding(16.dp),
                 ) {
                     GOverline(tr("gratitude.home.today"), Modifier.padding(bottom = 8.dp))
-                    TfText(prompt, color = c.fg, size = 21f, family = Fonts.serif, lineHeight = 1.32f)
+                    TfText(prompt, color = c.fg, size = 20f, family = Fonts.serif, lineHeight = 1.32f)
                     Row(
-                        Modifier.padding(top = 11.dp).then(pressScale({ promptIndex++ }, 0.95f)),
+                        Modifier.padding(top = 12.dp).then(pressScale({ promptIndex++ }, 0.95f)),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         TfIcon("repeat", size = 13, color = c.fg3)
-                        TfText(tr("gratitude.action.change_prompt"), color = c.fg3, size = 12.5f)
+                        TfText(tr("gratitude.action.change_prompt"), color = c.fg3, size = 12f)
                     }
                     if (today.isNotEmpty()) {
-                        Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             today.take(3).forEach { entry ->
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                                         .background(Color(0f, 0f, 0f, 0.16f))
-                                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     TfIcon("leaf", size = 13, color = accent)
-                                    TfText(entry.text, color = c.fg, size = 13.5f, maxLines = 1)
+                                    TfText(entry.text, color = c.fg, size = 13f, maxLines = 1)
                                 }
                             }
                         }
@@ -484,9 +492,9 @@ private fun GratHome(
             }
 
             // streak
-            Box(Modifier.padding(start = GPAD.dp, end = GPAD.dp, top = 14.dp)) {
+            Box(Modifier.padding(start = GPAD.dp, end = GPAD.dp, top = 12.dp)) {
                 Card(Modifier.fillMaxWidth(), pad = 15, onClick = { onRoute(GRoute.Insights) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         IconBadge("flame", c.gold, size = 46, iconSize = 22)
                         Column(Modifier.weight(1f)) {
                             TfText(
@@ -495,7 +503,7 @@ private fun GratHome(
                             )
                             TfText(
                                 tr("gratitude.home.stats", gratCount("gratitude.count.entry", stats.total), stats.longest),
-                                color = c.fg2, size = 12.5f, modifier = Modifier.padding(top = 1.dp),
+                                color = c.fg2, size = 12f, modifier = Modifier.padding(top = 2.dp),
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -512,23 +520,23 @@ private fun GratHome(
 
             // memory throwback
             if (throwback != null) {
-                Column(Modifier.padding(start = GPAD.dp, end = GPAD.dp, top = 22.dp)) {
-                    GOverline(tr("gratitude.home.throwback"), Modifier.padding(start = 4.dp, bottom = 10.dp))
+                Column(Modifier.padding(start = GPAD.dp, end = GPAD.dp, top = 20.dp)) {
+                    GOverline(tr("gratitude.home.throwback"), Modifier.padding(start = 4.dp, bottom = 8.dp))
                     Card(Modifier.fillMaxWidth(), pad = 16) {
                         TfIcon("quote", size = 20, color = c.gold.soft(0.7f))
                         TfText(
-                            throwback.text, color = c.fg, size = 18f, family = Fonts.serif, lineHeight = 1.44f,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+                            throwback.text, color = c.fg, size = 17f, family = Fonts.serif, lineHeight = 1.44f,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                         )
                         TfText(
                             "${gratRelativeText(throwback.entryDate, todayKey)} · ${gratDateText(throwback.entryDate, todayKey)}",
                             color = c.fg3, size = 11f, family = Fonts.mono,
                         )
-                        Row(Modifier.padding(top = 13.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
-                                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(c.rose.soft(0.14f))
+                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.rose.soft(0.14f))
                                     .then(pressScale({ store.toggleFavourite(throwback.id) }, 0.97f))
-                                    .padding(vertical = 10.dp),
+                                    .padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -543,18 +551,18 @@ private fun GratHome(
 
             // recent
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom,
             ) {
                 GOverline(tr("gratitude.home.recent"))
-                TfText(tr("gratitude.action.view_all"), color = accent, size = 14f, modifier = pressScale({ onRoute(GRoute.History) }, 0.92f))
+                TfText(tr("gratitude.action.view_all"), color = accent, size = 13f, modifier = pressScale({ onRoute(GRoute.History) }, 0.92f))
             }
-            Column(Modifier.padding(horizontal = GPAD.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(Modifier.padding(horizontal = GPAD.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (store.entries.isEmpty()) {
                     TfText(
                         tr("gratitude.home.empty"),
-                        color = c.fg3, size = 14f, align = TextAlign.Center,
+                        color = c.fg3, size = 13f, align = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     )
                 } else {
@@ -565,7 +573,7 @@ private fun GratHome(
             // quick tiles
             Row(
                 Modifier.fillMaxWidth().padding(start = GPAD.dp, end = GPAD.dp, top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 listOf(
                     Triple(GRoute.Jar, "gift" to tr("gratitude.jar.short"), c.gold),
@@ -574,14 +582,14 @@ private fun GratHome(
                 ).forEach { (route, meta, color) ->
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(c.card)
-                            .border(0.5.dp, c.sep, RoundedCornerShape(16.dp))
+                            
                             .then(pressScale({ onRoute(route) }, 0.96f))
-                            .padding(horizontal = 10.dp, vertical = 15.dp),
+                            .padding(horizontal = 8.dp, vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         IconBadge(meta.first, color, size = 40, iconSize = 20)
-                        TfText(meta.second, color = c.fg, size = 12.5f, weight = FontWeight.SemiBold)
+                        TfText(meta.second, color = c.fg, size = 12f, weight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -672,7 +680,7 @@ private fun GratCompose(
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -693,14 +701,14 @@ private fun GratCompose(
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(accent.soft(0.09f))
                     .border(0.5.dp, accent.soft(0.3f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 GOverline(tr("gratitude.composer.prompt_overline"))
-                TfText(prompt, color = c.fg, size = 19f, family = Fonts.serif, lineHeight = 1.34f, modifier = Modifier.padding(top = 6.dp))
+                TfText(prompt, color = c.fg, size = 20f, family = Fonts.serif, lineHeight = 1.34f, modifier = Modifier.padding(top = 4.dp))
                 Row(
-                    Modifier.padding(top = 9.dp).then(pressScale({ promptIndex++ }, 0.95f)),
+                    Modifier.padding(top = 8.dp).then(pressScale({ promptIndex++ }, 0.95f)),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TfIcon("repeat", size = 12, color = c.fg3)
                     TfText(tr("gratitude.action.another_prompt"), color = c.fg3, size = 12f)
@@ -722,14 +730,14 @@ private fun GratCompose(
                     placeholder = tr("gratitude.composer.quick_hint"),
                     serif = true, minHeight = 84,
                 )
-                GratMode.THREE -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GratMode.THREE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     three.forEachIndexed { i, value ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2)
-                                .border(0.5.dp, c.sep, RoundedCornerShape(12.dp))
-                                .padding(horizontal = 13.dp, vertical = 11.dp),
+                                
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(11.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Box(
                                 Modifier.size(24.dp).clip(CircleShape).background(accent.soft(0.2f)),
@@ -745,7 +753,7 @@ private fun GratCompose(
                             }
                         }
                     }
-                    GField(value = why, onValue = { why = it }, placeholder = tr("gratitude.composer.why_hint"), size = 13.5f)
+                    GField(value = why, onValue = { why = it }, placeholder = tr("gratitude.composer.why_hint"), size = 13f)
                 }
                 GratMode.REFLECT -> GField(
                     value = reflect, onValue = { reflect = it },
@@ -757,38 +765,38 @@ private fun GratCompose(
             // AI reflect
             Row(
                 Modifier.padding(top = 12.dp).clip(RoundedCornerShape(999.dp))
-                    .background(Brush.linearGradient(listOf(c.purple.soft(0.18f), accent.soft(0.08f))))
+                    .background(c.purple.soft(0.18f))
                     .border(0.5.dp, c.purple.soft(0.4f), RoundedCornerShape(999.dp))
                     .then(pressScale({ hint = reflectionHintKey(if (mode == GratMode.QUICK) quick else if (mode == GratMode.REFLECT) reflect else three.joinToString(" ")) }, 0.96f))
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TfIcon("sparkles", size = 15, color = c.purple)
+                TfIcon("quote", size = 15, color = c.purple)
                 TfText(tr("gratitude.composer.help_reflect"), color = c.fg, size = 13f, weight = FontWeight.SemiBold)
             }
             hint?.let { text ->
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 11.dp).clip(RoundedCornerShape(14.dp))
-                        .background(c.card).border(0.5.dp, c.sep, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp))
+                        .background(c.card)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(
                         Modifier.size(26.dp).clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(c.purple, accent))),
+                            .background(c.purple),
                         contentAlignment = Alignment.Center,
-                    ) { TfIcon("sparkles", size = 14, color = Color.White) }
+                    ) { TfIcon("heart", size = 14, color = Color.White) }
                     Column {
                         GOverline(tr("gratitude.composer.coach_reflection"))
-                        TfText(tr(text), color = c.fg, size = 13.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 3.dp))
+                        TfText(tr(text), color = c.fg, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
 
             // mood
-            GOverline(tr("gratitude.composer.mood"), Modifier.padding(top = 22.dp, bottom = 11.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GOverline(tr("gratitude.composer.mood"), Modifier.padding(top = 20.dp, bottom = 12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 GRAT_MOODS.forEach { m ->
                     val on = mood == m.key
                     val moodLabel = tr("gratitude.mood.${m.key}")
@@ -798,11 +806,11 @@ private fun GratCompose(
                             .semantics { contentDescription = moodDescription }
                             .then(pressScale({ mood = if (on) null else m.key }, 0.92f)),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         MoodFace(m, size = 40, active = on)
                         TfText(
-                            moodLabel, color = if (on) c.fg else c.fg3, size = 10.5f,
+                            moodLabel, color = if (on) c.fg else c.fg3, size = 11f,
                             weight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                         )
                     }
@@ -810,7 +818,7 @@ private fun GratCompose(
             }
 
             // emotions
-            GOverline(tr("gratitude.composer.emotions"), Modifier.padding(top = 22.dp, bottom = 11.dp))
+            GOverline(tr("gratitude.composer.emotions"), Modifier.padding(top = 20.dp, bottom = 12.dp))
             GFlowRow(GRAT_EMOTIONS) { tag ->
                 val on = emotions.contains(tag)
                 Box(
@@ -818,17 +826,17 @@ private fun GratCompose(
                         .background(if (on) accent.soft(0.16f) else c.card2)
                         .border(1.dp, if (on) accent else c.sep, RoundedCornerShape(999.dp))
                         .then(pressScale({ if (on) emotions.remove(tag) else emotions.add(tag) }, 0.94f))
-                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = if (on) c.fg else c.fg2, size = 13f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
                 }
             }
 
             // category
-            GOverline(tr("gratitude.composer.category"), Modifier.padding(top = 22.dp, bottom = 11.dp))
+            GOverline(tr("gratitude.composer.category"), Modifier.padding(top = 20.dp, bottom = 12.dp))
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GRAT_CATEGORIES.forEach { cat ->
                     val on = category == cat.key
@@ -836,15 +844,15 @@ private fun GratCompose(
                     Column(
                         Modifier.width(62.dp).then(pressScale({ category = if (on) null else cat.key }, 0.93f)),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Box(
-                            Modifier.size(50.dp).clip(RoundedCornerShape(15.dp))
+                            Modifier.size(50.dp).clip(RoundedCornerShape(16.dp))
                                 .background(if (on) color.copy(alpha = 0.9f) else color.soft(0.14f))
-                                .border(1.dp, if (on) color else color.soft(0.3f), RoundedCornerShape(15.dp)),
+                                .border(1.dp, if (on) color else color.soft(0.3f), RoundedCornerShape(16.dp)),
                             contentAlignment = Alignment.Center,
                         ) { TfIcon(cat.icon, size = 22, color = if (on) Color(0xFF12100A) else color) }
-                        TfText(tr("gratitude.category.${cat.key}"), color = if (on) c.fg else c.fg3, size = 10.5f, align = TextAlign.Center, lineHeight = 1.1f)
+                        TfText(tr("gratitude.category.${cat.key}"), color = if (on) c.fg else c.fg3, size = 11f, align = TextAlign.Center, lineHeight = 1.1f)
                     }
                 }
             }
@@ -877,24 +885,23 @@ private fun GField(
     size: Float = 18f,
     minHeight: Int = 0,
 ) {
-    val c = LocalTf.current
-    Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card2)
-            .border(0.5.dp, c.sep, RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .then(if (minHeight > 0) Modifier.heightIn(min = minHeight.dp) else Modifier),
-    ) {
-        if (value.isEmpty()) {
-            TfText(placeholder, color = c.fg3, size = size, family = if (serif) Fonts.serif else Fonts.sans)
-        }
-        BasicTextField(
-            value = value, onValueChange = onValue,
-            textStyle = TextStyle(
-                color = c.fg, fontSize = size.sp,
-                fontFamily = if (serif) Fonts.serif else Fonts.sans,
-                lineHeight = (size * 1.5f).sp,
-            ),
-            cursorBrush = SolidColor(c.accent), modifier = Modifier.fillMaxWidth(),
+    // Writing gets the borderless prose surface; a one-line answer gets the ordinary field.
+    // The explicit sizes the old field took are gone on purpose: both roles are text styles now,
+    // so a reader who enlarges text enlarges these too.
+    if (minHeight > 0 || serif) {
+        TfProseField(
+            value = value,
+            onValueChange = onValue,
+            placeholder = placeholder,
+            minHeight = (if (minHeight > 0) minHeight else 96).dp,
+            accessibilityLabel = placeholder,
+        )
+    } else {
+        TfField(
+            value = value,
+            onValueChange = onValue,
+            placeholder = placeholder,
+            kind = TfFieldKind.Sentence,
         )
     }
 }
@@ -928,7 +935,7 @@ private fun GratHistory(
             GIconBtn("search", tr("gratitude.search.open_a11y"), onSearch)
         }
         Column(Modifier.padding(horizontal = 20.dp)) {
-            TfText(tr("gratitude.history.title"), color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.display)
+            TfText(tr("gratitude.history.title"), color = c.fg, size = 28f, weight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             Segmented(
                 tabs = listOf("timeline" to tr("gratitude.history.timeline"), "calendar" to tr("gratitude.history.calendar")),
@@ -937,25 +944,25 @@ private fun GratHistory(
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(horizontal = GPAD.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp),
+                .padding(horizontal = GPAD.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (tab == "timeline") {
                 if (store.entries.isEmpty()) {
-                    TfText(tr("gratitude.history.empty"), color = c.fg3, size = 14f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
+                    TfText(tr("gratitude.history.empty"), color = c.fg3, size = 13f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
                 }
                 store.entries.forEach { EntryCard(it, todayKey, onOpen) }
             } else {
                 GratCalendar(store, todayKey, selected) { selected = if (selected == it) null else it }
                 val day = selected
                 if (day == null) {
-                    TfText(tr("gratitude.history.select_day"), color = c.fg3, size = 13.5f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(8.dp))
+                    TfText(tr("gratitude.history.select_day"), color = c.fg3, size = 13f, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(8.dp))
                 } else {
                     val dayEntries = store.onDate(day)
                     if (dayEntries.isEmpty()) {
                         TfText(
                             tr("gratitude.history.day_empty", gratDateText(day, todayKey)),
-                            color = c.fg3, size = 14f, align = TextAlign.Center,
+                            color = c.fg3, size = 13f, align = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(20.dp),
                         )
                     } else {
@@ -988,18 +995,18 @@ private fun GratCalendar(store: GratitudeStore, todayKey: String, selected: Stri
     val monthName = tr("date.month.$month")
 
     Card(Modifier.fillMaxWidth(), pad = 16) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TfText("$monthName $year", color = c.fg, size = 17f, weight = FontWeight.SemiBold, family = Fonts.display)
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TfText("$monthName $year", color = c.fg, size = 17f, weight = FontWeight.SemiBold)
             TfText(gratCount("gratitude.count.day", marks.count { it.startsWith(todayKey.substring(0, 7)) }), color = c.fg3, size = 11f, family = Fonts.mono)
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             (0..6).map { tr("gratitude.weekday.short.$it") }.forEach {
-                TfText(it, color = c.fg4, size = 9f, family = Fonts.mono, align = TextAlign.Center, modifier = Modifier.weight(1f))
+                TfText(it, color = c.fg4, size = 11f, family = Fonts.mono, align = TextAlign.Center, modifier = Modifier.weight(1f))
             }
         }
         val cells: List<Int?> = List(lead) { null } + (1..total).toList()
         cells.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 week.forEach { day ->
                     if (day == null) {
                         Box(Modifier.weight(1f).height(34.dp))
@@ -1009,7 +1016,7 @@ private fun GratCalendar(store: GratitudeStore, todayKey: String, selected: Stri
                         val isSelected = selected == key
                         val isToday = key == todayKey
                         Box(
-                            Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(9.dp))
+                            Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(8.dp))
                                 .background(
                                     when {
                                         isSelected -> accent
@@ -1017,7 +1024,7 @@ private fun GratCalendar(store: GratitudeStore, todayKey: String, selected: Stri
                                         else -> Color.Transparent
                                     },
                                 )
-                                .then(if (isToday) Modifier.border(1.5.dp, accent, RoundedCornerShape(9.dp)) else Modifier)
+                                .then(if (isToday) Modifier.border(1.5.dp, accent, RoundedCornerShape(8.dp)) else Modifier)
                                 .then(pressScale({ onSelect(key) }, 0.9f)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1028,7 +1035,7 @@ private fun GratCalendar(store: GratitudeStore, todayKey: String, selected: Stri
                                     marked -> c.fg
                                     else -> c.fg4
                                 },
-                                size = 11.5f, family = Fonts.mono,
+                                size = 11f, family = Fonts.mono,
                                 weight = if (marked) FontWeight.SemiBold else FontWeight.Normal,
                             )
                         }
@@ -1064,8 +1071,8 @@ private fun GratSearch(store: GratitudeStore, todayKey: String, onBack: () -> Un
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
             Row(
-                Modifier.fillMaxWidth().padding(top = 11.dp).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GRAT_CATEGORIES.take(7).forEach { cat ->
                     val on = category == cat.key
@@ -1075,28 +1082,28 @@ private fun GratSearch(store: GratitudeStore, todayKey: String, onBack: () -> Un
                             .background(if (on) color.soft(0.18f) else c.card2)
                             .border(1.dp, if (on) color else c.sep, RoundedCornerShape(999.dp))
                             .then(pressScale({ category = if (on) null else cat.key }, 0.94f))
-                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         TfIcon(cat.icon, size = 12, color = if (on) color else c.fg3)
-                        TfText(tr("gratitude.category.${cat.key}"), color = if (on) color else c.fg2, size = 12.5f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                        TfText(tr("gratitude.category.${cat.key}"), color = if (on) color else c.fg2, size = 12f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
                     }
                 }
             }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = GPAD.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TfText(
                 gratCount("gratitude.count.memory", results.size),
-                color = c.fg3, size = 10.5f, family = Fonts.mono, modifier = Modifier.padding(start = 4.dp),
+                color = c.fg3, size = 11f, family = Fonts.mono, modifier = Modifier.padding(start = 4.dp),
             )
             results.forEach { EntryCard(it, todayKey, onOpen) }
             if (results.isEmpty()) {
                 TfText(
-                    tr("gratitude.search.empty"), color = c.fg3, size = 14.5f, align = TextAlign.Center,
+                    tr("gratitude.search.empty"), color = c.fg3, size = 15f, align = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
                 )
             }
@@ -1116,33 +1123,32 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
         Column(Modifier.fillMaxSize()) {
             GTop(onBack)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-                    AmbientGlow(accent, opacity = 0.4f)
+                Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        TfText(tr("gratitude.jar.title"), color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.display)
+                        TfText(tr("gratitude.jar.title"), color = c.fg, size = 28f, weight = FontWeight.Bold)
                         TfText(
                             gratCount("gratitude.jar.moment", store.entries.size),
-                            color = c.fg2, size = 14f, modifier = Modifier.padding(top = 4.dp),
+                            color = c.fg2, size = 13f, modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
                 // Each entry is one glowing bead, tinted by its category.
                 Column(
-                    Modifier.padding(horizontal = GPAD.dp).clip(RoundedCornerShape(20.dp))
-                        .background(Brush.verticalGradient(listOf(c.card2, c.card)))
-                        .border(0.5.dp, c.hair, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 18.dp, vertical = 22.dp),
+                    Modifier.padding(horizontal = GPAD.dp).clip(RoundedCornerShape(16.dp))
+                        .background(c.card2)
+                        
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
                 ) {
                     val beads = store.entries.take(42)
                     if (beads.isEmpty()) {
                         TfText(
-                            tr("gratitude.jar.empty"), color = c.fg3, size = 14f, align = TextAlign.Center,
+                            tr("gratitude.jar.empty"), color = c.fg3, size = 13f, align = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
                         )
                     }
                     beads.chunked(9).forEach { row ->
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = 4.5.dp),
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -1151,21 +1157,19 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
                                 val size = listOf(16, 20, 24, 14, 18, 22)[i % 6]
                                 Box(
                                     Modifier.size(size.dp).clip(CircleShape)
-                                        .background(
-                                            Brush.radialGradient(listOf(color.copy(alpha = 0.95f), color.copy(alpha = 0.45f))),
-                                        ),
+                                        .background(color),
                                 )
                             }
                         }
                     }
                 }
                 Column(Modifier.padding(horizontal = GPAD.dp, vertical = 20.dp)) {
-                    GPrimaryButton(tr("gratitude.jar.pick"), icon = "sparkles", color = accent, enabled = store.entries.isNotEmpty()) {
+                    GPrimaryButton(tr("gratitude.jar.pick"), icon = "gift", color = accent, enabled = store.entries.isNotEmpty()) {
                         picked = store.randomMemory()
                     }
                     TfText(
                         tr("gratitude.jar.explanation"),
-                        color = c.fg3, size = 12.5f, align = TextAlign.Center, lineHeight = 1.5f,
+                        color = c.fg3, size = 12f, align = TextAlign.Center, lineHeight = 1.5f,
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     )
                 }
@@ -1180,8 +1184,8 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.card)
-                        .border(0.5.dp, c.line, RoundedCornerShape(20.dp)).padding(22.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+                        .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     GOverline(tr("gratitude.jar.remember"))
@@ -1189,20 +1193,20 @@ private fun GratJar(store: GratitudeStore, todayKey: String, onBack: () -> Unit)
                     TfText(entry.text, color = c.fg, size = 20f, family = Fonts.serif, lineHeight = 1.44f, align = TextAlign.Center)
                     TfText(
                         gratDateText(entry.entryDate, todayKey), color = c.fg3, size = 11f, family = Fonts.mono,
-                        modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
+                        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
                             Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.card2)
-                                .border(0.5.dp, c.line, RoundedCornerShape(12.dp))
-                                .then(pressScale({ picked = null }, 0.96f)).padding(vertical = 11.dp),
+                                
+                                .then(pressScale({ picked = null }, 0.96f)).padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
-                        ) { TfText(tr("common.close"), color = c.fg2, size = 14f) }
+                        ) { TfText(tr("common.close"), color = c.fg2, size = 13f) }
                         Box(
                             Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(accent)
-                                .then(pressScale({ picked = store.randomMemory() }, 0.96f)).padding(vertical = 11.dp),
+                                .then(pressScale({ picked = store.randomMemory() }, 0.96f)).padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
-                        ) { TfText(tr("gratitude.jar.another"), color = Color(0xFF1A1306), size = 14f, weight = FontWeight.SemiBold) }
+                        ) { TfText(tr("gratitude.jar.another"), color = Color(0xFF1A1306), size = 13f, weight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -1222,36 +1226,36 @@ private fun GratChallenges(store: GratitudeStore, onBack: () -> Unit) {
         GTop(onBack)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = GPAD.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column {
-                TfText(tr("gratitude.journey.title"), color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.display)
+                TfText(tr("gratitude.journey.title"), color = c.fg, size = 28f, weight = FontWeight.Bold)
                 TfText(
                     tr("gratitude.journey.subtitle"),
-                    color = c.fg2, size = 14f, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    color = c.fg2, size = 13f, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                 )
             }
 
             progress.forEach { p ->
                 if (p.challenge.days.isNotEmpty()) {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                            .background(Brush.linearGradient(listOf(accent.soft(0.14f), c.cyan.soft(0.04f))))
-                            .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(18.dp)),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(accent.soft(0.14f))
+                            .border(0.5.dp, accent.soft(0.4f), RoundedCornerShape(16.dp)),
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                TfText(tr("gratitude.journey.${p.challenge.id}.title"), color = c.fg, size = 18f, weight = FontWeight.Bold, family = Fonts.display, maxLines = 1)
+                                TfText(tr("gratitude.journey.${p.challenge.id}.title"), color = c.fg, size = 20f, weight = FontWeight.Bold, maxLines = 1)
                                 TfText(tr("gratitude.journey.${p.challenge.id}.subtitle"), color = c.fg2, size = 13f, modifier = Modifier.padding(top = 2.dp))
                             }
                             ProgArc(p.fraction, accent) {
                                 TfText("${p.done}/${p.challenge.total}", color = c.fg, size = 12f, family = Fonts.mono, weight = FontWeight.Bold)
                             }
                         }
-                        Column(Modifier.background(Color(0f, 0f, 0f, 0.14f)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        Column(Modifier.background(Color(0f, 0f, 0f, 0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                             p.challenge.days.forEachIndexed { index, theme ->
                                 val dayNumber = index + 1
                                 val done = p.doneDays.contains(dayNumber)
@@ -1259,7 +1263,7 @@ private fun GratChallenges(store: GratitudeStore, onBack: () -> Unit) {
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .then(pressScale({ store.completeChallengeDay(p.challenge.id, dayNumber) }, 0.98f))
-                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                        .padding(horizontal = 8.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
@@ -1280,7 +1284,7 @@ private fun GratChallenges(store: GratitudeStore, onBack: () -> Unit) {
                                     }
                                     TfText(
                                         tr("gratitude.journey.day", dayNumber, tr("gratitude.journey.${p.challenge.id}.day.$dayNumber")),
-                                        color = if (done) c.fg3 else c.fg, size = 14.5f,
+                                        color = if (done) c.fg3 else c.fg, size = 15f,
                                         weight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                                         modifier = Modifier.weight(1f),
                                     )
@@ -1291,25 +1295,25 @@ private fun GratChallenges(store: GratitudeStore, onBack: () -> Unit) {
                     }
                 } else {
                     Card(Modifier.fillMaxWidth(), pad = 17) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ProgArc(p.fraction, c.purple, size = 52) {
                                 TfText("${p.done}/${p.challenge.total}", color = c.fg, size = 11f, family = Fonts.mono, weight = FontWeight.Bold)
                             }
                             Column(Modifier.weight(1f)) {
-                                TfText(tr("gratitude.journey.${p.challenge.id}.title"), color = c.fg, size = 17f, weight = FontWeight.SemiBold, family = Fonts.display)
-                                TfText(tr("gratitude.journey.${p.challenge.id}.subtitle"), color = c.fg2, size = 12.5f, modifier = Modifier.padding(top = 2.dp))
+                                TfText(tr("gratitude.journey.${p.challenge.id}.title"), color = c.fg, size = 17f, weight = FontWeight.SemiBold)
+                                TfText(tr("gratitude.journey.${p.challenge.id}.subtitle"), color = c.fg2, size = 12f, modifier = Modifier.padding(top = 2.dp))
                             }
                             Box(
                                 Modifier.clip(RoundedCornerShape(999.dp))
                                     .background(if (p.joined) Color.Transparent else accent)
-                                    .then(if (p.joined) Modifier.border(1.dp, c.line, RoundedCornerShape(999.dp)) else Modifier)
+                                    .then(if (p.joined) Modifier else Modifier)
                                     .then(pressScale({ store.setChallengeJoined(p.challenge.id, !p.joined) }, 0.94f))
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 TfText(
                                     tr(if (p.joined) "gratitude.journey.joined" else "gratitude.journey.join"),
                                     color = if (p.joined) c.fg2 else Color(0xFF0C1A12),
-                                    size = 12.5f, weight = FontWeight.SemiBold,
+                                    size = 12f, weight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -1338,28 +1342,28 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = GPAD.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            TfText(tr("gratitude.insights.title"), color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.display, modifier = Modifier.padding(bottom = 16.dp))
+            TfText(tr("gratitude.insights.title"), color = c.fg, size = 28f, weight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     Triple("flame", "${stats.streak}", tr("gratitude.insights.streak")) to c.gold,
                     Triple("leaf", "${stats.total}", tr("gratitude.insights.entries")) to accent,
                     Triple("calendar", "$weekCount/7", tr("gratitude.insights.days")) to c.cyan,
                 ).forEach { (meta, color) ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(c.card)
-                            .border(0.5.dp, c.sep, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 8.dp, vertical = 13.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.card)
+                            
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         TfIcon(meta.first, size = 17, color = color)
-                        TfText(meta.second, color = c.fg, size = 19f, weight = FontWeight.Bold, family = Fonts.display, modifier = Modifier.padding(top = 5.dp))
-                        TfText(meta.third, color = c.fg3, size = 10.5f)
+                        TfText(meta.second, color = c.fg, size = 20f, weight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                        TfText(meta.third, color = c.fg3, size = 11f)
                     }
                 }
             }
 
-            GOverline(tr("gratitude.insights.mood_week"), Modifier.padding(top = 22.dp, bottom = 11.dp, start = 4.dp))
+            GOverline(tr("gratitude.insights.mood_week"), Modifier.padding(top = 20.dp, bottom = 12.dp, start = 4.dp))
             Card(Modifier.fillMaxWidth(), pad = 16) {
                 Row(
                     Modifier.fillMaxWidth().height(96.dp),
@@ -1372,24 +1376,24 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
                         Column(
                             Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(
                                 Modifier.fillMaxWidth()
                                     .height((if (value >= 0) ((value + 1) / 5f) * 72f else 4f).dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Brush.verticalGradient(listOf(color, color.soft(0.4f)))),
+                                    .background(color),
                             )
                             TfText(
                                 tr("gratitude.weekday.monday_first.$i"),
-                                color = c.fg4, size = 9.5f, family = Fonts.mono,
+                                color = c.fg4, size = 11f, family = Fonts.mono,
                             )
                         }
                     }
                 }
             }
 
-            GOverline(tr("gratitude.insights.categories"), Modifier.padding(top = 22.dp, bottom = 11.dp, start = 4.dp))
+            GOverline(tr("gratitude.insights.categories"), Modifier.padding(top = 20.dp, bottom = 12.dp, start = 4.dp))
             Card(Modifier.fillMaxWidth(), pad = 16) {
                 if (shares.isEmpty()) {
                     TfText(tr("gratitude.insights.patterns_empty"), color = c.fg3, size = 13f)
@@ -1398,7 +1402,7 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
                     shares.forEach { share ->
                         val cat = categoryOf(share.key)
                         val color = gratColor(cat.color)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TfIcon(cat.icon, size = 15, color = color)
                             TfText(tr("gratitude.category.${cat.key}"), color = c.fg, size = 13f, modifier = Modifier.width(74.dp), maxLines = 1)
                             ProgressBar(share.percent / 100f, color, height = 8, modifier = Modifier.weight(1f))
@@ -1411,34 +1415,34 @@ private fun GratInsights(store: GratitudeStore, onBack: () -> Unit, onMonthly: (
             Box(Modifier.padding(top = 16.dp)) {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(Brush.linearGradient(listOf(c.purple.soft(0.16f), accent.soft(0.06f))))
+                        .background(c.purple.soft(0.16f))
                         .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 16.dp, vertical = 15.dp),
-                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
-                        Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(c.purple, accent))),
+                        Modifier.size(30.dp).clip(CircleShape).background(c.purple),
                         contentAlignment = Alignment.Center,
-                    ) { TfIcon("sparkles", size = 16, color = Color.White) }
+                    ) { TfIcon("calendar", size = 16, color = Color.White) }
                     Column {
                         GOverline(tr("gratitude.insights.reflection"))
                         TfText(
                             localizedGratReflection(shares, store.entries.size),
-                            color = c.fg, size = 13.5f, lineHeight = 1.55f, modifier = Modifier.padding(top = 4.dp),
+                            color = c.fg, size = 13f, lineHeight = 1.55f, modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
             }
 
-            GOverline(tr("gratitude.monthly.reflection"), Modifier.padding(top = 22.dp, bottom = 11.dp, start = 4.dp))
+            GOverline(tr("gratitude.monthly.reflection"), Modifier.padding(top = 20.dp, bottom = 12.dp, start = 4.dp))
             Card(Modifier.fillMaxWidth(), pad = 17, onClick = onMonthly) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconBadge("bookOpen", c.gold, size = 46, iconSize = 22)
                     Column(Modifier.weight(1f)) {
-                        TfText(tr("gratitude.monthly.card_title"), color = c.fg, size = 17f, weight = FontWeight.SemiBold, family = Fonts.display)
+                        TfText(tr("gratitude.monthly.card_title"), color = c.fg, size = 17f, weight = FontWeight.SemiBold)
                         TfText(
                             tr("gratitude.monthly.card_stats", gratCount("gratitude.count.entry", stats.total), gratCount("gratitude.count.day", stats.monthDays)),
-                            color = c.fg2, size = 12.5f, modifier = Modifier.padding(top = 2.dp),
+                            color = c.fg2, size = 12f, modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                     TfIcon("chevronRight", size = 20, color = c.fg3)
@@ -1467,19 +1471,18 @@ private fun GratMonthly(store: GratitudeStore, onBack: () -> Unit) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = GPAD.dp),
         ) {
             Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                AmbientGlow(accent, opacity = 0.4f)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     GOverline("$monthName ${parseDateKey(deviceDateKey())?.first ?: ""}")
-                    TfText(tr("gratitude.monthly.title"), color = c.fg, size = 30f, family = Fonts.serif, modifier = Modifier.padding(top = 8.dp))
+                    TfText(tr("gratitude.monthly.title"), color = c.fg, size = 28f, family = Fonts.serif, modifier = Modifier.padding(top = 8.dp))
                 }
             }
             Card(Modifier.fillMaxWidth(), pad = 18) {
                 TfText(
                     localizedMonthLine(monthName, shares, monthEntries),
-                    color = c.fg, size = 18f, family = Fonts.serif, lineHeight = 1.5f,
+                    color = c.fg, size = 17f, family = Fonts.serif, lineHeight = 1.5f,
                 )
             }
-            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
                     listOf(tr("gratitude.monthly.entries") to "$monthEntries", tr("gratitude.monthly.days_practiced") to "${stats.monthDays}"),
                     listOf(
@@ -1487,14 +1490,14 @@ private fun GratMonthly(store: GratitudeStore, onBack: () -> Unit) {
                         tr("gratitude.monthly.top_category") to (shares.firstOrNull()?.let { tr("gratitude.category.${it.key}") } ?: "—"),
                     ),
                 ).forEachIndexed { rowIndex, row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEachIndexed { i, (label, value) ->
                             Card(Modifier.weight(1f), pad = 15) {
                                 TfIcon(
                                     listOf("fileText", "calendar", "flame", "users")[rowIndex * 2 + i],
                                     size = 17, color = accent,
                                 )
-                                TfText(value, color = c.fg, size = 22f, weight = FontWeight.Bold, family = Fonts.display, modifier = Modifier.padding(top = 8.dp))
+                                TfText(value, color = c.fg, size = 22f, weight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                                 TfText(label, color = c.fg3, size = 12f)
                             }
                         }
@@ -1558,24 +1561,24 @@ private fun GratDetail(
             Row(
                 Modifier.padding(bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TfText(gratDateText(entry.entryDate, todayKey), color = c.fg3, size = 12f, family = Fonts.mono)
                 if (mood != null) MoodFace(mood, size = 20)
                 CatTag(entry.category, small = true)
             }
-            TfText(entry.text, color = c.fg, size = 24f, family = Fonts.serif, lineHeight = 1.45f)
+            TfText(entry.text, color = c.fg, size = 22f, family = Fonts.serif, lineHeight = 1.45f)
             entry.why?.let {
-                TfText(it, color = c.fg2, size = 14.5f, lineHeight = 1.6f, modifier = Modifier.padding(top = 14.dp))
+                TfText(it, color = c.fg2, size = 15f, lineHeight = 1.6f, modifier = Modifier.padding(top = 12.dp))
             }
             if (entry.emotions.isNotEmpty()) {
-                Box(Modifier.padding(top = 18.dp)) {
+                Box(Modifier.padding(top = 16.dp)) {
                     GFlowRow(entry.emotions, perRow = 4) { tag ->
                         Box(
                             Modifier.clip(RoundedCornerShape(999.dp)).background(c.card2)
-                                .border(0.5.dp, c.sep, RoundedCornerShape(999.dp))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) { TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = c.fg2, size = 12.5f) }
+                                
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                        ) { TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = c.fg2, size = 12f) }
                     }
                 }
             }
@@ -1583,13 +1586,13 @@ private fun GratDetail(
                 Row(
                     Modifier.padding(top = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TfIcon("mapPin", size = 14, color = c.fg3)
                     TfText(it, color = c.fg3, size = 13f)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 30.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                         .background(if (liked) c.rose.soft(0.16f) else c.card2)
@@ -1603,12 +1606,12 @@ private fun GratDetail(
                     Spacer(Modifier.width(8.dp))
                     TfText(
                         tr(if (liked) "gratitude.action.favourited" else "gratitude.action.favourite"),
-                        color = if (liked) c.rose else c.fg2, size = 14f, weight = FontWeight.SemiBold,
+                        color = if (liked) c.rose else c.fg2, size = 13f, weight = FontWeight.SemiBold,
                     )
                 }
                 Box(
                     Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
-                        .border(0.5.dp, c.line, RoundedCornerShape(12.dp))
+                        
                         .semantics { contentDescription = deleteDescription }
                         .then(pressScale({ confirmDelete = true }, 0.92f)),
                     contentAlignment = Alignment.Center,

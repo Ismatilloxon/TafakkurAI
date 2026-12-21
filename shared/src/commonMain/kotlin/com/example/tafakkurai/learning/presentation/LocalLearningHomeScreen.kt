@@ -27,12 +27,16 @@ import com.example.tafakkurai.learning.domain.IslamicStudyCatalog
 import com.example.tafakkurai.learning.domain.StudyKind
 import com.example.tafakkurai.ui.Card
 import com.example.tafakkurai.ui.LargeTitle
+import com.example.tafakkurai.ui.components.LocalFloatingTabInset
 import com.example.tafakkurai.ui.LocalTf
 import com.example.tafakkurai.ui.SectionTitle
 import com.example.tafakkurai.ui.TfText
 import com.example.tafakkurai.ui.components.TfErrorState
 import com.example.tafakkurai.ui.components.TfLoadingState
 import com.example.tafakkurai.ui.components.TfSettingsLinkRow
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.components.TfSection
 
 /** Fully local learning entry point backed by the existing source-reviewed study feature. */
 @Composable
@@ -48,31 +52,41 @@ fun LocalLearningHomeScreen(
         LargeTitle(tr("learn.title"))
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 116.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 116.dp + LocalFloatingTabInset.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(StudyKind.entries, key = { it.id }, contentType = { "study-destination" }) { kind ->
-                Card(Modifier.fillMaxWidth()) {
-                    TfSettingsLinkRow(
-                        icon = when (kind) {
-                            StudyKind.QURAN_MEANING -> "bookOpen"
-                            StudyKind.HADITH -> "bookmark"
-                            StudyKind.ARABIC -> "languages"
-                        },
-                        title = tr(kind.titleKey),
-                        detail = tr("study.${kind.id}.detail"),
-                        onClick = { onOpenStudy(kind) },
-                    )
-                }
-            }
-            item(key = "flashcards", contentType = "study-destination") {
-                Card(Modifier.fillMaxWidth()) {
-                    TfSettingsLinkRow("bookOpen", tr("learn.flashcards.title"), tr("learn.flashcards.detail"), onClick = onFlashcards)
-                }
-            }
-            item(key = "local-assistant", contentType = "study-destination") {
-                Card(Modifier.fillMaxWidth()) {
-                    TfSettingsLinkRow("sparkles", tr("coach.title"), tr("coach.intro"), onClick = onCoach)
+            // Five destinations in one group. Each used to be a card holding a single row, so
+            // the screen opened with five rounded boxes that said nothing a list does not.
+            item(key = "destinations", contentType = "destinations") {
+                TfSection(inset = false, separatorInset = TfLayout.separatorInsetWithIcon) {
+                    items(StudyKind.entries.toList()) { kind ->
+                        TfSettingsLinkRow(
+                            icon = when (kind) {
+                                StudyKind.QURAN_MEANING -> "bookOpen"
+                                StudyKind.HADITH -> "bookmark"
+                                StudyKind.ARABIC -> "languages"
+                            },
+                            title = tr(kind.titleKey),
+                            detail = tr("study.${kind.id}.detail"),
+                            onClick = { onOpenStudy(kind) },
+                        )
+                    }
+                    item {
+                        TfSettingsLinkRow(
+                            "bookOpen",
+                            tr("learn.flashcards.title"),
+                            tr("learn.flashcards.detail"),
+                            onClick = onFlashcards,
+                        )
+                    }
+                    item {
+                        TfSettingsLinkRow(
+                            "messageCircle",
+                            tr("coach.title"),
+                            tr("coach.intro"),
+                            onClick = onCoach,
+                        )
+                    }
                 }
             }
             item(key = "personal-learning-heading", contentType = "heading") {
@@ -90,7 +104,7 @@ fun LocalLearningHomeScreen(
                 else -> {
                     state.learning?.let { snapshot ->
                         item(key = "training-state", contentType = "state") {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TfText(tr("ai.training.${snapshot.status.name.lowercase()}"), color = LocalTf.current.fg2,
                                     size = 13f, lineHeight = 1.5f, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                                 TfText(tr("ai.learning.provenance"), color = LocalTf.current.fg3, size = 12f, lineHeight = 1.5f)
@@ -131,18 +145,34 @@ private fun LocalLearningEvidenceCard(prediction: LocalLearningPrediction, nextR
         else -> tr("ai.learning.${prediction.scope.kind.name.lowercase()}")
     }.orEmpty()
     Card(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        TfText(title, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
-        TfText(tr("ai.learning.${prediction.scope.kind.name.lowercase()}"), color = c.fg3, size = 12f,
-            modifier = Modifier.padding(top = 5.dp))
-        TfText(tr("ai.learning.evidence", title, prediction.evidenceCount, prediction.observedItemCount),
-            color = c.fg2, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 8.dp))
-        prediction.dueItemCount?.let { TfText(tr("ai.learning.due", it), color = c.fg2, size = 13f) }
+        TfText(title, T.bodyEmphasized, c.label)
+        TfText(
+            tr("ai.learning.${prediction.scope.kind.name.lowercase()}"),
+            T.footnote,
+            c.labelTertiary,
+            Modifier.padding(top = 2.dp),
+        )
+        TfText(
+            tr("ai.learning.evidence", title, prediction.evidenceCount, prediction.observedItemCount),
+            T.footnote,
+            c.labelSecondary,
+            Modifier.padding(top = 8.dp),
+        )
+        prediction.dueItemCount?.let { TfText(tr("ai.learning.due", it), T.footnote, c.labelSecondary) }
         nextReviewDate?.let { date ->
-            TfText(tr("ai.learning.next_review", LocalStrings.current.formatJournalDate(date, today)), color = c.fg2, size = 13f)
+            TfText(
+                tr("ai.learning.next_review", LocalStrings.current.formatJournalDate(date, today)),
+                T.footnote,
+                c.labelSecondary,
+            )
         }
         prediction.recallProbability?.let {
-            TfText(tr("ai.learning.recall", (it * 100).toInt()), color = c.accent, size = 13f,
-                modifier = Modifier.padding(top = 5.dp))
+            TfText(
+                tr("ai.learning.recall", (it * 100).toInt()),
+                T.footnoteEmphasized,
+                c.labelSecondary,
+                Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

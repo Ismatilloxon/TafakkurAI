@@ -31,4 +31,9 @@
     <string name="widget_journal_description">Шукроналик ёки кундалик ёзувини очинг.</string>
     <string name="widget_finance_description">Қайд этилган харажат, бюджет ва жамғарма натижаларини кўринг.</string>
     <string name="widget_balance_description">Қайд этилган фаолият асосида олтита мувозанат йўналишини кўринг.</string>
+    <string name="widget_ayah">Шу лаҳза ояти</string>
+    <string name="widget_hadith">Шу лаҳза ҳадиси</string>
+    <string name="widget_ayah_description">Кун давомида алмашиб турадиган Қуръон ояти ва унинг таржимаси.</string>
+    <string name="widget_hadith_description">Кун давомида алмашиб турадиган Саҳиҳ ал-Бухорий ёки Саҳиҳ Муслим ривояти.</string>
+    <string name="widget_hadith_scope">Кўрсатилган сабоқнинг ўқув хулосаси, тўлиқ таржима ёки фатво эмас.</string>
 </resources>

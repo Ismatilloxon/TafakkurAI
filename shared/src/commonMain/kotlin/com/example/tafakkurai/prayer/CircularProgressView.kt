@@ -38,7 +38,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.DisposableEffect
 import com.example.tafakkurai.PrayerTime
 import com.example.tafakkurai.i18n.tr
-import com.example.tafakkurai.ui.AmbientGlow
 import com.example.tafakkurai.ui.Fonts
 import com.example.tafakkurai.ui.LocalTf
 import com.example.tafakkurai.ui.Overline
@@ -53,6 +52,11 @@ import kotlin.math.sin
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform.getKoin
 import uz.tafakkur.domain.usecase.TrackPrayerUseCase
+import androidx.compose.ui.text.style.TextAlign
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.tfPressable
+import androidx.compose.foundation.layout.fillMaxWidth
 
 /**
  * Clock-style ring. The track is a full circle; [progress] (0..1) fills clockwise
@@ -161,7 +165,7 @@ fun PrayerRingMarkers(
                 TfText(
                     p.short,
                     color = if (on) c.fg else c.fg3,
-                    size = 10.5f,
+                    size = 11f,
                     weight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                 )
             }
@@ -213,26 +217,27 @@ fun SalahProgressHero(
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
+    // With no schedule there is nothing for a 268pt ring to show. It used to draw the whole
+    // hero around "--:--", so a third of the first screen said only that it knew nothing. The
+    // prayer block further down names itself, explains that location is needed and carries the
+    // action, so the hero simply stands down rather than repeating that heading above it.
+    if (!hasSchedule) return
+
     // Tapping the ring opens the prayer tracker. The inner "Complete prayer" button
     // has its own gesture, so it still logs the prayer without opening the tracker.
     Box(modifier.then(pressScale(onClick, 0.98f)), contentAlignment = Alignment.Center) {
-        AmbientGlow(c.gold, opacity = 0.20f)
         // Markers read the same live schedule the ring/card use, so they stay in sync.
         val schedule = prayerRepository.schedule(0)
         PrayerRingMarkers(prayers = schedule, highlightKey = ui.currentKey)
         CircularProgressView(progress = ui.fraction, color = c.gold, track = c.line, snapEpoch = snapEpoch) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                if (!hasSchedule) {
-                    Overline(tr("prayer.hero.location_needed"))
-                    TfText("--:--", color = c.fg, size = 38f, weight = FontWeight.Bold, family = Fonts.mono)
-                    Pill(tr("prayer.location.required_short"), c.accent, c.accent.soft(0.16f))
-                } else {
-                    Overline(tr("prayer.hero.next", nextPrayer.uppercase()))
+                run {
+                    Overline(tr("prayer.hero.next", nextPrayer))
                     TfText(
-                        ui.nextAt, color = c.fg, size = 38f, weight = FontWeight.Bold,
+                        ui.nextAt, color = c.fg, size = 34f, weight = FontWeight.Bold,
                         family = Fonts.mono, letterSpacing = 1f,
                     )
                     Pill(tr("prayer.hero.in", countdown), c.accent, c.accent.soft(0.16f))
@@ -251,7 +256,7 @@ fun SalahProgressHero(
                 }
                 Box(
                     Modifier
-                        .padding(top = 5.dp)
+                        .padding(top = 4.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(btnColor.soft(0.16f))
                         .then(
@@ -262,12 +267,12 @@ fun SalahProgressHero(
                                 scope.launch { runCatching { trackPrayer(ui.currentKey) } }
                             }, 0.94f)
                         )
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         TfIcon(btnIcon, size = 14, color = btnColor)
                         TfText(btnLabel, color = btnColor, size = 13f, weight = FontWeight.SemiBold)

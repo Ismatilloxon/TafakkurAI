@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
     <key>CFBundleDisplayName</key><string>TafakkurAI Widgets</string>
+    <!-- Amiri Quran (SIL OFL 1.1, see AmiriQuran-OFL.txt) is the only face in the bundle that
+         renders harakat; the system Arabic face drops them, which turns a vowelled ayah into
+         an unpointed approximation. Registered here so the widget extension can use it: a
+         font added to the app target is not visible to its extensions. -->
+    <key>UIAppFonts</key>
+    <array>
+        <string>AmiriQuran-Regular.ttf</string>
+    </array>
     <key>NSExtension</key><dict>
         <key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>
     </dict>

@@ -59,6 +59,10 @@ import com.example.tafakkurai.quran.QuranRepository
 import com.example.tafakkurai.quran.MushafPageRepository
 import com.example.tafakkurai.quran.QuranComMushafPageRepository
 import com.example.tafakkurai.quran.RemoteQuranRepository
+import com.example.tafakkurai.scripture.data.AyahTranslationStore
+import com.example.tafakkurai.scripture.data.ScriptureBookmarkStore
+import com.example.tafakkurai.scripture.data.ScriptureRepository
+import com.example.tafakkurai.scripture.presentation.ScriptureViewModel
 import com.example.tafakkurai.spiritual.AdhkarPersistence
 import com.example.tafakkurai.spiritual.AdhkarWriteTransaction
 import com.example.tafakkurai.spiritual.DhikrPersistence
@@ -432,6 +436,25 @@ fun quranModule(
     // The printed page layout — line and page metadata for the mushaf reading mode. A
     // separate source from the ayah text: only quran.com carries where the words are set.
     single<MushafPageRepository> { QuranComMushafPageRepository(engine = get()) }
+
+    // The rotating verse and hadith surfaces. The translation cache keeps the reader's selected
+    // published edition for offline reading; the repository never writes scripture itself.
+    single { AyahTranslationStore(db = get(), engine = get()) }
+    single {
+        ScriptureBookmarkStore(
+            db = get(), activity = get(),
+            remoteChanges = get<SyncEngine>().remoteChanges, scope = get(),
+        )
+    }
+    single {
+        ScriptureRepository(
+            db = get(), translations = get(), bookmarks = get(),
+            // A lambda, not a value: changing translation in settings must change what the
+            // next refresh reads without rebuilding the graph.
+            edition = { get<QuranProgressStore>().translation },
+        )
+    }
+    factory { ScriptureViewModel(get(), get(), get(), get()) }
 
     single<AyahAudioPlayer> { audioPlayer }
 

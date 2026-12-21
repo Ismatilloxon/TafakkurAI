@@ -39,9 +39,13 @@ class SurfaceSmokeInstrumentation : Instrumentation() {
                 val context = targetContext
                 val now = System.currentTimeMillis()
                 val kinds = listOf("today", "prayer", "quran", "habits", "dhikr", "reviews", "learning", "journal", "finance", "balance")
+                // Scripture widgets have their own layout — no checklist rows, no command
+                // buttons — so they are asserted separately below rather than in the loop
+                // over the activity widgets.
+                val scriptureKinds = listOf("ayah", "hadith")
                 val providers = AppWidgetManager.getInstance(context).installedProviders
                     .filter { it.provider.packageName == context.packageName }
-                check(providers.size == kinds.size)
+                check(providers.size == kinds.size + scriptureKinds.size)
                 check(providers.all { (Build.VERSION.SDK_INT < 31 || it.descriptionRes != 0) && it.minResizeHeight > 0 && it.minResizeWidth > 0 })
                 assertions += 2
                 val command = """{"id":"12345678-1234-1234-1234-123456789abc","userId":"test-owner","localDate":"2026-10-13","name":"task_complete","entityId":"test-task"}"""
@@ -50,7 +54,7 @@ class SurfaceSmokeInstrumentation : Instrumentation() {
                     userId = "test-owner", localDate = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString(),
                     generatedAtMs = now - 1000, validUntilMs = now + 60_000, signedIn = true,
                     cards = kinds.map { SurfaceCard(it, "Private title $it", "Recorded progress", "Recorded detail", "today", 0.5,
-                        listOf(SurfaceItem("Recorded task", "Due today", "today", false, action)), listOf(action)) },
+                        listOf(SurfaceItem("task", "Recorded task", "Due today", "today", false, action, null)), listOf(action)) },
                 )
                 for (language in listOf("en", "uz-Latn", "uz-Cyrl", "ru")) {
                     for (kind in kinds) {
@@ -98,9 +102,77 @@ class SurfaceSmokeInstrumentation : Instrumentation() {
                         if (kind == "today" && language == "en") capture(compact, large, "surface-widget-compact-large-text", 180)
                     }
                 }
-                val dimensions = listOf("Spiritual", "Physical", "Social", "Educational", "Financial", "Productivity")
+                // ── Verse / hadith of the moment ─────────────────────────────────
+                // Three things must hold at every size and in every language: the Arabic is
+                // drawn (it is a bitmap, so a missing font or an undersized box silently
+                // removes it), the citation is never dropped, and the tap target carries the
+                // exact reference rather than the rotation's current position.
+                val scriptureCards = listOf(
+                    SurfaceCard("ayah", "Verse of the moment", "Indeed, with hardship comes ease.",
+                        "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", "ayah:94:5", null,
+                        listOf(SurfaceItem("ayah:94:5", "Surah Ash-Sharh 94:5", "Translator", "ayah:94:5", false, null, null)),
+                        emptyList()),
+                    SurfaceCard("hadith", "Hadith of the moment", "Actions are evaluated by the intentions behind them.",
+                        "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ", "hadith:bukhari:1", null,
+                        listOf(SurfaceItem("hadith:bukhari:1", "Sahih al-Bukhari 1", "", "hadith:bukhari:1", false, null, null)),
+                        emptyList()),
+                )
+                for (language in listOf("en", "uz-Latn", "uz-Cyrl", "ru")) {
+                    val localized = AndroidNativeSurfaces.localizedContext(context, language)
+                    for (card in scriptureCards) {
+                        val snapshot = fixture.copy(language = language, cards = listOf(card))
+                        for (height in listOf(360, 180, 110)) {
+                            val view = SurfaceWidgetRenderer.render(localized, snapshot, now, card.kind, height, 250)
+                                .apply(localized, FrameLayout(localized))
+                            val density = localized.resources.displayMetrics.density
+                            view.measure(
+                                View.MeasureSpec.makeMeasureSpec((250 * density).toInt(), View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec((height * density).toInt(), View.MeasureSpec.EXACTLY),
+                            )
+                            view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                            check(view.findViewById<TextView>(R.id.surface_citation).text == card.items.first().title)
+                            check(view.findViewById<TextView>(R.id.surface_subtitle).text == card.subtitle)
+                            check(view.contentDescription.toString().contains(card.items.first().title))
+                            assertions += 3
+                            // The tallest size must actually typeset the Arabic; the 110dp
+                            // minimum is allowed to drop it, and must then still fit.
+                            val arabic = view.findViewById<View>(R.id.surface_arabic)
+                            if (height == 360) {
+                                check(arabic.visibility == View.VISIBLE)
+                                check(arabic.height > 0)
+                                assertions += 2
+                            }
+                            check(view.findViewById<TextView>(R.id.surface_subtitle).bottom <= view.height)
+                            assertions++
+                            if (height == 360 && language == "uz-Latn") {
+                                capture(view, localized, "surface-widget-${card.kind}", 250)
+                            }
+                        }
+                        // Scripture is published text, not the reader's own activity, so a
+                        // signed-out snapshot carries no card at all and the widget says so
+                        // rather than showing a cached verse under someone else's account.
+                        val signedOut = SurfaceWidgetRenderer
+                            .render(localized, fixture.copy(language = language, signedIn = false, cards = emptyList()), now, card.kind, 360)
+                            .apply(localized, FrameLayout(localized))
+                        check(signedOut.findViewById<TextView>(R.id.surface_subtitle).text ==
+                            localized.getString(R.string.surface_sign_in))
+                        check(signedOut.findViewById<View>(R.id.surface_arabic).visibility == View.GONE)
+                        assertions += 2
+                    }
+                }
+
+                // Canonical order and keys, matching Balance.kt. Two axes are deliberately
+                // untracked so the capture shows absence rendered as absence, not as zero.
+                val dimensions = listOf(
+                    "productivity" to 0.40, "physical" to null, "social" to 0.72,
+                    "financial" to null, "educational" to 0.55, "spiritual" to 0.80,
+                )
                 val balance = SurfaceCard("balance", "Recorded balance", "Recorded inputs", "", "balance", null,
-                    dimensions.mapIndexed { index, title -> SurfaceItem(title, if (index == 0) "Untracked fixture" else "$index%", "balance", false, null) }, emptyList())
+                    dimensions.map { (key, value) ->
+                        SurfaceItem(key, key.replaceFirstChar { it.uppercase() },
+                            value?.let { "${(it * 100).toInt()}%" } ?: "Not tracked",
+                            "balance", false, null, value)
+                    }, emptyList())
                 for (language in listOf("en", "uz-Latn", "uz-Cyrl", "ru")) {
                     for (fontScale in listOf(1f, 2f)) {
                         val localized = AndroidNativeSurfaces.localizedContext(context, language)
@@ -209,7 +281,7 @@ class SurfaceSmokeInstrumentation : Instrumentation() {
             }
             mainFailure?.let { throw it }
             finish(Activity.RESULT_OK, Bundle().apply {
-                putString("stream", "PASS: $assertions Android framework assertions; ten registered widgets x four locales, stale/signed-out privacy, compact 200% fonts, prayer transitions, all six session notification kinds, countdown/paused remaining time/icons/privacy/progress, immutable intents and deep links.\n")
+                putString("stream", "PASS: $assertions Android framework assertions; twelve registered widgets x four locales, verse/hadith Arabic typesetting and citations, stale/signed-out privacy, compact 200% fonts, prayer transitions, all six session notification kinds, countdown/paused remaining time/icons/privacy/progress, immutable intents and deep links.\n")
             })
         } catch (failure: Throwable) {
             runOnMainSync { AndroidNativeSurfaces.refresh() }

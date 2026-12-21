@@ -1,10 +1,7 @@
 package com.example.tafakkurai.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,41 +9,40 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.i18n.tr
-import com.example.tafakkurai.ui.Fonts
 import com.example.tafakkurai.ui.LocalTf
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfMotion
+import com.example.tafakkurai.ui.TfSpace
 import com.example.tafakkurai.ui.TfText
-import com.example.tafakkurai.ui.pressScale
+import androidx.compose.foundation.layout.size
 
 /**
- * Frame shared by the first-run setup steps (language, theme): step progress on top, a
- * left-aligned serif heading, scrollable content, and the primary action pinned within
- * thumb reach at the bottom.
+ * The frame shared by the first-run setup steps.
+ *
+ * Progress sits at the top as a row of filled segments with the step stated in words beside it —
+ * the bar alone would leave the count to be inferred from a length, and a reader using VoiceOver
+ * would get nothing at all. The question is the screen's title in the large-title role, its
+ * explanation follows in body, and the one action that advances is pinned at the bottom within
+ * thumb reach, where the platform keeps it.
  */
 @Composable
 fun TfSetupScaffold(
@@ -60,63 +56,92 @@ fun TfSetupScaffold(
 ) {
     val c = LocalTf.current
     Column(
-        Modifier.fillMaxSize().background(c.bg1).windowInsetsPadding(WindowInsets.systemBars),
+        Modifier
+            .fillMaxSize()
+            .background(c.groupedBackground)
+            .windowInsetsPadding(WindowInsets.systemBars),
     ) {
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = TfLayout.screenMargin, end = TfLayout.screenMargin, top = TfSpace.md),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TfSpace.xs)) {
                 repeat(totalSteps) { index ->
-                    val done = index < step
-                    val fill by animateColorAsState(if (done) c.accent else c.fg4, tween(260))
+                    val fill by animateColorAsState(
+                        if (index < step) c.accent else c.fill,
+                        TfMotion.enter(),
+                        label = "setupStep",
+                    )
                     Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(fill))
                 }
             }
             TfText(
                 tr("setup.step", step, totalSteps),
-                color = c.fg3, size = 12.5f, weight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 10.dp),
+                T.footnote,
+                c.labelSecondary,
+                Modifier.padding(top = TfSpace.sm),
             )
         }
 
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = TfLayout.screenMargin),
         ) {
-            Spacer(Modifier.height(32.dp))
-            TfText(
-                title,
-                color = c.fg, size = 34f, family = Fonts.serif, lineHeight = 1.12f,
-                modifier = Modifier.semantics { heading() },
-            )
+            Spacer(Modifier.height(TfSpace.xxxl))
+            TfText(title, T.largeTitle, c.label, Modifier.semantics { heading() })
             TfText(
                 subtitle,
-                color = c.fg2, size = 15f, lineHeight = 1.5f,
-                modifier = Modifier.padding(top = 10.dp).widthIn(max = 420.dp),
+                T.body,
+                c.labelSecondary,
+                Modifier.padding(top = TfSpace.sm).widthIn(max = 420.dp),
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(TfSpace.xxl))
             content()
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(TfSpace.xxl))
         }
 
         TfPrimaryButton(
             label = primaryLabel,
             onClick = onPrimary,
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = TfLayout.screenMargin,
+                    end = TfLayout.screenMargin,
+                    top = TfSpace.sm,
+                    bottom = TfSpace.lg,
+                ),
+            size = TfButtonSize.Large,
         )
     }
 }
 
-/** One rounded surface holding a list of [TfRadioRow]s separated by hairlines. */
+/**
+ * A group of mutually exclusive choices, on one grouped surface.
+ *
+ * Call it with [TfRadioRow]s. It carries no border: the surface already separates the group from
+ * the page behind it, and an outline around a filled shape only thickens the edge.
+ */
 @Composable
 fun TfChoiceGroup(content: @Composable ColumnScope.() -> Unit) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(c.card).border(0.5.dp, c.line, shape),
+        Modifier.fillMaxWidth().clip(com.example.tafakkurai.ui.TfShapes.group).background(c.surface),
         content = content,
     )
 }
 
-/** Single-choice row: title, optional detail, radio indicator; announced as a radio button. */
+/**
+ * One choice in a [TfChoiceGroup].
+ *
+ * The platform marks the chosen item with a trailing checkmark in the accent rather than a radio
+ * ring, so this delegates to the shared choice row and keeps the hairline between rows at the
+ * text inset. [showDivider] is false on the last row, where the surface's own edge ends the list.
+ */
 @Composable
 fun TfRadioRow(
     title: String,
@@ -127,41 +152,37 @@ fun TfRadioRow(
 ) {
     val c = LocalTf.current
     Column {
-        Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp)
-                .then(pressScale(onClick, 0.985f))
-                .semantics(mergeDescendants = true) {
-                    role = Role.RadioButton
-                    this.selected = selected
-                }
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                TfText(title, color = c.fg, size = 17f, weight = FontWeight.Medium)
-                if (detail != null) {
-                    TfText(detail, color = c.fg3, size = 13f, modifier = Modifier.padding(top = 2.dp))
-                }
-            }
-            TfRadioIndicator(selected)
-        }
+        TfChoiceRow(
+            title = title,
+            selected = selected,
+            onClick = onClick,
+            detail = detail?.takeIf { it.isNotBlank() },
+        )
         if (showDivider) {
-            Box(Modifier.fillMaxWidth().padding(start = 18.dp).height(0.5.dp).background(c.sep))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = TfLayout.rowInset)
+                    .height(com.example.tafakkurai.ui.hairlineThickness)
+                    .background(c.separator),
+            )
         }
     }
 }
 
-/** Ring that fills with the accent when [selected]; purely visual, semantics live on the row. */
+/**
+ * The mark that says which choice is current, for the palette tiles that cannot host a row.
+ *
+ * It is a checkmark in the accent, not a radio ring: that is the platform's own answer to "which
+ * one is chosen", and it reads at a glance against a coloured preview where a thin ring does not.
+ * Purely visual — the selected state is announced by whatever control contains it.
+ */
 @Composable
 fun TfRadioIndicator(selected: Boolean) {
     val c = LocalTf.current
-    val ring by animateColorAsState(if (selected) c.accent else c.fg4, tween(180))
-    val dot by animateDpAsState(if (selected) 10.dp else 0.dp, tween(180))
-    Box(
-        Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, ring, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(dot).clip(CircleShape).background(c.accent))
+    Box(Modifier.size(22.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        if (selected) {
+            com.example.tafakkurai.ui.TfIcon("check", size = 17, color = c.accent)
+        }
     }
 }

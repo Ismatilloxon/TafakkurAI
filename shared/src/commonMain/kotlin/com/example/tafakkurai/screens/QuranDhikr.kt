@@ -52,6 +52,19 @@ import com.example.tafakkurai.ui.components.TfSearchField
 import com.example.tafakkurai.ui.components.TfErrorState
 import com.example.tafakkurai.ui.components.TfLoadingState
 import org.koin.mp.KoinPlatform.getKoin
+import com.example.tafakkurai.ui.components.TfArabic
+import com.example.tafakkurai.ui.components.TfArabicOrnament
+import androidx.compose.ui.graphics.RectangleShape
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.tfPressableSurface
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfPlainRow
+import com.example.tafakkurai.ui.tfPressable
+import com.example.tafakkurai.ui.components.TfIconButton
+import com.example.tafakkurai.ui.components.TfSection
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Qurʼan & dhikr. Three tabs: reading, tasbih, adhkar.
@@ -81,7 +94,7 @@ fun QuranDhikrScreen(
     )
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("quran.title"), onBack)
-        Box(Modifier.padding(horizontal = HPAD.dp, vertical = 10.dp)) {
+        Box(Modifier.padding(horizontal = HPAD.dp, vertical = 8.dp)) {
             Segmented(tabs, tab, { tab = it })
         }
         Crossfade(
@@ -122,7 +135,7 @@ private fun QuranTab(
         else -> LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 116.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "continue") { ContinueReadingCard(state, onOpenSurah) }
             item(key = "overall") { OverallProgressCard(state) }
@@ -143,8 +156,23 @@ private fun QuranTab(
                     EmptyState(tr("quran.no_matches", state.query))
                 }
             }
-            items(state.surahs, key = { it.surah.number }) { row ->
-                Box(Modifier.padding(horizontal = HPAD.dp)) {
+            itemsIndexed(state.surahs, key = { _, row -> row.surah.number }) { index, row ->
+                // 114 surahs read as one list, not 114 cards. The surface is continuous and the
+                // hairlines carry the rhythm, which is how the platform presents a long index.
+                TfPlainRow(
+                    modifier = Modifier
+                        .padding(horizontal = HPAD.dp)
+                        .clip(
+                            when {
+                                state.surahs.size == 1 -> TfShapes.group
+                                index == 0 -> TfShapes.groupTop
+                                index == state.surahs.lastIndex -> TfShapes.groupBottom
+                                else -> RectangleShape
+                            },
+                        ),
+                    last = index == state.surahs.lastIndex,
+                    separatorInset = TfLayout.separatorInsetWithIcon,
+                ) {
                     SurahRow(row) { onOpenSurah(row.surah.number) }
                 }
             }
@@ -174,11 +202,11 @@ private fun QuranStudyEntryCard(kind: StudyKind, onOpen: () -> Unit) {
         },
         onClick = onOpen,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(icon, color, size = 46, iconSize = 22)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TfText(title, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
-                TfText(tr("more.module.${kind.id}_detail"), color = c.fg2, size = 12.5f, lineHeight = 1.4f)
+                TfText(tr("more.module.${kind.id}_detail"), color = c.fg2, size = 12f, lineHeight = 1.4f)
             }
             TfIcon("chevronRight", size = 18, color = c.fg3)
         }
@@ -195,11 +223,11 @@ private fun QuranQuizEntryCard(count: Int, onOpen: () -> Unit) {
         else -> tr("quran.quiz.entry.many", count)
     }
     Card(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge("graduationCap", c.purple, size = 46, iconSize = 22)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TfText(tr("quran.quiz.entry.title"), color = c.fg, size = 16f, weight = FontWeight.SemiBold)
-                TfText(detail, color = c.fg2, size = 12.5f, lineHeight = 1.4f)
+                TfText(detail, color = c.fg2, size = 12f, lineHeight = 1.4f)
             }
             if (count > 0) Pill(count.toString(), c.purple, c.purple.soft(0.16f))
             TfIcon("chevronRight", size = 18, color = c.fg3)
@@ -217,12 +245,12 @@ private fun ContinueReadingCard(state: QuranUiState, onOpenSurah: (Int) -> Unit)
             Overline(tr("quran.start.overline"))
             TfText(
                 tr("quran.start.title"),
-                color = c.fg, size = 18f, weight = FontWeight.SemiBold,
+                color = c.fg, size = 17f, weight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 4.dp),
             )
             TfText(
                 tr("quran.start.hint"),
-                color = c.fg2, size = 12.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 2.dp),
+                color = c.fg2, size = 12f, lineHeight = 1.5f, modifier = Modifier.padding(top = 2.dp),
             )
         }
         return
@@ -238,13 +266,13 @@ private fun ContinueReadingCard(state: QuranUiState, onOpenSurah: (Int) -> Unit)
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
-                    TfText(last.surahName, color = c.fg, size = 18f, weight = FontWeight.SemiBold)
-                    if (surah != null) TfText(surah.nameArabic, color = c.gold, size = 18f, family = Fonts.serif)
+                    TfText(last.surahName, color = c.fg, size = 17f, weight = FontWeight.SemiBold)
+                    if (surah != null) TfArabicOrnament(surah.nameArabic, sizeSp = 17f, color = c.labelSecondary)
                 }
                 TfText(
                     if (surah == null) tr("quran.continue.ayah_position", last.ayahNumber)
                     else tr("quran.continue.ayah_progress", last.ayahNumber, surah.ayahCount),
-                    color = c.fg2, size = 12.5f, modifier = Modifier.padding(top = 2.dp),
+                    color = c.fg2, size = 12f, modifier = Modifier.padding(top = 2.dp),
                 )
                 if (surah != null) {
                     ProgressBar(
@@ -277,14 +305,14 @@ private fun OverallProgressCard(state: QuranUiState) {
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TfText(
                     tr("quran.overall.ayahs", state.ayahsRead, state.totalAyahs),
-                    color = c.fg2, size = 12.5f, family = Fonts.mono,
+                    color = c.fg2, size = 12f, family = Fonts.mono,
                 )
                 TfText(
                     tr("quran.overall.surahs_complete", state.completedSurahs, 114),
-                    color = c.fg3, size = 11.5f,
+                    color = c.fg3, size = 11f,
                 )
             }
         }
@@ -307,7 +335,7 @@ private fun HifzEntryCard(onOpen: () -> Unit) {
     val stats = remember(store) { store.stats() }
 
     Card(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge("brain", c.gold, size = 46, iconSize = 22)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TfText(tr("quran.hifz.title"), color = c.fg, size = 16f, weight = FontWeight.SemiBold)
@@ -318,7 +346,7 @@ private fun HifzEntryCard(onOpen: () -> Unit) {
                         stats.due > 1 -> tr("quran.hifz.due_many", stats.due)
                         else -> tr("quran.hifz.resting", stats.memorized, stats.total)
                     },
-                    color = c.fg2, size = 12.5f,
+                    color = c.fg2, size = 12f,
                 )
             }
             if (stats.due > 0) Pill("${stats.due}", c.gold, c.gold.soft(0.16f))
@@ -343,44 +371,59 @@ private fun SurahSearchField(query: String, onQuery: (String) -> Unit) {
 private fun SurahRow(row: SurahUiModel, onClick: () -> Unit) {
     val c = LocalTf.current
     val s = row.surah
-    val badge = if (row.isComplete) c.green else c.gold
-    Card(Modifier.fillMaxWidth(), pad = 13, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(badge.soft(0.14f)),
-                contentAlignment = Alignment.Center,
+    val meta = tr(
+        "quran.surah.meta",
+        s.ayahCount,
+        tr(if (s.revelationType.name == "MECCAN") "quran.surah.meccan" else "quran.surah.medinan"),
+    )
+    TfCustomRow(
+        modifier = Modifier.tfPressableSurface(
+            onClick = onClick,
+            resting = c.surface,
+            contentDescription = listOf(s.nameEnglish, meta).joinToString(". "),
+        ),
+        minHeight = TfLayout.rowHeightSubtitle,
+    ) {
+        Box(
+            Modifier.size(29.dp).clip(TfShapes.control)
+                .background(if (row.isComplete) c.success else c.accent),
+            contentAlignment = Alignment.Center,
+        ) {
+            TfText(s.number.toString(), T.caption1, c.onAccent, maxLines = 1)
+        }
+        Spacer(Modifier.width(TfSpace.md))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TfSpace.xxs)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
             ) {
-                TfText(
-                    s.number.toString().padStart(2, '0'),
-                    color = badge, size = 13.5f, weight = FontWeight.Bold, family = Fonts.mono,
-                )
+                TfText(s.nameEnglish, T.body, c.label, maxLines = 1)
+                TfArabicOrnament(s.nameArabic, sizeSp = 15f, color = c.labelTertiary)
             }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    TfText(s.nameEnglish, color = c.fg, size = 15f, weight = FontWeight.SemiBold)
-                    if (row.isLastRead) Pill(tr("quran.surah.last_read"), c.accent, c.accent.soft(0.16f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.xs),
+            ) {
+                TfText(meta, T.footnote, c.labelSecondary, maxLines = 1)
+                if (row.isLastRead) {
+                    TfText("·", T.footnote, c.labelQuaternary)
+                    TfText(tr("quran.surah.last_read"), T.footnote, c.accent, maxLines = 1)
                 }
-                TfText(s.nameArabic, color = c.gold, size = 15f, family = Fonts.serif, modifier = Modifier.padding(top = 1.dp))
-                TfText(
-                    tr(
-                        "quran.surah.meta",
-                        s.ayahCount,
-                        tr(if (s.revelationType.name == "MECCAN") "quran.surah.meccan" else "quran.surah.medinan"),
-                    ),
-                    color = c.fg3, size = 11.5f, modifier = Modifier.padding(top = 2.dp),
-                )
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                when {
-                    row.isComplete -> TfIcon("checkCircle", size = 18, color = c.green)
-                    row.percent > 0 -> TfText("${row.percent}%", color = c.fg2, size = 12f, family = Fonts.mono)
-                    else -> TfIcon("chevronRight", size = 16, color = c.fg3)
-                }
-                if (row.isAvailableOffline) TfIcon("download", size = 12, color = c.fg3)
+            if (row.percent in 1..99) {
+                ProgressBar(row.percent / 100f, c.accent, height = 3, modifier = Modifier.fillMaxWidth())
             }
         }
-        if (row.percent in 1..99) {
-            ProgressBar(row.percent / 100f, badge, height = 3, modifier = Modifier.fillMaxWidth().padding(top = 9.dp))
+        Spacer(Modifier.width(TfSpace.sm))
+        // The trailing slot says where this surah stands: finished, part-read, or untouched.
+        when {
+            row.isComplete -> TfIcon("checkCircle", size = 16, color = c.success)
+            row.percent > 0 -> TfText("${row.percent}%", T.footnote, c.labelSecondary, maxLines = 1)
+            else -> TfIcon("chevronRight", size = 14, color = c.labelTertiary)
+        }
+        if (row.isAvailableOffline) {
+            Spacer(Modifier.width(TfSpace.xs))
+            TfIcon("download", size = 12, color = c.labelQuaternary)
         }
     }
 }
@@ -419,13 +462,12 @@ private fun DhikrTab() {
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(top = 6.dp, bottom = 116.dp),
+            .padding(top = 4.dp, bottom = 116.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Counter — one-handed: the ring itself is the tap target.
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(contentAlignment = Alignment.Center) {
-                AmbientGlow(if (store.isTargetReached) c.green else c.gold, opacity = 0.16f)
                 RingGauge(
                     value = ring,
                     color = if (store.isTargetReached) c.green else c.gold,
@@ -440,11 +482,11 @@ private fun DhikrTab() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        TfText(selected.arabic, color = c.gold, size = 24f, family = Fonts.serif)
-                        TfText("$count", color = c.fg, size = 56f, weight = FontWeight.Bold, family = Fonts.mono)
+                        TfArabic(selected.arabic, sizeSp = 24f, color = c.label, align = TextAlign.Center, lineHeightMultiplier = 1.5f)
+                        TfText("$count", color = c.fg, size = 34f, weight = FontWeight.Bold, family = Fonts.mono)
                         TfText(
                             tr("dhikr.counter.progress", count, target),
-                            color = c.fg3, size = 12.5f, family = Fonts.mono,
+                            color = c.fg3, size = 12f, family = Fonts.mono,
                         )
                     }
                 }
@@ -453,12 +495,12 @@ private fun DhikrTab() {
 
         TfText(
             tr("dhikr.item.${selected.id}.meaning"),
-            color = c.fg2, size = 13.5f, align = TextAlign.Center,
+            color = c.fg2, size = 13f, align = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
         )
 
         // Big primary tap target, for when the ring isn't comfortable to reach.
-        Row(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
                 Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(c.gold)
                     .then(pressScale(::tap, 0.97f))
@@ -483,14 +525,14 @@ private fun DhikrTab() {
             QUICK_TARGETS.forEach { value ->
                 val on = target == value
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
                         .background(if (on) c.gold.soft(0.18f) else c.card3)
                         .then(pressScale({ store.setTarget(value) }, 0.95f))
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     TfText(
-                        "$value", color = if (on) c.gold else c.fg2, size = 14f,
+                        "$value", color = if (on) c.gold else c.fg2, size = 13f,
                         family = Fonts.mono, weight = FontWeight.SemiBold,
                     )
                 }
@@ -505,23 +547,29 @@ private fun DhikrTab() {
             DHIKR_CATALOG.forEach { dhikr ->
                 val on = dhikr.id == selected.id
                 Box(
-                    Modifier.clip(RoundedCornerShape(999.dp))
-                        .background(if (on) c.gold.soft(0.18f) else c.card3)
-                        .then(pressScale({ store.select(dhikr.id) }, 0.95f))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    Modifier.clip(TfShapes.full)
+                        .background(if (on) c.accent else c.fill)
+                        .tfPressable(
+                            onClick = { store.select(dhikr.id) },
+                            role = Role.Tab,
+                            contentDescription = dhikr.transliteration,
+                        )
+                        .padding(horizontal = TfSpace.md, vertical = TfSpace.sm),
                 ) {
                     TfText(
                         dhikr.transliteration,
-                        color = if (on) c.gold else c.fg2, size = 13f,
-                        weight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                        if (on) T.footnoteEmphasized else T.footnote,
+                        if (on) c.onAccent else c.labelSecondary,
+                        maxLines = 1,
                     )
                 }
             }
         }
 
-        SectionTitle(tr("dhikr.favourites"))
-        Column(Modifier.padding(horizontal = HPAD.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DHIKR_CATALOG.forEach { dhikr ->
+        // The whole catalogue as one grouped list: the Arabic, its meaning, today's count and
+        // the one control that is not "choose this dhikr".
+        TfSection(header = tr("dhikr.favourites")) {
+            items(DHIKR_CATALOG) { dhikr ->
                 val counted = store.countOf(dhikr.id)
                 val favourite = store.isFavourite(dhikr.id)
                 val favouriteA11y = if (favourite) {
@@ -529,26 +577,45 @@ private fun DhikrTab() {
                 } else {
                     tr("dhikr.favourite.add_a11y", dhikr.transliteration)
                 }
-                Card(Modifier.fillMaxWidth(), pad = 14, onClick = { store.select(dhikr.id) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            TfText(dhikr.arabic, color = c.gold, size = 18f, family = Fonts.serif)
-                            TfText(
-                                "${dhikr.transliteration} · ${tr("dhikr.item.${dhikr.id}.meaning")}",
-                                color = c.fg2, size = 12f, modifier = Modifier.padding(top = 3.dp),
-                            )
-                        }
-                        TfText(
-                            "$counted", color = if (counted > 0) c.green else c.fg3,
-                            size = 15f, family = Fonts.mono, weight = FontWeight.SemiBold,
+                TfCustomRow(
+                    modifier = Modifier.tfPressableSurface(
+                        onClick = { store.select(dhikr.id) },
+                        resting = c.surface,
+                        contentDescription = listOf(
+                            dhikr.transliteration,
+                            tr("dhikr.item.${dhikr.id}.meaning"),
+                        ).joinToString(". "),
+                    ),
+                    minHeight = TfLayout.rowHeightSubtitle,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TfSpace.xxs)) {
+                        TfArabic(
+                            dhikr.arabic,
+                            sizeSp = 18f,
+                            color = c.label,
+                            align = TextAlign.Start,
+                            lineHeightMultiplier = 1.7f,
                         )
-                        Box(
-                            Modifier.size(32.dp).clip(CircleShape).background(c.card3)
-                                .then(pressScale({ store.toggleFavourite(dhikr.id) }, 0.9f))
-                                .semantics { contentDescription = favouriteA11y },
-                            contentAlignment = Alignment.Center,
-                        ) { TfIcon("star", size = 15, color = if (favourite) c.gold else c.fg3) }
+                        TfText(
+                            "${dhikr.transliteration} · ${tr("dhikr.item.${dhikr.id}.meaning")}",
+                            T.footnote,
+                            c.labelSecondary,
+                            maxLines = 2,
+                        )
                     }
+                    Spacer(Modifier.width(TfSpace.sm))
+                    TfText(
+                        "$counted",
+                        T.numeric,
+                        if (counted > 0) c.accent else c.labelTertiary,
+                        maxLines = 1,
+                    )
+                    TfIconButton(
+                        icon = "star",
+                        contentDescription = favouriteA11y,
+                        onClick = { store.toggleFavourite(dhikr.id) },
+                        filled = favourite,
+                    )
                 }
             }
         }
@@ -604,7 +671,7 @@ private fun AdhkarTab() {
                         Overline(tr("adhkar.progress.${category.id}"))
                         TfText(
                             "$done / $total",
-                            color = c.fg, size = 30f, weight = FontWeight.Bold, family = Fonts.mono,
+                            color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.mono,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
@@ -626,7 +693,7 @@ private fun AdhkarTab() {
         item(key = "hint") {
             TfText(
                 tr("adhkar.hint.${category.id}"),
-                color = c.fg3, size = 12.5f, modifier = Modifier.padding(horizontal = 20.dp),
+                color = c.fg3, size = 12f, modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
         itemsIndexed(
@@ -692,14 +759,14 @@ private fun AdhkarRow(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isDone) TfIcon("check", size = 15, color = c.green)
-                else TfText("$index", color = c.fg3, size = 11.5f, family = Fonts.mono)
+                else TfText("$index", color = c.fg3, size = 11f, family = Fonts.mono)
             }
             Column(Modifier.weight(1f)) {
                 TfText(
                     title,
-                    color = if (isDone) c.fg3 else c.fg, size = 14.5f, weight = FontWeight.SemiBold,
+                    color = if (isDone) c.fg3 else c.fg, size = 15f, weight = FontWeight.SemiBold,
                 )
-                TfText(item.reference, color = c.fg3, size = 11.5f, modifier = Modifier.padding(top = 2.dp))
+                TfText(item.reference, color = c.fg3, size = 11f, modifier = Modifier.padding(top = 2.dp))
             }
             if (item.repeat > 1) Pill("×${item.repeat}", c.gold, c.gold.soft(0.16f))
             TfIcon(if (isExpanded) "chevronUp" else "chevronDown", size = 16, color = c.fg3)
@@ -707,12 +774,14 @@ private fun AdhkarRow(
         if (isExpanded) {
             Overline(
                 tr("adhkar.label.arabic"),
-                modifier = Modifier.padding(top = 14.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
-            TfText(
-                item.arabic,
-                color = c.fg, size = 20f, family = Fonts.serif, align = TextAlign.End, lineHeight = 1.95f,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            TfArabic(
+                text = item.arabic,
+                sizeSp = 20f,
+                color = c.label,
+                lineHeightMultiplier = 1.95f,
+                modifier = Modifier.fillMaxWidth().padding(top = TfSpace.xs),
             )
             Overline(
                 tr("adhkar.label.transliteration"),
@@ -720,7 +789,7 @@ private fun AdhkarRow(
             )
             TfText(
                 transliteration,
-                color = c.gold, size = 12.5f, lineHeight = 1.5f, modifier = Modifier.padding(top = 4.dp),
+                color = c.gold, size = 12f, lineHeight = 1.5f, modifier = Modifier.padding(top = 4.dp),
             )
             Overline(
                 tr("adhkar.label.meaning"),
@@ -728,7 +797,7 @@ private fun AdhkarRow(
             )
             TfText(
                 meaning,
-                color = c.fg2, size = 13.5f, lineHeight = 1.6f, modifier = Modifier.padding(top = 4.dp),
+                color = c.fg2, size = 13f, lineHeight = 1.6f, modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -749,7 +818,7 @@ internal fun ErrorState(message: String, onRetry: () -> Unit) {
 @Composable
 internal fun EmptyState(message: String) {
     val c = LocalTf.current
-    Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 22.dp), contentAlignment = Alignment.Center) {
-        TfText(message, color = c.fg3, size = 13.5f, align = TextAlign.Center, lineHeight = 1.55f)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), contentAlignment = Alignment.Center) {
+        TfText(message, color = c.fg3, size = 13f, align = TextAlign.Center, lineHeight = 1.55f)
     }
 }

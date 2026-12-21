@@ -31,4 +31,9 @@
     <string name="widget_journal_description">Open gratitude or journal writing.</string>
     <string name="widget_finance_description">See recorded budget, spending and savings progress.</string>
     <string name="widget_balance_description">See your six balance dimensions from recorded activity.</string>
+    <string name="widget_ayah">Verse of the moment</string>
+    <string name="widget_hadith">Hadith of the moment</string>
+    <string name="widget_ayah_description">A verse of the Qur’an with its translation, changing through the day.</string>
+    <string name="widget_hadith_description">A report from Sahih al-Bukhari or Sahih Muslim, changing through the day.</string>
+    <string name="widget_hadith_scope">A study summary of the indicated teaching, not a full translation or a ruling.</string>
 </resources>

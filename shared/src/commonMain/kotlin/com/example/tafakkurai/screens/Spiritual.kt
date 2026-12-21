@@ -24,6 +24,13 @@ import com.example.tafakkurai.ui.*
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform.getKoin
 import uz.tafakkur.domain.usecase.TrackPrayerUseCase
+import com.example.tafakkurai.ui.components.TfArabicOrnament
+import androidx.compose.ui.text.style.TextAlign
+import com.example.tafakkurai.ui.components.TfButtonSize
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfPlainButton
+import com.example.tafakkurai.ui.components.TfRowIcon
+import com.example.tafakkurai.ui.components.TfSection
 
 // ── Prayer tracker ───────────────────────────────────────────────────────────
 @Composable
@@ -45,56 +52,71 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("prayer.title"), onBack)
         ScrollBody {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(contentAlignment = Alignment.Center) {
-                    AmbientGlow(c.gold, opacity = 0.18f)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
-                        TfText("الصلاة", color = c.gold, size = 40f, family = Fonts.serif)
-                        TfText(
-                            tr("prayer.progress", prayed),
-                            color = c.fg, size = 20f, weight = FontWeight.Bold, family = Fonts.display,
-                        )
-                        Pill(
-                            tr("prayer.next", nextPrayer, countdown),
-                            c.accent, c.accent.soft(0.16f),
-                        )
-                    }
-                }
+            // The day's standing, stated once: how many prayers are recorded, when the next one
+            // falls, and the Arabic word above them. No hero panel, no ring — the five rows below
+            // are the screen, and this is their summary.
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = TfLayout.screenMargin),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(TfSpace.xs),
+            ) {
+                TfArabicOrnament("الصلاة", sizeSp = 34f, color = c.labelTertiary, align = TextAlign.Center)
+                TfText(tr("prayer.progress", prayed), T.title2, c.label, align = TextAlign.Center)
+                TfText(
+                    tr("prayer.next", nextPrayer, countdown),
+                    T.subheadline,
+                    c.labelSecondary,
+                    align = TextAlign.Center,
+                )
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("$prayed", tr("prayer.stat.recorded"), c.warn)
-                StatTile("$jamaat", tr("prayer.stat.jamaat"), c.green)
-                StatTile("$onTime", tr("prayer.stat.ontime"), c.accent)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
+            ) {
+                StatTile("$prayed", tr("prayer.stat.recorded"))
+                StatTile("$jamaat", tr("prayer.stat.jamaat"))
+                StatTile("$onTime", tr("prayer.stat.ontime"))
             }
-            Overline(tr("prayer.today.overline"), color = c.fg3)
-            Column(Modifier.padding(horizontal = HPAD.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PRAYER_TRACKER_ROWS.forEach { p ->
+            // The five prayers as one grouped list. Each row records its own prayer; the trailing
+            // control says in words what tapping it will mark, and the state's colour is a second
+            // reading of the same word, never the only one.
+            TfSection(
+                header = tr("prayer.today.overline"),
+                footer = tr("prayer.privacy"),
+                separatorInset = TfLayout.separatorInsetWithIcon,
+            ) {
+                items(PRAYER_TRACKER_ROWS) { p ->
                     val mark = markStore.stateOf(p.key)
                     val meta = PRAYER_STATES.getValue(mark.id)
-                    Card(Modifier.fillMaxWidth(), pad = 14) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(meta.color.soft(0.14f)), contentAlignment = Alignment.Center) {
-                                TfIcon(meta.icon, size = 20, color = meta.color)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TfText(localizedPrayerName(p.key), color = c.fg, size = 15.5f, weight = FontWeight.SemiBold)
-                                    TfText(p.arabic, color = c.gold, size = 15f, family = Fonts.serif)
-                                }
-                                TfText(times[p.key] ?: tr("prayer.time.unavailable"), color = c.fg3, size = 12.5f, family = Fonts.mono)
-                            }
-                            Box(
-                                Modifier.clip(RoundedCornerShape(999.dp)).background(meta.color.soft(0.16f))
-                                    .then(pressScale({ markStore.cycle(p.key); scope.launch { runCatching { trackPrayer(p.key) } } }, 0.94f))
-                                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                    val stateLabel =
+                        if (mark == PrayerMark.NONE) tr("prayer.action.log")
+                        else tr("prayer.state.${mark.id}")
+                    TfCustomRow(minHeight = TfLayout.rowHeightSubtitle) {
+                        TfRowIcon(meta.icon, meta.color)
+                        Spacer(Modifier.width(TfSpace.md))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
                             ) {
-                                TfText(
-                                    if (mark == PrayerMark.NONE) tr("prayer.action.log")
-                                    else tr("prayer.state.${mark.id}"),
-                                    color = meta.color, size = 13f, weight = FontWeight.SemiBold,
-                                )
+                                TfText(localizedPrayerName(p.key), T.body, c.label)
+                                TfArabicOrnament(p.arabic, sizeSp = 15f, color = c.labelTertiary)
                             }
+                            TfText(
+                                times[p.key] ?: tr("prayer.time.unavailable"),
+                                T.footnote,
+                                c.labelSecondary,
+                            )
                         }
+                        TfPlainButton(
+                            label = stateLabel,
+                            onClick = {
+                                markStore.cycle(p.key)
+                                scope.launch { runCatching { trackPrayer(p.key) } }
+                            },
+                            emphasized = mark != PrayerMark.NONE,
+                            size = TfButtonSize.Small,
+                        )
                     }
                 }
             }
@@ -103,7 +125,6 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
                 else tr("prayer.insight.remaining", PRAYER_TRACKER_ROWS.size - prayed),
                 modifier = Modifier.padding(horizontal = HPAD.dp),
             )
-            PrivacyFooter(tr("prayer.privacy"))
         }
     }
 }

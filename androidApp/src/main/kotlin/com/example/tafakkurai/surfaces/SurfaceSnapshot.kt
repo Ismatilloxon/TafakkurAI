@@ -9,6 +9,8 @@ import java.time.ZoneId
 internal data class SurfaceSnapshot(
     val userId: String = "",
     val localDate: String = "",
+    /** The same civil day on the tabular Islamic calendar, localized by the shared code. */
+    val hijriDate: String = "",
     val language: String = "en",
     val generatedAtMs: Long = 0,
     val validUntilMs: Long = 0,
@@ -27,9 +29,11 @@ internal data class SurfaceSnapshot(
             require(json.optInt("schemaVersion") == 1)
             val language = json.optString("language", "en")
                 .takeIf { it in setOf("en", "uz-Latn", "uz-Cyrl", "ru") } ?: "en"
-            if (!json.optBoolean("signedIn")) return@runCatching SurfaceSnapshot(language = language)
+            val hijriDate = json.optString("hijriDate")
+            if (!json.optBoolean("signedIn")) return@runCatching SurfaceSnapshot(language = language, hijriDate = hijriDate)
             SurfaceSnapshot(
                 userId = json.getString("userId"), localDate = json.getString("localDate"),
+                hijriDate = hijriDate,
                 language = language, generatedAtMs = json.getLong("generatedAtMs"),
                 validUntilMs = json.getLong("validUntilMs"), signedIn = true,
                 cards = json.optJSONArray("cards").objects().map { card ->
@@ -37,10 +41,12 @@ internal data class SurfaceSnapshot(
                         kind = card.getString("kind"), title = card.optString("title"),
                         subtitle = card.optString("subtitle"), detail = card.optString("detail"),
                         route = card.optString("route"), progress = card.optionalDouble("progress"),
+                        nextAtMs = card.optionalLong("nextAtMs"),
                         items = card.items(), actions = card.optJSONArray("actions").objects().map { it.action() },
                         updates = card.optJSONArray("updates").objects().map { update ->
                             SurfaceCardUpdate(update.getLong("atMs"), update.optString("subtitle"), update.items(),
-                                update.optJSONArray("actions").objects().map { it.action() })
+                                update.optJSONArray("actions").objects().map { it.action() },
+                                update.optionalLong("nextAtMs"))
                         },
                     )
                 },
@@ -67,18 +73,32 @@ internal data class SurfaceCard(
     val kind: String, val title: String, val subtitle: String, val detail: String,
     val route: String, val progress: Double?, val items: List<SurfaceItem>, val actions: List<SurfaceAction>,
     val updates: List<SurfaceCardUpdate> = emptyList(),
+    /**
+     * The instant this card counts down to. Never parsed out of [subtitle], which is localized
+     * display text whose separator, clock convention and digits all vary by language.
+     */
+    val nextAtMs: Long? = null,
 ) {
     fun effectiveAt(nowMs: Long): SurfaceCard {
         val update = updates.filter { it.atMs <= nowMs }.maxByOrNull { it.atMs } ?: return this
-        return copy(subtitle = update.subtitle, items = update.items, actions = update.actions)
+        return copy(subtitle = update.subtitle, items = update.items, actions = update.actions,
+            nextAtMs = update.nextAtMs)
     }
 }
 
-internal data class SurfaceCardUpdate(val atMs: Long, val subtitle: String, val items: List<SurfaceItem>, val actions: List<SurfaceAction>)
+internal data class SurfaceCardUpdate(val atMs: Long, val subtitle: String, val items: List<SurfaceItem>,
+    val actions: List<SurfaceAction>, val nextAtMs: Long? = null)
 
 internal data class SurfaceItem(
+    /** The dimension or entity key. Charts key their colours by this, never by row order alone. */
+    val id: String,
     val title: String, val subtitle: String, val route: String, val completed: Boolean,
     val action: SurfaceAction?,
+    /**
+     * Typed 0..1 measure from the shared snapshot; null means untracked, which is not zero.
+     * Charts read this. They never parse [subtitle], which is localized display text.
+     */
+    val value: Double?,
 )
 
 internal data class SurfaceAction(val title: String, val command: String, val symbol: String)
@@ -105,11 +125,16 @@ private fun JSONObject.action() = SurfaceAction(
 
 private fun JSONObject.items() = optJSONArray("items").objects().map { item ->
     SurfaceItem(
+        id = item.optString("id"),
         title = item.optString("title"), subtitle = item.optString("subtitle"),
         route = item.optString("route"), completed = item.optBoolean("completed"),
         action = item.optJSONObject("action")?.action(),
+        value = item.optionalDouble("value"),
     )
 }
+
+private fun JSONObject.optionalLong(key: String): Long? =
+    if (isNull(key)) null else optLong(key).takeIf { it > 0 }
 
 private fun JSONObject.optionalDouble(key: String): Double? =
     if (isNull(key)) null else optDouble(key).takeIf { it.isFinite() }?.coerceIn(0.0, 1.0)

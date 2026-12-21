@@ -26,7 +26,7 @@ val GRAT_CATEGORIES = listOf(
     GratCategory("learning", "Learning", "bookOpen", "purple"),
     GratCategory("mind", "Mind", "brain", "cyan"),
     GratCategory("health", "Health", "activity", "green"),
-    GratCategory("moments", "Small moments", "sparkles", "gold"),
+    GratCategory("moments", "Small moments", "clock", "gold"),
     GratCategory("faith", "Faith", "moonStars", "warn"),
     GratCategory("wins", "Achievements", "target", "teal"),
     GratCategory("hard", "Difficult", "heart", "danger"),

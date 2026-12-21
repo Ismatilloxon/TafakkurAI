@@ -68,6 +68,8 @@ object NativeSurfaceBridge {
     fun consumeRoute() { mutableRoute.value = null }
     fun showPrivateDetails(): Boolean = runtime?.privateDetails() ?: false
     fun setPrivateDetails(show: Boolean) { runtime?.setPrivateDetails(show); refresh() }
+    fun hijriAdjustmentDays(): Int = runtime?.hijriAdjustment() ?: 0
+    fun setHijriAdjustmentDays(days: Int) { runtime?.setHijriAdjustment(days); refresh() }
 
     private fun publish(snapshot: NativeSurfaceSnapshot) {
         mutableSnapshot.value = snapshot
@@ -151,5 +153,7 @@ private class SurfaceRuntime(val koin: Koin, private val publish: (NativeSurface
     fun execute(command: SurfaceCommand): Boolean = handler.execute(command, owner(), deviceDateKey(), epochMillis())
     fun privateDetails(): Boolean = owner().takeIf { it.isNotBlank() }?.let(factory::showPrivateDetails) ?: false
     fun setPrivateDetails(show: Boolean) { owner().takeIf { it.isNotBlank() }?.let { factory.setPrivateDetails(it, show) } }
+    fun hijriAdjustment(): Int = factory.hijriAdjustmentDays()
+    fun setHijriAdjustment(days: Int) { factory.setHijriAdjustmentDays(days) }
     fun close() { scope.cancel() }
 }

@@ -28,6 +28,14 @@ import com.example.tafakkurai.screens.StatTile
 import com.example.tafakkurai.sleep.*
 import com.example.tafakkurai.sleep.health.HealthPermissionState
 import com.example.tafakkurai.ui.*
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfPlainRow
+import com.example.tafakkurai.ui.components.TfRowIcon
 
 /**
  * Sleep & Rest screens.
@@ -77,7 +85,7 @@ fun SleepScreen(
                     Modifier
                         .semantics { contentDescription = settingsDescription; role = Role.Button }
                         .then(pressScale(onOpenGoals, 0.9f))
-                        .padding(6.dp),
+                        .padding(4.dp),
                 ) {
                     TfIcon("settings", size = 19, color = c.accent)
                 }
@@ -117,7 +125,7 @@ fun SleepScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TfText(
                             sleepDuration(night?.asleepMinutes ?: 0),
-                            color = c.fg, size = 26f, weight = FontWeight.Bold, family = Fonts.display,
+                            color = c.fg, size = 28f, weight = FontWeight.Bold,
                         )
                         Pill(
                             bandLabel(vm.sleepScore.band),
@@ -138,7 +146,7 @@ fun SleepScreen(
             // A concise recovery verdict derived from the same measured inputs as the score.
             TfText(
                 localizedMorningSummary(vm),
-                color = c.fg2, size = 13.5f, lineHeight = 1.5f,
+                color = c.fg2, size = 13f, lineHeight = 1.5f,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
 
@@ -151,8 +159,8 @@ fun SleepScreen(
                     if (!night.hasStaging) {
                         TfText(
                             tr("sleep.stage.not_reported"),
-                            color = c.fg3, size = 11.5f, lineHeight = 1.4f,
-                            modifier = Modifier.padding(top = 10.dp),
+                            color = c.fg3, size = 11f, lineHeight = 1.4f,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }
@@ -161,7 +169,7 @@ fun SleepScreen(
                 if (night.hasStaging && night.asleepMinutes > 0) {
                     Column(
                         Modifier.padding(horizontal = HPAD.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         StageCard(SleepStage.DEEP, night.deepMinutes, night.deepMinutes.toDouble() / night.asleepMinutes, 13..23)
                         StageCard(SleepStage.REM, night.remMinutes, night.remMinutes.toDouble() / night.asleepMinutes, 20..25)
@@ -177,7 +185,7 @@ fun SleepScreen(
                     Overline(tr("sleep.overnight"), color = c.fg3, modifier = Modifier.padding(horizontal = 20.dp))
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         night.vitals.restingHeartRate?.let {
                             StatTile("${it.toInt()}", tr("sleep.vitals.resting_hr"), c.rose)
@@ -209,7 +217,7 @@ fun SleepScreen(
                 SectionTitle(tr("sleep.for_you"))
                 Column(
                     Modifier.padding(horizontal = HPAD.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     recommendations.forEach { recommendation ->
                         RecommendationCard(
@@ -240,13 +248,13 @@ fun SleepScreen(
                         tr("sleep.weekday.mon"), tr("sleep.weekday.tue"), tr("sleep.weekday.wed"),
                         tr("sleep.weekday.thu"), tr("sleep.weekday.fri"), tr("sleep.weekday.sat"), tr("sleep.weekday.sun"),
                     ).forEach {
-                        TfText(it, color = c.fg3, size = 10f, family = Fonts.mono)
+                        TfText(it, color = c.fg3, size = 11f, family = Fonts.mono)
                     }
                 }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatTile(sleepDuration(vm.stats.averageAsleepMinutes), tr("sleep.average"), c.teal)
                 StatTile("${vm.stats.consistencyScore}", tr("sleep.consistency"), c.cyan)
@@ -279,12 +287,12 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
 
     SectionTitle(tr("sleep.tonight"), action = tr("sleep.adjust"), onAction = onOpenGoals)
     InsetCard(pad = 16) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(c.purple.soft(0.16f)),
+                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(c.purple.soft(0.16f)),
                 contentAlignment = Alignment.Center,
             ) { TfIcon("moonStars", size = 22, color = c.purple) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TfText(
                     tr("sleep.plan.bed_at", SleepTime.formatClock(plan.recommendedBedtimeMinutes, use24)),
                     color = c.fg, size = 16f, weight = FontWeight.SemiBold,
@@ -296,13 +304,13 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
                         plan.cycles,
                         sleepDuration(plan.expectedSleepMinutes),
                     ),
-                    color = c.fg2, size = 12.5f, family = Fonts.mono,
+                    color = c.fg2, size = 12f, family = Fonts.mono,
                 )
             }
             if (until in 1..720) {
                 Column(horizontalAlignment = Alignment.End) {
-                    TfText(tr("sleep.plan.in"), color = c.fg3, size = 10f)
-                    TfText(sleepDuration(until), color = c.accent, size = 14f, weight = FontWeight.Bold, family = Fonts.mono)
+                    TfText(tr("sleep.plan.in"), color = c.fg3, size = 11f)
+                    TfText(sleepDuration(until), color = c.accent, size = 13f, weight = FontWeight.Bold, family = Fonts.mono)
                 }
             }
         }
@@ -313,12 +321,12 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
         )
         if (plan.alignedWithFajr) {
             Row(
-                Modifier.padding(top = 10.dp),
+                Modifier.padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfIcon("sunrise", size = 13, color = c.teal)
-                TfText(tr("sleep.plan.aligned_fajr"), color = c.teal, size = 11.5f, weight = FontWeight.Medium)
+                TfText(tr("sleep.plan.aligned_fajr"), color = c.teal, size = 11f, weight = FontWeight.Medium)
             }
         }
     }
@@ -328,7 +336,7 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
         InsetCard(pad = 14) {
             Overline(tr("sleep.plan.if_sleep_now"))
             Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 vm.wakeOptionsNow.take(4).forEach { option ->
@@ -336,14 +344,14 @@ private fun ColumnScope.TonightCard(vm: SleepViewModel, use24: Boolean, onOpenGo
                     Column(
                         Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(11.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(if (option.recommended) c.accent.soft(0.16f) else c.card3)
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        TfText(SleepTime.formatClock(option.wakeMinutes, use24), color = tint, size = 13.5f, weight = FontWeight.SemiBold, family = Fonts.mono)
-                        TfText(tr("sleep.plan.cycles", option.cycles), color = c.fg3, size = 10f)
+                        TfText(SleepTime.formatClock(option.wakeMinutes, use24), color = tint, size = 13f, weight = FontWeight.SemiBold, family = Fonts.mono)
+                        TfText(tr("sleep.plan.cycles", option.cycles), color = c.fg3, size = 11f)
                     }
                 }
             }
@@ -361,17 +369,21 @@ private fun NapRow(nap: SleepSession, verdict: NapVerdict, use24: Boolean) {
         NapVerdict.TOO_LATE -> tr("sleep.nap.too_late") to c.warn
         NapVerdict.SHORT -> tr("sleep.nap.short") to c.fg3
     }
-    Card(Modifier.fillMaxWidth(), pad = 13) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge("bedDouble", tint, size = 38, iconSize = 18)
+    // A nap is a row in a list of naps, not a card of its own. The verdict is a word, with the
+    // tint behind it as a second reading rather than the only one.
+    TfPlainRow {
+        TfCustomRow(minHeight = TfLayout.rowHeightSubtitle) {
+            TfRowIcon("bedDouble", tint)
+            Spacer(Modifier.width(TfSpace.md))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TfText(sleepDuration(nap.asleepMinutes), color = c.fg, size = 14.5f, weight = FontWeight.SemiBold)
+                TfText(sleepDuration(nap.asleepMinutes), T.body, c.label)
                 TfText(
                     "${SleepTime.formatClockAt(nap.startMs, use24)} – ${SleepTime.formatClockAt(nap.endMs, use24)}",
-                    color = c.fg3, size = 12f, family = Fonts.mono,
+                    T.footnote,
+                    c.labelSecondary,
                 )
             }
-            Pill(label, tint, tint.soft(0.16f))
+            Pill(label, tint, tint.soft(0.14f))
         }
     }
 }
@@ -380,15 +392,15 @@ private fun NapRow(nap: SleepSession, verdict: NapVerdict, use24: Boolean) {
 private fun ColumnScope.PrivacyNote() {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin, vertical = TfSpace.xs)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
     ) {
-        TfIcon("lock", size = 13, color = c.fg3)
-        TfText(
-            tr("sleep.privacy"),
-            color = c.fg3, size = 11.5f, lineHeight = 1.4f,
-        )
+        TfIcon("lock", size = 13, color = c.labelTertiary)
+        TfText(tr("sleep.privacy"), T.footnote, c.labelTertiary)
     }
 }
 
@@ -424,10 +436,10 @@ fun SleepRoutineScreen(
                         strokeWidth = 8f,
                         caption = tr("sleep.routine.done"),
                     )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         TfText(
                             if (progress.isComplete) tr("sleep.routine.complete") else tr("sleep.routine.count", progress.completedCount, progress.totalCount),
-                            color = c.fg, size = 20f, weight = FontWeight.Bold, family = Fonts.display,
+                            color = c.fg, size = 20f, weight = FontWeight.Bold,
                         )
                         TfText(
                             if (progress.isComplete) {
@@ -448,14 +460,14 @@ fun SleepRoutineScreen(
                 InsetCard(pad = 18) {
                     TfText(
                         tr("sleep.routine.none_enabled_body"),
-                        color = c.fg2, size = 13.5f, lineHeight = 1.5f, align = TextAlign.Center,
+                        color = c.fg2, size = 13f, lineHeight = 1.5f, align = TextAlign.Center,
                     )
                 }
             }
 
             Column(
                 Modifier.padding(horizontal = HPAD.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 progress.enabledSteps.forEach { state ->
                     RoutineStepRow(
@@ -470,11 +482,11 @@ fun SleepRoutineScreen(
             SectionTitle(tr("sleep.routine.customise"))
             InsetCard(pad = 16) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        TfText(tr("sleep.routine.islamic"), color = c.fg, size = 14.5f, weight = FontWeight.SemiBold)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        TfText(tr("sleep.routine.islamic"), color = c.fg, size = 15f, weight = FontWeight.SemiBold)
                         TfText(
                             tr("sleep.routine.islamic_body"),
-                            color = c.fg2, size = 12.5f, lineHeight = 1.45f,
+                            color = c.fg2, size = 12f, lineHeight = 1.45f,
                         )
                     }
                     SleepToggle(vm.settings.islamicRoutineEnabled) { vm.setIslamicRoutine(it) }
@@ -490,7 +502,7 @@ fun SleepRoutineScreen(
                     Card(Modifier.fillMaxWidth(), pad = 13) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TfIcon(step.icon, size = 17, color = c.named(step.colorToken))
-                            TfText(tr("sleep.routine.step.${step.id}.title"), color = c.fg2, size = 13.5f, modifier = Modifier.weight(1f))
+                            TfText(tr("sleep.routine.step.${step.id}.title"), color = c.fg2, size = 13f, modifier = Modifier.weight(1f))
                             SleepToggle(vm.settings.isEnabled(step.id)) { vm.setStepEnabled(step.id, it) }
                         }
                     }
@@ -527,7 +539,7 @@ fun SleepStatsScreen(vm: SleepViewModel, onBack: () -> Unit) {
                 InsetCard(pad = 20) {
                     TfText(
                         tr("sleep.statistics.empty"),
-                        color = c.fg2, size = 13.5f, align = TextAlign.Center,
+                        color = c.fg2, size = 13f, align = TextAlign.Center,
                     )
                 }
                 return@ScrollBody
@@ -535,7 +547,7 @@ fun SleepStatsScreen(vm: SleepViewModel, onBack: () -> Unit) {
 
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatisticCard(
                     tr("sleep.statistics.avg_sleep"),
@@ -555,7 +567,7 @@ fun SleepStatsScreen(vm: SleepViewModel, onBack: () -> Unit) {
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatisticCard(
                     tr("sleep.statistics.bedtime"),
@@ -574,7 +586,7 @@ fun SleepStatsScreen(vm: SleepViewModel, onBack: () -> Unit) {
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatisticCard(tr("sleep.statistics.deep"), "${stats.deepSharePercent}%", tr("sleep.statistics.of_total"), c.purple, modifier = Modifier.weight(1f))
                 StatisticCard(tr("sleep.statistics.rem"), "${stats.remSharePercent}%", tr("sleep.statistics.of_total"), c.cyan, modifier = Modifier.weight(1f))
@@ -590,7 +602,7 @@ fun SleepStatsScreen(vm: SleepViewModel, onBack: () -> Unit) {
             InsetCard {
                 BedtimeConsistencyChart(stats.series)
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     TfText(tr("sleep.statistics.consistency_score", stats.consistencyScore), color = c.fg2, size = 12f, family = Fonts.mono)
@@ -608,15 +620,15 @@ fun SleepStatsScreen(vm: SleepViewModel, onBack: () -> Unit) {
                 SleepCalendarHeatmap(vm.heatmap(91))
                 TfText(
                     tr("sleep.statistics.heatmap_help"),
-                    color = c.fg3, size = 11.5f,
-                    modifier = Modifier.padding(top = 10.dp),
+                    color = c.fg3, size = 11f,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
 
             SectionTitle(tr("sleep.statistics.streaks_extremes"))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatTile("${stats.currentStreak}", tr("sleep.statistics.current_streak"), c.gold)
                 StatTile("${stats.longestStreak}", tr("sleep.statistics.longest_streak"), c.green)
@@ -708,21 +720,21 @@ fun SleepHistoryScreen(
                     }
                 })
                 manualMessage?.let { key ->
-                    TfText(tr(key), color = if (key == "sleep.manual.saved") c.green else c.warn, size = 12f, modifier = Modifier.padding(top = 10.dp))
+                    TfText(tr(key), color = if (key == "sleep.manual.saved") c.green else c.warn, size = 12f, modifier = Modifier.padding(top = 8.dp))
                 }
-                TfText(tr("sleep.manual.provenance"), color = c.fg3, size = 11.5f, lineHeight = 1.4f, modifier = Modifier.padding(top = 10.dp))
+                TfText(tr("sleep.manual.provenance"), color = c.fg3, size = 11f, lineHeight = 1.4f, modifier = Modifier.padding(top = 8.dp))
             }
 
             if (history.isEmpty()) {
                 InsetCard(pad = 20) {
-                    TfText(tr("sleep.history.empty"), color = c.fg2, size = 13.5f, align = TextAlign.Center)
+                    TfText(tr("sleep.history.empty"), color = c.fg2, size = 13f, align = TextAlign.Center)
                 }
                 return@ScrollBody
             }
 
             Column(
                 Modifier.padding(horizontal = HPAD.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 history.forEach { session ->
                     val score = vm.scoreOf(session)
@@ -731,20 +743,20 @@ fun SleepHistoryScreen(
                         pad = 14,
                         onClick = onOpenSession?.let { open -> { open(session.id) } },
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             SleepRing(score.value, score.band, size = 52, strokeWidth = 5f, caption = "")
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 TfText(
                                     strings.formatJournalDate(session.dateKey, todayKey),
                                     color = c.fg,
-                                    size = 14.5f,
+                                    size = 15f,
                                     weight = FontWeight.SemiBold,
                                 )
                                 TfText(
                                     "${SleepTime.formatClockAt(session.inBedStartMs, use24)} – ${SleepTime.formatClockAt(session.inBedEndMs, use24)} · ${sleepDuration(session.asleepMinutes)}",
                                     color = c.fg2, size = 12f, family = Fonts.mono,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Pill(tr("sleep.source.${session.source.token}"), c.fg3, c.card3)
                                     if (session.hasStaging) Pill(tr("sleep.stage.staged"), c.teal, c.teal.soft(0.14f))
                                 }
@@ -753,7 +765,7 @@ fun SleepHistoryScreen(
                                 TfIcon("chevronRight", size = 17, color = c.fg3)
                             }
                         }
-                        SleepTimeline(session, height = 56, use24Hour = use24, modifier = Modifier.padding(top = 10.dp))
+                        SleepTimeline(session, height = 56, use24Hour = use24, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }
@@ -851,13 +863,13 @@ fun SleepGoalsScreen(vm: SleepViewModel, onBack: () -> Unit) {
 private fun SettingRow(title: String, detail: String, value: Boolean, onChange: (Boolean) -> Unit) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 9.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            TfText(title, color = c.fg, size = 14f, weight = FontWeight.Medium)
-            TfText(detail, color = c.fg3, size = 11.5f, lineHeight = 1.4f)
+            TfText(title, color = c.fg, size = 13f, weight = FontWeight.Medium)
+            TfText(detail, color = c.fg3, size = 11f, lineHeight = 1.4f)
         }
         SleepToggle(value, onChange)
     }
@@ -879,7 +891,7 @@ fun SleepToggle(value: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         Box(
             Modifier
-                .padding(horizontal = 3.dp)
+                .padding(horizontal = 2.dp)
                 .size(22.dp)
                 .clip(CircleShape)
                 .background(Color.White),
@@ -893,16 +905,16 @@ private fun SleepStepper(label: String, value: String, onMinus: () -> Unit, onPl
     val decrease = tr("sleep.a11y.decrease", label)
     val increase = tr("sleep.a11y.increase", label)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TfText(label, color = c.fg, size = 14.5f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TfText(label, color = c.fg, size = 15f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).background(c.card3)
                     .semantics { contentDescription = decrease; role = Role.Button }
                     .then(pressScale(onMinus, 0.9f)),
                 contentAlignment = Alignment.Center,
-            ) { Box(Modifier.size(width = 11.dp, height = 2.dp).clip(RoundedCornerShape(1.dp)).background(c.fg2)) }
+            ) { Box(Modifier.size(width = 11.dp, height = 2.dp).clip(RoundedCornerShape(8.dp)).background(c.fg2)) }
             TfText(
-                value, color = c.fg, size = 14.5f, family = Fonts.mono, align = TextAlign.Center,
+                value, color = c.fg, size = 15f, family = Fonts.mono, align = TextAlign.Center,
                 modifier = Modifier.widthIn(min = 72.dp),
             )
             Box(

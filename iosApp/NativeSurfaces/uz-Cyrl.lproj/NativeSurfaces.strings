@@ -28,3 +28,8 @@
 "surface.finance.description" = "Қайд этилган харажатлар ва мақсадлар жараёни.";
 "surface.balance.title" = "Кунлик мувозанат";
 "surface.balance.description" = "Ҳаётнинг олти йўналишидаги мувозанатингиз.";
+"surface.ayah.title" = "Шу лаҳза ояти";
+"surface.ayah.description" = "Кун давомида алмашиб турадиган Қуръон ояти ва унинг таржимаси.";
+"surface.hadith.title" = "Шу лаҳза ҳадиси";
+"surface.hadith.description" = "Кун давомида алмашиб турадиган Саҳиҳ ал-Бухорий ёки Саҳиҳ Муслим ривояти.";
+"surface.hadith.scope" = "Кўрсатилган сабоқнинг ўқув хулосаси, тўлиқ таржима ёки фатво эмас.";

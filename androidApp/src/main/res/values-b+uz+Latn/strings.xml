@@ -31,4 +31,9 @@
     <string name="widget_journal_description">Shukronalik yoki kundalik yozuvini oching.</string>
     <string name="widget_finance_description">Qayd etilgan xarajat, budjet va jamgʻarma natijalarini koʻring.</string>
     <string name="widget_balance_description">Qayd etilgan faoliyat asosida oltita muvozanat yoʻnalishini koʻring.</string>
+    <string name="widget_ayah">Shu lahza oyati</string>
+    <string name="widget_hadith">Shu lahza hadisi</string>
+    <string name="widget_ayah_description">Kun davomida almashib turadigan Qurʼon oyati va uning tarjimasi.</string>
+    <string name="widget_hadith_description">Kun davomida almashib turadigan Sahih al-Buxoriy yoki Sahih Muslim rivoyati.</string>
+    <string name="widget_hadith_scope">Koʻrsatilgan saboqning oʻquv xulosasi, toʻliq tarjima yoki fatvo emas.</string>
 </resources>

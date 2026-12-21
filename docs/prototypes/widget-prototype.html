@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TafakkurAI widget prototype</title>
+<style>
+@font-face{
+  font-family:"Amiri Quran";
+  src:url("../../shared/src/commonMain/composeResources/font/amiri_quran.ttf") format("truetype");
+  font-display:swap;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  background:#0d0d10;color:#e8e8ee;-webkit-font-smoothing:antialiased;
+}
+a{color:#828ff7}
+
+/* ── chrome ─────────────────────────────────────────────── */
+header.page{padding:32px 32px 0;max-width:1180px;margin:0 auto}
+header.page h1{font:600 26px/1.2 inherit;margin:0 0 6px}
+header.page .sub{color:#9a9aa8;max-width:62ch;margin:0 0 4px}
+.notice{
+  margin:20px 0 0;padding:12px 16px;border-radius:10px;
+  background:rgba(224,193,130,.1);border:1px solid rgba(224,193,130,.3);
+  color:#e0c182;font-size:13px;max-width:70ch
+}
+.controls{
+  position:sticky;top:0;z-index:50;margin-top:24px;padding:14px 32px;
+  background:rgba(13,13,16,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(255,255,255,.08)
+}
+.controls-inner{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl label{font-size:11px;letter-spacing:.01em;color:#8a8a98}
+.ctl select,.ctl button{
+  font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;
+  background:#1c1c22;color:#e8e8ee;border:1px solid rgba(255,255,255,.12);cursor:pointer
+}
+.ctl button[aria-pressed="true"]{background:#2e2e8f;border-color:#828ff7;color:#fff}
+main{max-width:1180px;margin:0 auto;padding:36px 32px 120px}
+section{margin:0 0 56px}
+section>h2{font:600 19px/1.3 inherit;margin:0 0 6px;scroll-margin-top:90px}
+section>p.lede{color:#9a9aa8;margin:0 0 20px;max-width:72ch;font-size:13.5px}
+.rule{height:1px;background:rgba(255,255,255,.08);margin:0 0 28px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.spec{font-size:11.5px;color:#7a7a88;margin:8px 0 0;max-width:170px;line-height:1.45}
+.spec b{color:#a8a8b8;font-weight:600;display:block;margin-bottom:2px}
+.spec.wide{max-width:340px}
+figure{margin:0}
+
+/* ── host (the "home screen") ───────────────────────────── */
+.host{
+  padding:22px;border-radius:18px;display:inline-block;
+  background:
+    radial-gradient(120% 90% at 20% 10%, rgba(255,255,255,.07), transparent 60%),
+    var(--wallpaper,#1a1a20);
+}
+.host.light{--wallpaper:#cfd4dd}
+
+/* ── widget tile ────────────────────────────────────────── */
+.w{
+  position:relative;overflow:hidden;
+  background:var(--bg);color:var(--label);
+  border-radius:22px;padding:var(--wMargin);
+  display:flex;flex-direction:column;
+  font-size:var(--fs);
+  box-shadow:0 1px 2px rgba(0,0,0,.18), 0 8px 24px rgba(0,0,0,.22);
+}
+.w.glass{background:rgba(255,255,255,.14);backdrop-filter:blur(26px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.22)}
+.w.sm{width:158px;height:158px}
+.w.md{width:338px;height:158px}
+.w.lg{width:338px;height:354px}
+.w.and2{width:140px;height:140px;border-radius:26px}
+.w.and4{width:320px;height:140px;border-radius:26px}
+.w.and44{width:320px;height:320px;border-radius:26px}
+.w.circ{width:72px;height:72px;border-radius:50%;padding:0;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.14);backdrop-filter:blur(20px);box-shadow:none}
+.w.rect{width:172px;height:76px;border-radius:12px;padding:8px 10px;
+  background:rgba(255,255,255,.14);backdrop-filter:blur(20px);box-shadow:none}
+.w.inline{width:auto;min-width:200px;min-height:26px;height:auto;border-radius:0;padding:0;background:none;
+  box-shadow:none;flex-direction:row;align-items:center;gap:6px}
+
+/* ── type roles (§4) ────────────────────────────────────── */
+.wHeader{font-size:calc(.785rem*var(--ts));font-weight:600;letter-spacing:.005em;
+  display:flex;align-items:center;gap:5px;line-height:1.2}
+.wDisplay{font-size:calc(1.57rem*var(--ts));font-weight:600;line-height:1.08;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.wValue{font-size:calc(1.21rem*var(--ts));font-weight:600;line-height:1.2;
+  font-variant-numeric:tabular-nums}
+.wBody{font-size:calc(.93rem*var(--ts));line-height:1.35}
+.wDetail{font-size:calc(.785rem*var(--ts));line-height:1.3;color:var(--label3)}
+.wCountdown{font-size:calc(1.43rem*var(--ts));font-weight:600;line-height:1.1;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.wArabic{font-family:"Amiri Quran",serif;line-height:1.95;direction:rtl;text-align:right}
+.sec{color:var(--label2)}
+.ter{color:var(--label3)}
+.acc{color:var(--accent)}
+
+/* ── spacing scale (§2) ─────────────────────────────────── */
+.gap{display:flex;flex-direction:column;gap:4px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.block{display:flex;flex-direction:column;gap:12px}
+.grow{flex:1;min-height:0}
+.spread{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hair{height:1px;background:var(--sep);flex:none}
+
+/* ── components ─────────────────────────────────────────── */
+.bar{height:5px;border-radius:999px;background:var(--track);overflow:hidden;flex:none}
+.bar>i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.dots{display:flex;gap:5px}
+.dots>i{width:9px;height:9px;border-radius:50%;flex:none}
+.dots>i.done{background:var(--accent)}
+.dots>i.now{background:transparent;box-shadow:inset 0 0 0 1.6px var(--accent)}
+.dots>i.todo{background:transparent;box-shadow:inset 0 0 0 1px var(--sep)}
+.act{
+  min-height:44px;border-radius:12px;border:0;cursor:pointer;
+  font:inherit;font-size:calc(.93rem*var(--ts));font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;
+  background:var(--accent);color:var(--onAccent);width:100%
+}
+.act.sub{background:var(--fill);color:var(--label)}
+.act.tall{min-height:52px;font-size:calc(1.07rem*var(--ts))}
+.act.sm{min-height:36px;font-size:calc(.785rem*var(--ts))}
+.lrow{display:flex;align-items:center;gap:8px;min-height:28px}
+.lrow .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cite{font-size:calc(.785rem*var(--ts));color:var(--label3)}
+.legend{display:flex;align-items:center;gap:6px}
+.legend i{width:6px;height:6px;border-radius:50%;flex:none}
+.legend i.hollow{background:transparent!important;box-shadow:inset 0 0 0 1px var(--sep)}
+.skel{height:10px;border-radius:999px;background:var(--sep)}
+.mask{letter-spacing:.14em;color:var(--label3)}
+svg{display:block;overflow:visible}
+
+/* ── phone frame ────────────────────────────────────────── */
+.phone{
+  width:393px;height:720px;border-radius:40px;overflow:hidden;position:relative;
+  background:var(--grouped);color:var(--label);border:1px solid var(--sep);
+  display:flex;flex-direction:column;font-size:var(--fs)
+}
+.phone .nav{padding:10px 20px 8px;display:flex;align-items:center;gap:10px;flex:none}
+.phone .nav .back{color:var(--accent);font-size:calc(1.07rem*var(--ts));cursor:pointer}
+.phone .title{font:600 calc(1.9rem*var(--ts))/1.2 inherit;padding:2px 20px 10px}
+.phone .scroll{overflow:auto;padding:0 20px 28px;flex:1}
+.search{background:var(--fill);border-radius:10px;padding:8px 12px;color:var(--label3);
+  display:flex;gap:8px;align-items:center;margin-bottom:20px;font-size:calc(1rem*var(--ts))}
+.grp{background:var(--surface);border-radius:10px;overflow:hidden;margin-bottom:8px}
+.grp .r{display:flex;align-items:center;gap:12px;padding:0 14px;min-height:44px;
+  border-bottom:1px solid var(--sepSub)}
+.grp .r:last-child{border-bottom:0}
+.grp .r .ic{width:28px;height:28px;border-radius:7px;background:var(--fill);flex:none;
+  display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:13px}
+.grp .r .t{flex:1;min-width:0;font-size:calc(1rem*var(--ts))}
+.grp .r .v{color:var(--label3);font-size:calc(1rem*var(--ts))}
+.grp .r .chev{color:var(--label4);flex:none}
+.hdr{font-size:calc(.93rem*var(--ts));color:var(--label2);padding:16px 14px 6px}
+.ftr{font-size:calc(.93rem*var(--ts));color:var(--label3);padding:6px 14px 14px;line-height:1.4}
+.segd{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:0 0 14px}
+.segd span{flex:1;text-align:center;padding:6px;border-radius:7px;font-size:calc(.93rem*var(--ts));
+  color:var(--label2);cursor:pointer}
+.segd span.on{background:var(--surface);color:var(--label);font-weight:600}
+.sw{width:51px;height:31px;border-radius:999px;background:var(--fill);flex:none;position:relative}
+.sw.on{background:var(--accent)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on::after{left:22px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--fill);border-radius:999px;
+  padding:5px 11px;font-size:calc(.93rem*var(--ts));margin:0 6px 6px 0}
+.ok{color:var(--success)}.warn{color:var(--warning)}.bad{color:var(--destructive)}
+.rtl{direction:rtl}
+.a11y{font-size:11.5px;color:#7a7a88;margin:8px 0 0;max-width:330px;line-height:1.5;
+  padding-left:10px;border-left:2px solid rgba(130,143,247,.4)}
+.a11y b{color:#9fa6d8;font-weight:600}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw-card{width:118px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.1);cursor:pointer}
+.sw-card .top{height:46px;display:flex}
+.sw-card .top i{flex:1}
+.sw-card .nm{padding:6px 8px;font-size:11.5px;background:#17171c;color:#c8c8d4}
+.sw-card[aria-pressed="true"]{outline:2px solid #828ff7;outline-offset:1px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+nav.toc a{font-size:12px;padding:5px 10px;border-radius:999px;background:#1c1c22;
+  color:#b8b8c6;text-decoration:none;border:1px solid rgba(255,255,255,.08)}
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>TafakkurAI widget prototype</h1>
+  <p class="sub">Every tile below is drawn at true widget size from the tokens, type roles,
+  spacing scale and component kit in <code>docs/widget-design-system.md</code>, with the copy from
+  <code>docs/widget-ui-copy.md</code>. Palette values are read from <code>Theme.kt</code> and
+  derived with the same alpha rules as <code>darkPalette()</code> / <code>lightPalette()</code>.</p>
+  <div class="notice"><b>Prototype, not production.</b> The figures here are fixed sample values so
+  the layouts can be judged. Shipping widgets read recorded data only, and show an empty state
+  when there is none — this file is the one place in the repository where sample numbers are
+  allowed, and it never ships inside the app.</div>
+</header>
+
+<div class="controls">
+  <div class="controls-inner">
+    <div class="ctl"><label for="theme">Theme</label>
+      <select id="theme"></select></div>
+    <div class="ctl"><label for="lang">Language</label>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="uzLatn">Oʻzbekcha (lotin)</option>
+        <option value="uzCyrl">Ўзбекча (кирилл)</option>
+        <option value="ru">Русский</option>
+      </select></div>
+    <div class="ctl"><label for="ts">Text size</label>
+      <select id="ts">
+        <option value="1">Default</option>
+        <option value="1.18">Large</option>
+        <option value="1.45">AX3</option>
+      </select></div>
+    <div class="ctl"><label>Balance data</label>
+      <button id="tracked" aria-pressed="false">2 axes untracked</button></div>
+    <div class="ctl"><label>Layout</label>
+      <button id="rtl" aria-pressed="false">LTR</button></div>
+  </div>
+</div>
+
+<main>
+<nav class="toc" id="toc"></nav>
+<div id="app"></div>
+</main>
+
+<script>
+"use strict";
+
+/* ══ palettes — base values copied from Theme.kt ═══════════════════════════ */
+const BASE = {
+  sukut:{mode:"dark",background:"#0B0B0E",surface:"#18181D",surfaceSecondary:"#212128",label:"#F5F5F8",labelTint:"#EBEBF5",accent:"#828FF7",success:"#5BCE92",warning:"#E8B255",destructive:"#FF5F52",dataGold:"#E0C182",dataGreen:"#86CBA2",dataCyan:"#76C2D9",dataPurple:"#AE90E2",dataRose:"#E292AE"},
+  fajr:{mode:"dark",background:"#0A0A09",surface:"#1A1917",surfaceSecondary:"#23221F",label:"#FAF8F3",labelTint:"#F3EFE6",accent:"#21AF93",success:"#6FC065",warning:"#DFA73F",destructive:"#E8604E",dataGold:"#D6A75A",dataGreen:"#8BBE6A",dataCyan:"#55ADD6",dataPurple:"#9585E4",dataRose:"#DC7390"},
+  maghrib:{mode:"dark",background:"#100C09",surface:"#211913",surfaceSecondary:"#2A2018",label:"#FBF3EA",labelTint:"#F7EBDE",accent:"#E08A4B",success:"#A8B263",warning:"#E2B155",destructive:"#DC5F4F",dataGold:"#E2B155",dataGreen:"#A8B263",dataCyan:"#D08A6D",dataPurple:"#BE8CA0",dataRose:"#C96B6B"},
+  zumurrad:{mode:"dark",background:"#060F0B",surface:"#0F1E16",surfaceSecondary:"#16281D",label:"#F1F8F4",labelTint:"#E3F0E8",accent:"#34C58A",success:"#6FC065",warning:"#DEC06C",destructive:"#E2604E",dataGold:"#DEC06C",dataGreen:"#8BBE6A",dataCyan:"#63C0BE",dataPurple:"#9ACF75",dataRose:"#DC8FA6"},
+  sama:{mode:"dark",background:"#090D18",surface:"#171E2E",surfaceSecondary:"#1F2838",label:"#F0F3F9",labelTint:"#E2E8F5",accent:"#68C3D6",success:"#7FC9A2",warning:"#E3C08E",destructive:"#E8685A",dataGold:"#E3C08E",dataGreen:"#8FC9A5",dataCyan:"#7BC4C9",dataPurple:"#9C9BE0",dataRose:"#DBAE8E"},
+  noor:{mode:"light",groupedBackground:"#EFEADD",surface:"#FFFFFF",surfaceSecondary:"#FAF6EC",label:"#231F19",labelTint:"#2A2620",accent:"#15704D",success:"#42763A",warning:"#9A6E15",destructive:"#BA2E22",dataGold:"#9A7320",dataGreen:"#4A7D3C",dataCyan:"#266B8C",dataPurple:"#68509A",dataRose:"#A8456A"},
+  sahifa:{mode:"light",groupedBackground:"#EBEFF4",surface:"#FFFFFF",surfaceSecondary:"#F5F8FB",label:"#15202B",labelTint:"#1B2430",accent:"#0D7667",success:"#2F7A52",warning:"#9A6A20",destructive:"#BA2E22",dataGold:"#8E6C1E",dataGreen:"#3B7F58",dataCyan:"#1E6C9E",dataPurple:"#5A4CA6",dataRose:"#A8456A"},
+};
+const rgba = (hex,a) => {
+  const n = parseInt(hex.slice(1),16);
+  return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;
+};
+/* Same alpha rules as darkPalette() / lightPalette(). */
+function derive(key){
+  const b = BASE[key], dark = b.mode === "dark", t = b.labelTint;
+  return {
+    isLight:!dark,
+    background: dark ? b.background : b.surface,
+    grouped:    dark ? b.background : b.groupedBackground,
+    surface:    b.surface,
+    surface2:   b.surfaceSecondary,
+    label:      b.label,
+    label2:     rgba(t, dark ? .62 : .60),
+    label3:     rgba(t, dark ? .38 : .40),
+    label4:     rgba(t, dark ? .20 : .22),
+    sep:        rgba(t, dark ? .14 : .16),
+    sepSub:     dark ? "rgba(255,255,255,.06)" : rgba(t,.08),
+    accent:     b.accent,
+    accentMuted:rgba(b.accent, dark ? .18 : .12),
+    onAccent:   "#FFFFFF",
+    fill:       rgba(t, dark ? .12 : .08),
+    track:      rgba(t, dark ? .08 : .05),
+    success:b.success, warning:b.warning, destructive:b.destructive,
+    dataGold:b.dataGold, dataGreen:b.dataGreen, dataCyan:b.dataCyan,
+    dataPurple:b.dataPurple, dataRose:b.dataRose,
+  };
+}
+/* The nine named widget themes (§3). Each grounds in one palette; none invents a surface. */
+const THEMES = {
+  matchApp:{palette:"sukut", name:"Match app (reader's palette)"},
+  midnight:{palette:"sukut", name:"Midnight"},
+  emerald :{palette:"zumurrad", name:"Emerald", accent:"accent"},
+  madinah :{palette:"zumurrad", name:"Madinah", accent:"dataGreen"},
+  makkah  :{palette:"maghrib", name:"Makkah", accent:"dataGold"},
+  sand    :{palette:"noor", name:"Sand"},
+  minimal :{palette:"sahifa", name:"Minimal"},
+  nature  :{palette:"fajr", name:"Nature"},
+  ramadan :{palette:"maghrib", name:"Ramadan", accent:"dataGold"},
+  glass   :{palette:"sukut", name:"System glass", glass:true},
+};
+
+/* ══ copy — from docs/widget-ui-copy.md ═══════════════════════════════════ */
+const STR = {
+en:{
+  balance:"Daily balance", prayer:"Next prayer", quran:"Continue Qur’an", dhikr:"Dhikr",
+  activity:"Activity", doNow:"What should I do now?", mix:"Tafakkur Mix", schedule:"Prayer schedule",
+  productivity:"Productivity", physical:"Physical", social:"Social", financial:"Financial",
+  educational:"Educational", spiritual:"Spiritual",
+  notTracked:"Not tracked", trackedCount:n=>`${n} of 6 areas tracked`,
+  tooFew:"Record activity in three areas to see your balance.",
+  weakest:"Lowest tracked area", start:"Start", another:"Show another",
+  addToPlan:"Add to today’s plan", countDhikr:"Count one dhikr", changeDhikr:"Change dhikr",
+  markPrayer:p=>`Mark ${p} prayed`, openAyah:"Open full ayah", bookmark:"Bookmark this ayah",
+  nextAyah:"Next ayah", listen:"Listen", reviewCards:"Review cards", notThisKind:"Not this kind",
+  loading:"Loading your activity.", empty:"Nothing recorded yet.",
+  signedOut:"Sign in to TafakkurAI to see this.", stale:"Open TafakkurAI to refresh.",
+  priv:"Hidden on this screen.", error:"Something went wrong. Open TafakkurAI.",
+  noRecord:"No record for this day", streak:n=>`${n}-day streak`,
+  daysRecorded:(a,b)=>`${a} of ${b} days recorded`,
+  suggestion:"Read three ayahs of Al-Mulk", reasonPrayer:(p,t)=>`${p} in ${t}`,
+  reasonDue:n=>`${n} cards due`, reasonBalance:d=>`Your lowest tracked area is ${d}`,
+  minutes:n=>`${n} minutes`, mixNow:"Ayah of the day",
+  surah:"Al-Mulk", ayahRef:"Qur’an 67:2 · Tanzil", translation:
+   "He who created death and life to test you as to which of you is best in deed.",
+  target:(a,b)=>`${a} of ${b}`, istighfar:"Astaghfirullah",
+  fajr:"Fajr", dhuhr:"Dhuhr", asr:"Asr", maghrib:"Maghrib", isha:"Isha",
+  marked:"marked", upcoming:"upcoming", remaining:"remaining",
+  prayersMarked:(a,b)=>`${a} of ${b} prayers marked`,
+  gallery:"Widgets", yours:"Your widgets", featured:"Featured",
+  recommended:"Recommended for you", categories:"Categories", configure:"Configure",
+  addHome:"Add to home screen", uses:"What it uses", search:"Search widgets",
+  refreshNote:"Your device decides exactly when widgets refresh. These are preferences, not guarantees.",
+  appearance:"Appearance", content:"Content", refresh:"Refresh", privacy:"Privacy",
+  theme:"Theme", textSize:"Text size", hideAmounts:"Hide amounts",
+  hideAmountsNote:"Amounts are hidden by default. Anyone who can see your screen can see them when this is off.",
+  small:"Small", medium:"Medium", large:"Large", lock:"Lock screen",
+  configured:n=>`${n} configured`, about2h:"About every 2 hours",
+},
+uzLatn:{
+  balance:"Kunlik muvozanat", prayer:"Keyingi namoz", quran:"Qurʼonni davom ettirish", dhikr:"Zikr",
+  activity:"Faoliyat", doNow:"Hozir nima qilay?", mix:"Tafakkur Mix", schedule:"Namoz jadvali",
+  productivity:"Samaradorlik", physical:"Jismoniy", social:"Ijtimoiy", financial:"Moliyaviy",
+  educational:"Taʼlim", spiritual:"Maʼnaviy",
+  notTracked:"Kuzatilmayapti", trackedCount:n=>`6 yoʻnalishdan ${n} tasi kuzatilmoqda`,
+  tooFew:"Muvozanatni koʻrish uchun uchta yoʻnalishda faoliyat qayd eting.",
+  weakest:"Eng past kuzatilayotgan yoʻnalish", start:"Boshlash", another:"Boshqasini koʻrsatish",
+  addToPlan:"Bugungi rejaga qoʻshish", countDhikr:"Bitta zikr sanash", changeDhikr:"Zikrni almashtirish",
+  markPrayer:p=>`${p}ni oʻqildi deb belgilash`, openAyah:"Toʻliq oyatni ochish",
+  bookmark:"Oyatni saqlash", nextAyah:"Keyingi oyat", listen:"Tinglash",
+  reviewCards:"Kartochkalarni takrorlash", notThisKind:"Bunday taklif kerak emas",
+  loading:"Faoliyatingiz yuklanmoqda.", empty:"Hali hech narsa qayd etilmagan.",
+  signedOut:"Buni koʻrish uchun TafakkurAIʼga kiring.", stale:"Yangilash uchun TafakkurAIʼni oching.",
+  priv:"Bu ekranda yashirilgan.", error:"Nimadir notoʻgʻri ketdi. TafakkurAIʼni oching.",
+  noRecord:"Bu kun uchun yozuv yoʻq", streak:n=>`${n} kunlik ketma-ketlik`,
+  daysRecorded:(a,b)=>`${b} kundan ${a} tasida yozuv bor`,
+  suggestion:"Mulk surasidan uch oyat oʻqing", reasonPrayer:(p,t)=>`${t} dan soʻng ${p}`,
+  reasonDue:n=>`${n} ta kartochka navbatda`,
+  reasonBalance:d=>`Eng past kuzatilayotgan yoʻnalish — ${d}`,
+  minutes:n=>`${n} daqiqa`, mixNow:"Kunlik oyat",
+  surah:"Al-Mulk", ayahRef:"Qurʼon 67:2 · Tanzil", translation:
+   "U oʻlim va hayotni qaysi biringiz amalda goʻzalroq ekanini sinash uchun yaratdi.",
+  target:(a,b)=>`${a} / ${b}`, istighfar:"Astagʻfirulloh",
+  fajr:"Bomdod", dhuhr:"Peshin", asr:"Asr", maghrib:"Shom", isha:"Xufton",
+  marked:"belgilangan", upcoming:"keyingi", remaining:"qoldi",
+  prayersMarked:(a,b)=>`${b} namozdan ${a} tasi belgilangan`,
+  gallery:"Vidjetlar", yours:"Sizning vidjetlaringiz", featured:"Tanlangan",
+  recommended:"Siz uchun tavsiya", categories:"Toifalar", configure:"Sozlash",
+  addHome:"Bosh ekranga qoʻshish", uses:"Nimadan foydalanadi", search:"Vidjetlarni qidirish",
+  refreshNote:"Vidjetlar aniq qachon yangilanishini qurilmangiz hal qiladi. Bular — afzalliklar, kafolat emas.",
+  appearance:"Koʻrinish", content:"Mazmun", refresh:"Yangilanish", privacy:"Maxfiylik",
+  theme:"Mavzu", textSize:"Matn oʻlchami", hideAmounts:"Summalarni yashirish",
+  hideAmountsNote:"Summalar sukut boʻyicha yashiriladi. Bu oʻchirilganda, ekraningizni koʻra olgan har kim ularni koʻradi.",
+  small:"Kichik", medium:"Oʻrta", large:"Katta", lock:"Qulf ekrani",
+  configured:n=>`${n} ta sozlangan`, about2h:"Taxminan 2 soatda bir",
+},
+uzCyrl:{
+  balance:"Кунлик мувозанат", prayer:"Кейинги намоз", quran:"Қурʼонни давом эттириш", dhikr:"Зикр",
+  activity:"Фаолият", doNow:"Ҳозир нима қилай?", mix:"Тафаккур Mix", schedule:"Намоз жадвали",
+  productivity:"Самарадорлик", physical:"Жисмоний", social:"Ижтимоий", financial:"Молиявий",
+  educational:"Таʼлим", spiritual:"Маʼнавий",
+  notTracked:"Кузатилмаяпти", trackedCount:n=>`6 йўналишдан ${n} таси кузатилмоқда`,
+  tooFew:"Мувозанатни кўриш учун учта йўналишда фаолият қайд этинг.",
+  weakest:"Энг паст кузатилаётган йўналиш", start:"Бошлаш", another:"Бошқасини кўрсатиш",
+  addToPlan:"Бугунги режага қўшиш", countDhikr:"Битта зикр санаш", changeDhikr:"Зикрни алмаштириш",
+  markPrayer:p=>`${p}ни ўқилди деб белгилаш`, openAyah:"Тўлиқ оятни очиш",
+  bookmark:"Оятни сақлаш", nextAyah:"Кейинги оят", listen:"Тинглаш",
+  reviewCards:"Карточкаларни такрорлаш", notThisKind:"Бундай таклиф керак эмас",
+  loading:"Фаолиятингиз юкланмоқда.", empty:"Ҳали ҳеч нарса қайд этилмаган.",
+  signedOut:"Буни кўриш учун TafakkurAIʼга киринг.", stale:"Янгилаш учун TafakkurAIʼни очинг.",
+  priv:"Бу экранда яширилган.", error:"Нимадир нотўғри кетди. TafakkurAIʼни очинг.",
+  noRecord:"Бу кун учун ёзув йўқ", streak:n=>`${n} кунлик кетма-кетлик`,
+  daysRecorded:(a,b)=>`${b} кундан ${a} тасида ёзув бор`,
+  suggestion:"Мулк сурасидан уч оят ўқинг", reasonPrayer:(p,t)=>`${t} дан сўнг ${p}`,
+  reasonDue:n=>`${n} та карточка навбатда`,
+  reasonBalance:d=>`Энг паст кузатилаётган йўналиш — ${d}`,
+  minutes:n=>`${n} дақиқа`, mixNow:"Кунлик оят",
+  surah:"Ал-Мулк", ayahRef:"Қурʼон 67:2 · Tanzil", translation:
+   "У ўлим ва ҳаётни қайси бирингиз амалда гўзалроқ эканини синаш учун яратди.",
+  target:(a,b)=>`${a} / ${b}`, istighfar:"Астағфируллоҳ",
+  fajr:"Бомдод", dhuhr:"Пешин", asr:"Аср", maghrib:"Шом", isha:"Хуфтон",
+  marked:"белгиланган", upcoming:"кейинги", remaining:"қолди",
+  prayersMarked:(a,b)=>`${b} намоздан ${a} таси белгиланган`,
+  gallery:"Виджетлар", yours:"Сизнинг виджетларингиз", featured:"Танланган",
+  recommended:"Сиз учун тавсия", categories:"Тоифалар", configure:"Созлаш",
+  addHome:"Бош экранга қўшиш", uses:"Нимадан фойдаланади", search:"Виджетларни қидириш",
+  refreshNote:"Виджетлар аниқ қачон янгиланишини қурилмангиз ҳал қилади. Булар — афзалликлар, кафолат эмас.",
+  appearance:"Кўриниш", content:"Мазмун", refresh:"Янгиланиш", privacy:"Махфийлик",
+  theme:"Мавзу", textSize:"Матн ўлчами", hideAmounts:"Суммаларни яшириш",
+  hideAmountsNote:"Суммалар сукут бўйича яширилади. Бу ўчирилганда, экранингизни кўра олган ҳар ким уларни кўради.",
+  small:"Кичик", medium:"Ўрта", large:"Катта", lock:"Қулф экрани",
+  configured:n=>`${n} та созланган`, about2h:"Тахминан 2 соатда бир",
+},
+ru:{
+  balance:"Баланс за день", prayer:"Следующий намаз", quran:"Продолжить Коран", dhikr:"Зикр",
+  activity:"Активность", doNow:"Чем заняться сейчас?", mix:"Tafakkur Mix", schedule:"Расписание намазов",
+  productivity:"Продуктивность", physical:"Физическое", social:"Социальное", financial:"Финансы",
+  educational:"Обучение", spiritual:"Духовное",
+  notTracked:"Не отслеживается", trackedCount:n=>`Отслеживается ${n} из 6 областей`,
+  tooFew:"Запишите активность в трёх областях, чтобы увидеть баланс.",
+  weakest:"Ниже всего отслеживается", start:"Начать", another:"Показать другое",
+  addToPlan:"Добавить в план на сегодня", countDhikr:"Засчитать один зикр", changeDhikr:"Сменить зикр",
+  markPrayer:p=>`Отметить ${p} прочитанным`, openAyah:"Открыть аят полностью",
+  bookmark:"Сохранить аят", nextAyah:"Следующий аят", listen:"Слушать",
+  reviewCards:"Повторить карточки", notThisKind:"Не предлагать такое",
+  loading:"Загружаем вашу активность.", empty:"Пока ничего не записано.",
+  signedOut:"Войдите в TafakkurAI, чтобы увидеть это.", stale:"Откройте TafakkurAI, чтобы обновить.",
+  priv:"Скрыто на этом экране.", error:"Что-то пошло не так. Откройте TafakkurAI.",
+  noRecord:"Нет записей за этот день", streak:n=>`Серия: ${n} дн.`,
+  daysRecorded:(a,b)=>`Записей за ${a} из ${b} дней`,
+  suggestion:"Прочитать три аята суры Аль-Мульк", reasonPrayer:(p,t)=>`${p} через ${t}`,
+  reasonDue:n=>`${n} карточек к повторению`,
+  reasonBalance:d=>`Ниже всего отслеживается: ${d}`,
+  minutes:n=>`${n} минут`, mixNow:"Аят дня",
+  surah:"Аль-Мульк", ayahRef:"Коран 67:2 · Tanzil", translation:
+   "Он сотворил смерть и жизнь, чтобы испытать вас и увидеть, чьи деяния окажутся лучше.",
+  target:(a,b)=>`${a} из ${b}`, istighfar:"Астагфируллах",
+  fajr:"Фаджр", dhuhr:"Зухр", asr:"Аср", maghrib:"Магриб", isha:"Иша",
+  marked:"отмечено", upcoming:"ближайший", remaining:"осталось",
+  prayersMarked:(a,b)=>`Отмечено ${a} из ${b} намазов`,
+  gallery:"Виджеты", yours:"Ваши виджеты", featured:"Избранное",
+  recommended:"Рекомендуем вам", categories:"Категории", configure:"Настроить",
+  addHome:"Добавить на главный экран", uses:"Что использует", search:"Поиск виджетов",
+  refreshNote:"Когда именно обновляются виджеты, решает ваше устройство. Это предпочтения, а не гарантии.",
+  appearance:"Оформление", content:"Содержимое", refresh:"Обновление", privacy:"Конфиденциальность",
+  theme:"Тема", textSize:"Размер текста", hideAmounts:"Скрывать суммы",
+  hideAmountsNote:"Суммы скрыты по умолчанию. Когда это выключено, их увидит любой, кто видит ваш экран.",
+  small:"Маленький", medium:"Средний", large:"Большой", lock:"Экран блокировки",
+  configured:n=>`Настроено: ${n}`, about2h:"Примерно раз в 2 часа",
+},
+};
+
+/* ══ sample data — prototype only ═════════════════════════════════════════ */
+const AXES = ["productivity","physical","social","financial","educational","spiritual"];
+const SAMPLE_SPARSE = {productivity:.40, physical:null, social:.72, financial:null, educational:.55, spiritual:.80};
+const SAMPLE_FULL   = {productivity:.40, physical:.35, social:.72, financial:.48, educational:.55, spiritual:.80};
+const AXIS_COLOR = {productivity:"label", physical:"dataGreen", social:"dataCyan",
+                    financial:"dataGold", educational:"dataPurple", spiritual:"label"};
+const HEAT = (() => { /* deterministic sample: 91 days, some blank */
+  let s = 7, out = [];
+  for (let i = 0; i < 91; i++){ s = (s * 1103515245 + 12345) & 0x7fffffff;
+    const r = (s >> 16) % 100;
+    out.push(r < 22 ? 0 : r < 45 ? 1 : r < 68 ? 2 : r < 86 ? 3 : 4); }
+  return out;
+})();
+</script>
+
+<script>
+"use strict";
+/* ══ state ════════════════════════════════════════════════════════════════ */
+let S = {theme:"matchApp", lang:"en", ts:1, sparse:true, rtl:false};
+const T = () => STR[S.lang];
+const theme = () => THEMES[S.theme];
+const colors = () => {
+  const c = derive(theme().palette);
+  if (theme().accent) c.accent = c[theme().accent];
+  return c;
+};
+const axisColor = (c,k) => c[AXIS_COLOR[k]];
+const data = () => S.sparse ? SAMPLE_SPARSE : SAMPLE_FULL;
+const trackedCount = () => AXES.filter(k => data()[k] !== null).length;
+const pct = v => Math.round(v * 100);
+
+/* ══ components ═══════════════════════════════════════════════════════════ */
+
+/* §6 — the six-axis radar. Geometry matches Draw.kt: first axis at −90°, +60°
+   each, radius 0.82·half, four grid rings. An untracked axis contributes no
+   vertex; its spoke ends in a hollow tick at the outer ring. */
+function radar(size, opts = {}){
+  const c = colors(), d = data(), half = size / 2, r = 0.82 * half;
+  const at = (i, f) => {
+    const a = (-90 + i * 60) * Math.PI / 180;
+    return [half + Math.cos(a) * r * f, half + Math.sin(a) * r * f];
+  };
+  const ringPath = f => AXES.map((_, i) => at(i, f).map(n => n.toFixed(2)).join(","))
+    .map((p, i) => (i ? "L" : "M") + p).join("") + "Z";
+  const tracked = AXES.map((k, i) => ({k, i, v:d[k]})).filter(o => o.v !== null);
+  /* The value figure is a fan of wedges between ADJACENT tracked axes, not one
+     closed polygon. Closing across an untracked axis draws an edge at a middle
+     radius over its spoke, which reads as a measured value — the exact
+     misreading §6 forbids. An untracked axis leaves its wedge empty. */
+  const wedges = AXES.map((k, i) => {
+    const j = (i + 1) % AXES.length;
+    if (d[k] === null || d[AXES[j]] === null) return "";
+    const a = at(i, d[k]), b = at(j, d[AXES[j]]);
+    return `M${half},${half}L${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}Z`;
+  }).join("");
+  const edges = AXES.map((k, i) => {
+    const j = (i + 1) % AXES.length;
+    if (d[k] === null || d[AXES[j]] === null) return "";
+    const a = at(i, d[k]), b = at(j, d[AXES[j]]);
+    return `M${a[0].toFixed(2)},${a[1].toFixed(2)}L${b[0].toFixed(2)},${b[1].toFixed(2)}`;
+  }).join("");
+  const dots = AXES.map((k, i) => {
+    const v = d[k], p = at(i, v === null ? 1 : v);
+    return v === null
+      ? `<circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="2.6" fill="none" stroke="${c.sep}" stroke-width="1"/>`
+      : `<circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="2.6" fill="${axisColor(c,k)}"/>`;
+  }).join("");
+  const grid = [.25,.5,.75,1].map(f =>
+    `<path d="${ringPath(f)}" fill="none" stroke="${c.sep}" stroke-width="1"/>`).join("");
+  const spokes = AXES.map((_, i) => {
+    const p = at(i, 1);
+    return `<line x1="${half}" y1="${half}" x2="${p[0].toFixed(2)}" y2="${p[1].toFixed(2)}" stroke="${c.sep}" stroke-width="1"/>`;
+  }).join("");
+  const shape = tracked.length >= 3
+    ? `<path d="${wedges}" fill="${c.accent}" fill-opacity="0.28"/>
+       <path d="${edges}" fill="none" stroke="${c.accent}" stroke-width="1.6"
+             stroke-linejoin="round" stroke-linecap="round"/>`
+    : "";
+  const box = opts.fill
+    ? `style="width:100%;height:100%" preserveAspectRatio="xMidYMid meet"`
+    : `width="${size}" height="${size}"`;
+  return `<svg ${box} viewBox="0 0 ${size} ${size}" role="img"
+    aria-label="${radarA11y()}">${grid}${spokes}${shape}${opts.dots === false ? "" : dots}</svg>`;
+}
+/* §6 — one spoken sentence, built from the typed values, never from a colour. */
+function radarA11y(){
+  const t = T(), d = data();
+  return `${t.balance}. ` + AXES.map(k =>
+    d[k] === null ? `${t[k]} — ${t.notTracked.toLowerCase()}` : `${t[k]} ${pct(d[k])}%`).join(". ") + ".";
+}
+/* §7 — contribution heatmap. Five levels of one accent; a day with no record is
+   a hairline cell, visibly different from a day with one activity. */
+function heatmap(days, cell = 10, gap = 2){
+  const c = colors(), set = HEAT.slice(-days), cols = Math.ceil(days / 7);
+  const alpha = [0, .25, .45, .70, 1];
+  let out = "";
+  for (let i = 0; i < set.length; i++){
+    const col = Math.floor(i / 7), row = i % 7, lvl = set[i];
+    const x = (S.rtl ? cols - 1 - col : col) * (cell + gap), y = row * (cell + gap);
+    const fill = lvl === 0 ? "none" : c.accent;
+    out += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2"
+      fill="${fill}" ${lvl ? `fill-opacity="${alpha[lvl]}"` : `stroke="${c.sep}" stroke-width="1"`}/>`;
+  }
+  /* today's cell carries a 1pt label ring so the present is findable */
+  const li = set.length - 1, lc = Math.floor(li / 7), lr = li % 7;
+  out += `<rect x="${(S.rtl ? cols - 1 - lc : lc) * (cell + gap) - 1.5}" y="${lr * (cell + gap) - 1.5}"
+    width="${cell + 3}" height="${cell + 3}" rx="3" fill="none" stroke="${c.label}" stroke-width="1"/>`;
+  const recorded = set.filter(v => v > 0).length;
+  return `<svg width="${cols * (cell + gap) - gap}" height="${7 * (cell + gap) - gap}" role="img"
+    aria-label="${T().activity}, ${T().daysRecorded(recorded, days)}.">${out}</svg>`;
+}
+function ring(size, value, stroke, label){
+  const c = colors(), r = (size - stroke) / 2, circ = 2 * Math.PI * r;
+  const on = value === null ? 0 : value;
+  return `<div style="position:relative;width:${size}px;height:${size}px;flex:none">
+    <svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${c.track}" stroke-width="${stroke}"/>
+      ${on ? `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${c.accent}"
+        stroke-width="${stroke}" stroke-linecap="round"
+        stroke-dasharray="${(circ*on).toFixed(2)} ${circ.toFixed(2)}"/>` : ""}
+    </svg>
+    ${label ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center">${label}</div>` : ""}
+  </div>`;
+}
+function miniBars(vals, w = 8, h = 34, gap = 4){
+  const c = colors(), max = Math.max(...vals, 1);
+  return `<svg width="${vals.length*(w+gap)-gap}" height="${h}" aria-hidden="true">` +
+    vals.map((v, i) => {
+      const bh = v === 0 ? 2 : Math.max(3, Math.round(v / max * h));
+      return `<rect x="${i*(w+gap)}" y="${h-bh}" width="${w}" height="${bh}" rx="2"
+        fill="${v === 0 ? "none" : c.accent}" ${v === 0 ? `stroke="${c.sep}" stroke-width="1"` : ""}/>`;
+    }).join("") + `</svg>`;
+}
+const head = (title, trailing, glyph) =>
+  `<div class="wHeader acc"><span aria-hidden="true">${glyph||"◆"}</span>
+   <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span>
+   ${trailing ? `<span style="flex:1"></span><span class="wDetail">${trailing}</span>` : ""}</div>`;
+const bar = v => `<div class="bar"><i style="width:${Math.round((v||0)*100)}%"></i></div>`;
+const dotsRow = states => `<div class="dots">${states.map(s => `<i class="${s}"></i>`).join("")}</div>`;
+
+/* ══ widget tiles ═════════════════════════════════════════════════════════ */
+const W = (cls, inner, extra = "") =>
+  `<div class="w ${cls}${theme().glass ? " glass" : ""}" ${extra}>${inner}</div>`;
+
+/* §4 — degradation order at large text: drop wDetail, then the supporting line,
+   then the list tail. The value never goes. */
+const ax3 = () => S.ts >= 1.4;
+const keep = n => {
+  const d = data();
+  const low = AXES.filter(k => d[k] !== null).sort((a,b) => d[a]-d[b]).slice(0, n);
+  return AXES.filter(k => low.includes(k));
+};
+const axesForMedium = () => S.ts >= 1.4 ? keep(2) : S.ts >= 1.18 ? keep(3) : AXES;
+const axesForLarge  = () => S.ts >= 1.4 ? keep(4) : AXES;
+const more = n => ({en:`+${n} more`, uzLatn:`yana ${n} ta`, uzCyrl:`яна ${n} та`,
+  ru:`ещё ${n}`})[S.lang];
+
+/* Balance — small / medium / large / accessory (§6) */
+const balanceSmall = () => W("sm", `
+  ${head(T().balance, null, "◇")}
+  <div class="grow" style="display:flex;align-items:center;justify-content:center;
+       padding:4px 0;min-height:56px">${radar(96, {fill:true})}</div>
+  <div class="wDetail" data-drop="1">${T().trackedCount(trackedCount())}</div>`);
+
+const balanceMedium = () => {
+  const c = colors(), d = data();
+  return W("md", `
+  <div style="display:flex;gap:12px;height:100%">
+    <div style="flex:none;display:flex;align-items:center">${radar(126)}</div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      ${head(T().balance, null, "◇")}
+      <div class="grow stack" style="justify-content:center;gap:4px">
+        ${axesForMedium().map((k, i) => `<div class="lrow" style="min-height:0"${i >= 2 ? ' data-drop="3"' : ""}>
+          <i style="width:6px;height:6px;border-radius:50%;flex:none;${d[k]===null
+            ? `background:transparent;box-shadow:inset 0 0 0 1px ${c.sep}`
+            : `background:${axisColor(c,k)}`}"></i>
+          <span class="t wBody">${T()[k]}</span>
+          ${d[k]===null
+            ? `<span class="wDetail">${T().notTracked}</span>`
+            : `<span class="wBody" style="font-variant-numeric:tabular-nums">${pct(d[k])}%</span>`}
+        </div>`).join("")}
+        ${axesForMedium().length < AXES.length
+          ? `<div class="wDetail" data-drop="1">${more(AXES.length - axesForMedium().length)}</div>` : ""}
+      </div>
+    </div>
+  </div>`);
+};
+
+const balanceLarge = () => {
+  const c = colors(), d = data();
+  const low = AXES.filter(k => d[k] !== null).sort((a,b) => d[a]-d[b])[0];
+  const rows = axesForLarge();
+  return W("lg", `
+  ${head(T().balance, T().trackedCount(trackedCount()), "◇")}
+  <div class="grow" style="display:flex;align-items:center;justify-content:center;
+       padding:8px 0;min-height:76px">${radar(160, {fill:true})}</div>
+  <div class="stack" style="gap:4px;flex:none">
+    ${rows.map((k, i) => `<div class="lrow" style="min-height:0"${i >= 4 ? ' data-drop="3"' : ""}>
+      <i style="width:7px;height:7px;border-radius:50%;flex:none;${d[k]===null
+        ? `background:transparent;box-shadow:inset 0 0 0 1px ${c.sep}`
+        : `background:${axisColor(c,k)}`}"></i>
+      <span class="t wBody">${T()[k]}</span>
+      ${d[k]===null ? `<span class="wDetail">${T().notTracked}</span>`
+        : `<span class="wBody" style="font-variant-numeric:tabular-nums">${pct(d[k])}%</span>`}
+    </div>`).join("")}
+    ${rows.length < AXES.length ? `<div class="wDetail">${more(AXES.length - rows.length)}</div>` : ""}
+  </div>
+  <div class="hair" style="margin:10px 0" data-drop="2"></div>
+  ${ax3() ? "" : `<div class="wBody sec" style="margin-bottom:10px" data-drop="2">${T().weakest}: ${T()[low]}</div>`}
+  <button class="act" style="flex:none">${T().start}</button>`);
+};
+
+const balanceCirc = () => {
+  const d = data(), tr = AXES.filter(k => d[k] !== null);
+  const mean = tr.reduce((a,k) => a + d[k], 0) / tr.length;
+  return W("circ", ring(72, mean, 6,
+    `<div><div class="wValue" style="font-size:15px">${tr.length}</div>
+     <div style="font-size:8.5px;opacity:.75">/6</div></div>`));
+};
+const balanceRect = () => {
+  const d = data(), low = AXES.filter(k => d[k] !== null).sort((a,b) => d[a]-d[b]).slice(0, ax3() ? 1 : 2);
+  return W("rect", `${head(T().balance, null, "◇")}
+    <div class="stack" style="gap:5px;margin-top:5px">
+      ${low.map((k, i) => `<div${i ? ' data-drop="3"' : ""}>
+        <div class="spread wDetail" style="margin-bottom:2px">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${T()[k]}</span>
+          <span style="flex:none;font-variant-numeric:tabular-nums">${pct(d[k])}%</span>
+        </div>${bar(d[k])}</div>`).join("")}
+    </div>`);
+};
+const balanceInline = () => {
+  const d = data(), low = AXES.filter(k => d[k] !== null).sort((a,b) => d[a]-d[b])[0];
+  return W("inline", `<span aria-hidden="true" class="acc">◇</span>
+    <span class="wBody">${T()[low]} ${pct(d[low])}%</span>`);
+};
+</script>
+
+<script>
+"use strict";
+/* ══ archetype B — countdown ══════════════════════════════════════════════
+   The time is native on device (Text(timerInterval:) / Chronometer). Here it
+   ticks in JS purely so the prototype shows a live, tabular-figure countdown. */
+let tick = 0;
+const until = () => {
+  const total = 40 * 60 - (tick % (40 * 60));
+  const m = Math.floor(total / 60), s = total % 60;
+  return `${m}:${String(s).padStart(2,"0")}`;
+};
+const prayerSmall = () => W("sm", `
+  ${head(T().prayer, null, "☾")}
+  <div class="grow gap" style="justify-content:center">
+    <div class="wValue">${T().asr}</div>
+    <div class="wCountdown acc">${until()}</div>
+    <div class="wDetail" data-drop="1">16:42</div>
+  </div>
+  ${bar(1 - (tick % (40*60)) / (40*60))}`);
+
+const prayerMedium = () => W("md", `
+  <div style="display:flex;gap:16px;height:100%">
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      ${head(T().prayer, null, "☾")}
+      <div class="grow gap" style="justify-content:center">
+        <div class="wValue">${T().asr} · 16:42</div>
+        <div class="wCountdown acc">${until()}</div>
+        <div class="wDetail">${T().remaining}</div>
+      </div>
+      ${bar(1 - (tick % (40*60)) / (40*60))}
+      <div style="height:8px"></div>
+      ${dotsRow(["done","done","now","todo","todo"])}
+    </div>
+    <div style="flex:none;width:118px;display:flex;flex-direction:column;justify-content:center;gap:4px">
+      ${[["fajr","05:48",1],["dhuhr","12:16",1],["asr","16:42",2],["maghrib","18:05",0],["isha","19:31",0]]
+        .map(([k,t,st]) => `<div class="lrow" style="min-height:0">
+          <i style="width:7px;height:7px;border-radius:50%;flex:none;${
+            st===1 ? `background:var(--accent)` :
+            st===2 ? `background:transparent;box-shadow:inset 0 0 0 1.6px var(--accent)` :
+                     `background:transparent;box-shadow:inset 0 0 0 1px var(--sep)`}"></i>
+          <span class="t wDetail" style="color:${st?'var(--label)':'var(--label3)'}">${T()[k]}</span>
+          <span class="wDetail" style="font-variant-numeric:tabular-nums">${t}</span>
+        </div>`).join("")}
+    </div>
+  </div>`);
+
+/* ══ archetype E — heatmap ════════════════════════════════════════════════ */
+const heatSmall = () => W("sm", `
+  ${head(T().activity, null, "▦")}
+  <div class="grow" style="display:flex;align-items:center;justify-content:center">
+    ${heatmap(35, 11, 3)}</div>
+  <div class="wDetail" data-drop="1">${T().streak(9)}</div>`);
+
+const heatMedium = () => W("md", `
+  ${head(T().activity, T().streak(9), "▦")}
+  <div class="grow" style="display:flex;align-items:center;justify-content:center;padding:6px 0">
+    ${heatmap(91, 10, 3)}</div>
+  <div class="wDetail" data-drop="1">${T().daysRecorded(HEAT.slice(-91).filter(v=>v>0).length, 91)}</div>`);
+
+const heatLarge = () => W("lg", `
+  ${head(T().activity, T().streak(9), "▦")}
+  <div style="display:flex;justify-content:center;padding:14px 0">${heatmap(91, 15, 5)}</div>
+  <div class="hair" style="margin:4px 0 14px" data-drop="2"></div>
+  <div class="spread" style="margin-bottom:10px" data-drop="2">
+    <span class="wBody sec">${T().daysRecorded(HEAT.slice(-91).filter(v=>v>0).length, 91)}</span>
+    <span class="wValue">${T().streak(9)}</span>
+  </div>
+  <div style="display:flex;justify-content:center;padding:6px 0 14px" data-drop="3">
+    ${miniBars([4,2,0,5,3,6,1], 22, 52, 10)}</div>
+  <div class="legend wDetail" style="margin-bottom:12px" data-drop="1">
+    <i class="hollow"></i><span>${T().noRecord}</span>
+    <span style="flex:1"></span>
+    <i style="background:var(--accent);opacity:.25"></i>
+    <i style="background:var(--accent);opacity:.45"></i>
+    <i style="background:var(--accent);opacity:.7"></i>
+    <i style="background:var(--accent)"></i>
+  </div>
+  <button class="act sub" data-drop="4">${T().another}</button>`);
+
+/* ══ archetype G — what should I do now? ══════════════════════════════════ */
+const doNowSmall = () => W("sm", `
+  ${head(T().doNow, null, "✦")}
+  <div class="grow gap" style="justify-content:center">
+    <div class="wBody" style="font-weight:600">${T().suggestion}</div>
+    <div class="wDetail" data-drop="2">${T().minutes(5)}</div>
+  </div>
+  <div class="wDetail ter" data-drop="1">${T().reasonPrayer(T().asr, until())}</div>`);
+
+const doNowMedium = () => W("md", `
+  ${head(T().doNow, T().minutes(5), "✦")}
+  <div class="grow gap" style="justify-content:center">
+    <div class="wValue">${T().suggestion}</div>
+    <div class="wBody sec">${T().reasonPrayer(T().asr, until())}</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="act" style="flex:1.4">${T().start}</button>
+    <button class="act sub" style="flex:1">${T().another}</button>
+  </div>`);
+
+const doNowLarge = () => W("lg", `
+  ${head(T().doNow, T().minutes(5), "✦")}
+  <div class="gap" style="padding:14px 0 12px">
+    <div class="wDisplay">${T().suggestion}</div>
+    <div class="wBody sec">${T().reasonPrayer(T().asr, until())}</div>
+  </div>
+  <div class="hair" style="margin:4px 0 12px" data-drop="3"></div>
+  <div class="stack" style="margin-bottom:12px">
+    ${[[T().reviewCards, T().reasonDue(12), T().minutes(10)],
+       [T().changeDhikr, T().reasonBalance(T().social), T().minutes(3)]]
+      .map(([t,r,d], i) => `<div class="lrow" data-drop="${3 - i}">
+        <span aria-hidden="true" class="acc">◦</span>
+        <span class="t"><span class="wBody">${t}</span><br><span class="wDetail">${r}</span></span>
+        <span class="wDetail">${d}</span></div>`).join("")}
+  </div>
+  <div class="grow"></div>
+  <div class="stack">
+    <button class="act tall">${T().start}</button>
+    <div style="display:flex;gap:8px" data-drop="4">
+      <button class="act sub" style="flex:1">${T().addToPlan}</button>
+      <button class="act sub" style="flex:none;width:92px">${T().notThisKind}</button>
+    </div>
+  </div>`);
+
+/* ══ archetype F — tasbih counter ═════════════════════════════════════════ */
+let count = 27;
+const tasbih = () => W("md", `
+  <div style="display:flex;gap:16px;height:100%">
+    <div style="flex:none;display:flex;align-items:center">
+      ${ring(104, count/33, 7, `<div><div class="wDisplay">${count}</div>
+        <div class="wDetail">/ 33</div></div>`)}
+    </div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      ${head(T().dhikr, null, "◉")}
+      <div class="grow gap" style="justify-content:center">
+        <div class="wArabic" style="font-size:calc(1.35rem*var(--ts)*var(--arStep))">أَسْتَغْفِرُ ٱللَّٰهَ</div>
+        <div class="wDetail" data-drop="1">${T().istighfar}</div>
+      </div>
+      <button class="act tall" id="plusOne">+1 · ${T().countDhikr}</button>
+    </div>
+  </div>`);
+
+/* ══ archetype C — ayah ═══════════════════════════════════════════════════ */
+const ayahMedium = () => W("md", `
+  ${head(T().quran, T().ayahRef, "❖")}
+  <div class="grow" style="display:flex;align-items:center;padding:6px 0">
+    <div class="wArabic" style="font-size:calc(1.28rem*var(--ts)*var(--arStep))">
+      ٱلَّذِى خَلَقَ ٱلْمَوْتَ وَٱلْحَيَوٰةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا</div>
+  </div>
+  <div class="wDetail" style="margin-bottom:6px" data-drop="2">${T().translation}</div>`);
+
+const ayahLarge = () => W("lg", `
+  ${head(T().quran, T().ayahRef, "❖")}
+  <div style="padding:14px 0 10px">
+    <div class="wArabic" style="font-size:calc(1.6rem*var(--ts)*var(--arStep))">
+      ٱلَّذِى خَلَقَ ٱلْمَوْتَ وَٱلْحَيَوٰةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا</div>
+  </div>
+  <div class="hair" style="margin:6px 0 12px"></div>
+  <div class="wBody sec" style="margin-bottom:10px" data-drop="2">${T().translation}</div>
+  <div class="cite" style="margin-bottom:14px" data-drop="1">${T().surah} · ${T().ayahRef}</div>
+  <div class="grow"></div>
+  <div class="stack">
+    <button class="act">${T().openAyah}</button>
+    <div style="display:flex;gap:8px" data-drop="4">
+      <button class="act sub" style="flex:1">${T().bookmark}</button>
+      <button class="act sub" style="flex:1">${T().listen}</button>
+    </div>
+  </div>`);
+
+/* ══ archetype G — Tafakkur Mix ═══════════════════════════════════════════ */
+const mixMedium = () => W("md", `
+  ${head(`${T().mix} · ${T().mixNow}`, null, "⟳")}
+  <div class="grow" style="display:flex;align-items:center;padding:4px 0">
+    <div class="wArabic" style="font-size:calc(1.16rem*var(--ts)*var(--arStep))">
+      ٱلَّذِى خَلَقَ ٱلْمَوْتَ وَٱلْحَيَوٰةَ</div>
+  </div>
+  <div class="spread">
+    <span class="wDetail">${T().ayahRef}</span>
+    <span class="wDetail acc">${T().another}</span>
+  </div>`);
+
+/* ══ archetype D — prayer schedule, Android 4×4 ═══════════════════════════ */
+const scheduleAndroid = () => W("and44", `
+  ${head(T().schedule, "Hijri 1447-07-02", "☾")}
+  <div class="stack" style="margin:10px 0 0;gap:0">
+    ${[["fajr","05:48",1],["dhuhr","12:16",1],["asr","16:42",2],["maghrib","18:05",0],["isha","19:31",0]]
+      .map(([k,t,st],i,a) => `
+      <div class="lrow" style="min-height:44px">
+        <i style="width:9px;height:9px;border-radius:50%;flex:none;${
+          st===1 ? `background:var(--accent)` :
+          st===2 ? `background:transparent;box-shadow:inset 0 0 0 1.6px var(--accent)` :
+                   `background:transparent;box-shadow:inset 0 0 0 1px var(--sep)`}"></i>
+        <span class="t wBody" style="color:${st?'var(--label)':'var(--label3)'}">${T()[k]}</span>
+        <span class="wValue" style="font-size:calc(1rem*var(--ts))">${t}</span>
+        ${st===2 ? `<button class="act sm" style="width:auto;flex:none">${T().markPrayer(T()[k]).split(" ")[0]}</button>` : ""}
+      </div>
+      ${i < a.length-1 ? '<div class="hair"></div>' : ""}`).join("")}
+  </div>
+  <div class="grow"></div>
+  <div class="spread" data-drop="1">
+    <span class="wDetail">${T().prayersMarked(2,5)}</span>
+    <span class="wCountdown acc" style="font-size:calc(1.07rem*var(--ts))">${until()}</span>
+  </div>`);
+
+/* ══ §10 — the six states ═════════════════════════════════════════════════ */
+const stateTile = (title, msg, body) => W("sm", `
+  ${head(title, null, "◆")}
+  <div class="grow" style="display:flex;align-items:center;overflow:hidden">${body ||
+    `<div class="wBody sec" style="display:-webkit-box;-webkit-line-clamp:5;
+      -webkit-box-orient:vertical;overflow:hidden">${msg}</div>`}</div>`);
+
+const states = () => [
+  ["loading", stateTile(T().balance, null,
+    `<div class="stack" style="width:100%"><div class="skel" style="width:72%"></div>
+     <div class="skel" style="width:54%"></div><div class="skel" style="width:63%"></div></div>`)],
+  ["empty", stateTile(T().activity, T().empty)],
+  ["signed out", stateTile(T().balance, T().signedOut)],
+  ["stale", stateTile(T().prayer, T().stale)],
+  ["private", W("sm", `${head("Budget", null, "▤")}
+     <div class="grow gap" style="justify-content:center">
+       <div class="wDisplay mask">•••••</div>
+       <div class="wDetail">${T().priv}</div></div>`)],
+  ["error", stateTile(T().quran, T().error)],
+];
+</script>
+
+<script>
+"use strict";
+/* ══ gallery screens (docs/widget-gallery-ux.md) ══════════════════════════ */
+const CATS = ["smart","prayer","quran","hadith","dhikr","adhkar","hijri","ramadan","learning",
+              "finance","activities","balance","habits","productivity","journal","sleep","progression"];
+const CAT_NAME = {
+ en:{smart:"Smart",prayer:"Prayer",quran:"Qur’an",hadith:"Hadith",dhikr:"Dhikr",adhkar:"Adhkar",
+     hijri:"Hijri calendar",ramadan:"Ramadan",learning:"Learning",finance:"Finance",
+     activities:"Activities",balance:"Balance",habits:"Habits",productivity:"Productivity",
+     journal:"Journal",sleep:"Sleep",progression:"Progression"},
+ uzLatn:{smart:"Aqlli",prayer:"Namoz",quran:"Qurʼon",hadith:"Hadis",dhikr:"Zikr",adhkar:"Azkor",
+     hijri:"Hijriy taqvim",ramadan:"Ramazon",learning:"Oʻqish",finance:"Moliya",
+     activities:"Faoliyatlar",balance:"Muvozanat",habits:"Odatlar",productivity:"Samaradorlik",
+     journal:"Tafakkur",sleep:"Uyqu",progression:"Daraja"},
+ uzCyrl:{smart:"Ақлли",prayer:"Намоз",quran:"Қурʼон",hadith:"Ҳадис",dhikr:"Зикр",adhkar:"Азкор",
+     hijri:"Ҳижрий тақвим",ramadan:"Рамазон",learning:"Ўқиш",finance:"Молия",
+     activities:"Фаолиятлар",balance:"Мувозанат",habits:"Одатлар",productivity:"Самарадорлик",
+     journal:"Тафаккур",sleep:"Уйқу",progression:"Даража"},
+ ru:{smart:"Умные",prayer:"Намаз",quran:"Коран",hadith:"Хадис",dhikr:"Зикр",adhkar:"Азкар",
+     hijri:"Календарь хиджры",ramadan:"Рамадан",learning:"Обучение",finance:"Финансы",
+     activities:"Активности",balance:"Баланс",habits:"Привычки",productivity:"Продуктивность",
+     journal:"Дневник",sleep:"Сон",progression:"Прогресс"},
+};
+const CAT_COUNT = {smart:4,prayer:5,quran:10,hadith:8,dhikr:11,adhkar:4,hijri:3,ramadan:6,
+  learning:11,finance:7,activities:6,balance:4,habits:6,productivity:7,journal:5,sleep:5,progression:5};
+
+const galleryRoot = () => `
+<div class="phone">
+  <div class="nav"><span class="back">‹</span><span class="wBody sec">Settings</span></div>
+  <div class="title">${T().gallery}</div>
+  <div class="scroll">
+    <div class="search"><span aria-hidden="true">⌕</span><span>${T().search}</span></div>
+    <div class="hdr">${T().yours}</div>
+    <div class="grp">
+      ${[[T().quran, `${T().medium} · Emerald · ${T().surah}`],
+         [T().balance, `${T().small} · Match app`],
+         [T().prayer, `${T().lock} · Minimal`]]
+        .map(([t,s]) => `<div class="r"><span class="ic" aria-hidden="true">▦</span>
+          <span class="t">${t}<br><span class="wDetail">${s}</span></span>
+          <span class="chev" aria-hidden="true">›</span></div>`).join("")}
+    </div>
+    <div class="hdr">${T().recommended}</div>
+    <div class="grp">
+      <div class="r"><span class="ic" aria-hidden="true">✦</span>
+        <span class="t">${T().doNow}<br><span class="wDetail">${T().reasonDue(12)}</span></span>
+        <span class="chev" aria-hidden="true">›</span></div>
+    </div>
+    <div class="ftr">A recommendation is shown only when there is a recorded reason, and the reason is printed on the row.</div>
+    <div class="hdr">${T().categories}</div>
+    <div class="grp">
+      ${CATS.map(k => `<div class="r"><span class="ic" aria-hidden="true">◆</span>
+        <span class="t">${CAT_NAME[S.lang][k]}</span>
+        <span class="v">${CAT_COUNT[k]}</span>
+        <span class="chev" aria-hidden="true">›</span></div>`).join("")}
+    </div>
+  </div>
+</div>`;
+
+const galleryDetail = () => `
+<div class="phone">
+  <div class="nav"><span class="back">‹</span><span class="wBody sec">${CAT_NAME[S.lang].balance}</span></div>
+  <div class="scroll" style="padding-top:8px">
+    <div style="display:flex;justify-content:center;padding:10px 0 16px">${balanceMedium()}</div>
+    <div class="segd">
+      <span>${T().small}</span><span class="on">${T().medium}</span>
+      <span>${T().large}</span><span>${T().lock}</span>
+    </div>
+    <div class="title" style="padding:4px 0 6px;font-size:calc(1.4rem*var(--ts))">${T().balance}</div>
+    <div class="wBody sec" style="margin-bottom:16px">
+      Your six life areas as one figure, from the activities you have recorded.
+      Tapping it opens the full balance screen.</div>
+    <div class="hdr">${T().uses}</div>
+    <div class="grp">
+      <div class="r"><span class="t">${T().spiritual}, ${T().educational}, ${T().social}</span></div>
+      <div class="r"><span class="t ter wBody">${T().physical}, ${T().financial} — ${T().notTracked.toLowerCase()}</span></div>
+    </div>
+    <div class="ftr">Reads your recorded prayers, dhikr, reading, gratitude and reviews. Areas with no
+      source read “${T().notTracked}” rather than zero.</div>
+    <div style="height:10px"></div>
+    <button class="act" style="margin-bottom:8px">${T().configure}</button>
+    <button class="act sub">${T().addHome}</button>
+  </div>
+</div>`;
+
+const galleryConfigure = () => `
+<div class="phone">
+  <div class="nav"><span class="back">‹</span><span class="wBody sec">${T().balance}</span></div>
+  <div class="scroll" style="padding-top:6px">
+    <div style="display:flex;justify-content:center;padding:6px 0 18px">${balanceSmall()}</div>
+    <div class="hdr">${T().appearance}</div>
+    <div class="grp">
+      <div class="r"><span class="t">${T().theme}</span><span class="v">${theme().name}</span><span class="chev">›</span></div>
+      <div class="r"><span class="t">${T().appearance}</span><span class="v">System</span><span class="chev">›</span></div>
+      <div class="r"><span class="t">${T().textSize}</span><span class="v">System</span><span class="chev">›</span></div>
+    </div>
+    <div class="hdr">${T().refresh}</div>
+    <div class="grp">
+      <div class="r"><span class="t">${T().refresh}</span><span class="v">${T().about2h}</span><span class="chev">›</span></div>
+    </div>
+    <div class="ftr">${T().refreshNote}</div>
+    <div class="hdr">${T().privacy}</div>
+    <div class="grp">
+      <div class="r"><span class="t">${T().hideAmounts}</span><span class="sw on"></span></div>
+      <div class="r"><span class="t">Hide on lock screen</span><span class="sw on"></span></div>
+    </div>
+    <div class="ftr">${T().hideAmountsNote}</div>
+  </div>
+</div>`;
+
+/* ══ page assembly ════════════════════════════════════════════════════════ */
+const fig = (node, spec, a11y) => `<figure>${node}
+  ${spec ? `<p class="spec">${spec}</p>` : ""}
+  ${a11y ? `<p class="a11y"><b>Spoken:</b> ${a11y}</p>` : ""}</figure>`;
+
+const SECTIONS = () => [
+ {id:"radar", h:"Balance radar — the reference implementation",
+  lede:`Geometry matches <code>Draw.kt</code> exactly: first axis at −90°, +60° each, radius 0.82·half,
+   four grid rings, accent at 28% fill with a 1.6pt stroke. The two untracked axes do not contribute a
+   vertex — their spokes end in a hollow hairline tick at the outer ring, so the shape has a gap instead
+   of a spike into the centre. Toggle “Balance data” above to compare.`,
+  body:`<div class="row">
+    ${fig(balanceSmall(), "<b>systemSmall 158×158</b> Radar, header, tracked count. No legend — six 11sp labels do not read at this size.", radarA11y())}
+    ${fig(balanceMedium(), "<b>systemMedium 338×158</b> Radar on the leading half, six rows trailing. Untracked shows a hollow dot and the words, never 0%.")}
+    ${fig(balanceLarge(), "<b>systemLarge 338×354</b> Radar, six rows with bars, the weakest <em>tracked</em> area, one primary action and one alternative.")}
+  </div>
+  <div class="row" style="margin-top:28px;align-items:flex-end">
+    ${fig(balanceCirc(), "<b>accessoryCircular 72pt</b> A ring of the mean of tracked axes. Not a radar — a hexagon at 72pt is four grey pixels.")}
+    ${fig(balanceRect(), "<b>accessoryRectangular 172×76</b> Header plus the two lowest tracked areas.")}
+    ${fig(balanceInline(), "<b>accessoryInline</b> One line: the weakest tracked area and its value.")}
+  </div>`},
+
+ {id:"heat", h:"Activity heatmap",
+  lede:`Five levels of one accent against the reader's own recent median. A day with no record is a
+   hairline cell, visibly different from a day with one activity; today carries a 1pt ring so the
+   present is findable without counting. History comes from persisted <code>ActivityEvent</code> records,
+   never a capped in-memory list.`,
+  body:`<div class="row">
+    ${fig(heatSmall(), "<b>systemSmall</b> 35 days, 11pt cells, streak beneath.")}
+    ${fig(heatMedium(), "<b>systemMedium</b> 91 days, 10pt cells.", `${T().activity}, ${T().daysRecorded(HEAT.slice(-91).filter(v=>v>0).length, 91)}. ${T().streak(9)}.`)}
+    ${fig(heatLarge(), "<b>systemLarge</b> 91 days at 15pt, last seven days as bars, a worded intensity legend, and one action.")}
+  </div>`},
+
+ {id:"prayer", h:"Prayer — native countdown",
+  lede:`The remaining time is rendered by the system — <code>Text(timerInterval:countsDown:)</code> on iOS,
+   <code>Chronometer</code> on Android — never computed into the snapshot, which is already minutes old by
+   the time it renders. Figures are tabular so the tile does not re-flow every second. The five dots are
+   filled for marked, ringed for upcoming, hairline for the rest; no prayer is ever marked automatically.`,
+  body:`<div class="row">
+    ${fig(prayerSmall(), "<b>systemSmall</b> One job: which prayer, when, how long.")}
+    ${fig(prayerMedium(), "<b>systemMedium</b> Countdown and progress leading, the full schedule trailing.", `${T().prayer}: ${T().asr} 16:42. ${until()} ${T().remaining}. ${T().prayersMarked(2,5)}.`)}
+    ${fig(scheduleAndroid(), "<b>Android 4×4</b> Hairline-separated rows at 44dp, the eligible prayer carrying its own action.")}
+  </div>`},
+
+ {id:"donow", h:"What should I do now? / Hozir nima qilay?",
+  lede:`Provenance is always printed — a suggestion with no stated reason is a horoscope. Showing or
+   refreshing this widget records nothing and awards no XP; “${T().start}” opens the real flow and the
+   flow records. Copy is an offer, never an instruction.`,
+  body:`<div class="row">
+    ${fig(doNowSmall(), "<b>systemSmall</b> One suggestion, its duration, its reason. No buttons — 158pt does not hold two.")}
+    ${fig(doNowMedium(), "<b>systemMedium</b> Suggestion, reason, and the two actions at a 1.4 : 1 split so the primary wins.")}
+    ${fig(doNowLarge(), "<b>systemLarge</b> Suggestion, two alternatives with their own reasons, and the plan/dismiss pair.")}
+  </div>`},
+
+ {id:"content", h:"Content and counters",
+  lede:`Arabic renders in Amiri Quran at 1.95 line height, right-to-left regardless of app language,
+   because the interface serif drops harakat silently. An ayah is never ellipsised. The tasbih's +1 is
+   the widest control in the kit — this is the one widget a person taps a hundred times.`,
+  body:`<div class="row">
+    ${fig(ayahMedium(), "<b>systemMedium</b> Arabic owns the tile; the citation sits in the header, the translation beneath.")}
+    ${fig(tasbih(), "<b>systemMedium</b> Count against target in a ring, a 52pt +1. Tap it — the count is live.")}
+    ${fig(mixMedium(), "<b>Tafakkur Mix, systemMedium</b> The header always names the current category, so rotation is legible rather than random.")}
+  </div>
+  <div class="row" style="margin-top:28px">
+    ${fig(ayahLarge(), "<b>systemLarge</b> Full ayah, translation, source, and three actions — open, bookmark, listen.")}
+  </div>`},
+
+ {id:"states", h:"The six states",
+  lede:`Every widget implements all six. Stale clears personal text and restores the kind name from the
+   local string table, so an expired snapshot can never leave a cached finance figure on screen. Empty is
+   not zero: “nothing recorded” and “0 spent” are different claims.`,
+  body:`<div class="row">${states().map(([n,t]) =>
+    fig(t, `<b>${n}</b>`)).join("")}</div>`},
+
+ {id:"gallery", h:"Widget gallery",
+  lede:`Three screens at 393pt. Search is never blank on open. “Your widgets” names what <em>differs</em>
+   between two instances of one kind, which is how a reader tells them apart. Refresh copy says “about”,
+   with the limit stated once in the group footer.`,
+  body:`<div class="row">
+    ${fig(galleryRoot(), null)}
+    ${fig(galleryDetail(), null)}
+    ${fig(galleryConfigure(), null)}
+  </div>`},
+];
+
+/* ══ render ═══════════════════════════════════════════════════════════════ */
+function paintTokens(){
+  const c = colors(), r = document.documentElement.style;
+  r.setProperty("--bg", theme().glass ? "transparent" : c.background);
+  r.setProperty("--surface", c.surface);
+  r.setProperty("--grouped", c.grouped);
+  r.setProperty("--label", c.label);
+  r.setProperty("--label2", c.label2);
+  r.setProperty("--label3", c.label3);
+  r.setProperty("--label4", c.label4);
+  r.setProperty("--sep", c.sep);
+  r.setProperty("--sepSub", c.sepSub);
+  r.setProperty("--accent", c.accent);
+  r.setProperty("--onAccent", c.onAccent);
+  r.setProperty("--fill", c.fill);
+  r.setProperty("--track", c.track);
+  r.setProperty("--success", c.success);
+  r.setProperty("--warning", c.warning);
+  r.setProperty("--destructive", c.destructive);
+  r.setProperty("--ts", S.ts);
+  /* §4 — an ayah is never ellipsised. Where the reader's text size would push
+     it past the canvas, the Arabic steps down one size; it does not clip, and
+     it never loses its harakat line height. */
+  r.setProperty("--arStep", S.ts >= 1.4 ? 0.8 : S.ts >= 1.18 ? 0.92 : 1);
+  r.setProperty("--fs", (16 * S.ts).toFixed(2) + "px");
+  r.setProperty("--wMargin", S.ts >= 1.4 ? "12px" : "16px");
+}
+function render(){
+  paintTokens();
+  const secs = SECTIONS();
+  document.getElementById("toc").innerHTML =
+    secs.map(s => `<a href="#${s.id}">${s.h.split(" — ")[0].split(" / ")[0]}</a>`).join("")
+    + `<a href="#themes">Themes</a>`;
+  document.getElementById("app").innerHTML = secs.map(s => `
+    <section id="${s.id}">
+      <h2>${s.h}</h2>
+      <p class="lede">${s.lede}</p>
+      <div class="rule"></div>
+      <div class="host${colors().isLight ? " light" : ""}"
+           style="${colors().isLight ? "--wallpaper:#cfd4dd" : ""}">${s.body}</div>
+    </section>`).join("")
+    + `<section id="themes"><h2>Themes</h2>
+       <p class="lede">Nine named themes, each grounded in one of the seven palettes in
+       <code>Theme.kt</code>. No eighth surface palette was invented for a theme name: Emerald and
+       Madinah share the <code>zumurrad</code> surfaces and differ in accent; Makkah and Ramadan share
+       <code>maghrib</code>. Click one to apply it to every tile above.</p>
+       <div class="rule"></div>
+       <div class="swatches">${Object.entries(THEMES).map(([k,v]) => {
+          const c0 = derive(v.palette); const ac = v.accent ? c0[v.accent] : c0.accent;
+          return `<button class="sw-card" data-theme="${k}" aria-pressed="${S.theme===k}">
+            <span class="top"><i style="background:${c0.background}"></i>
+              <i style="background:${c0.surface}"></i><i style="background:${ac}"></i></span>
+            <span class="nm">${v.name}</span></button>`;}).join("")}</div>
+       </section>`;
+  document.querySelectorAll("[data-theme]").forEach(b =>
+    b.onclick = () => { S.theme = b.dataset.theme;
+      document.getElementById("theme").value = S.theme; render(); });
+  const p1 = document.getElementById("plusOne");
+  if (p1) p1.onclick = e => { e.preventDefault(); count = count >= 33 ? 0 : count + 1; render(); };
+  document.body.classList.toggle("rtl", S.rtl);
+  fit();
+}
+
+/* §4 — the degradation order, applied for real. A widget canvas is fixed, so
+   when the content does not fit — a longer translation, a larger text size —
+   blocks are dropped in the documented order: detail first, then the supporting
+   line, then the list tail, and only last a secondary action. The value and the
+   primary action never go. Nothing is ellipsised into a half-sentence. */
+function fit(){
+  document.querySelectorAll(".w").forEach(w => {
+    for (let level = 1; level <= 4; level++){
+      if (w.scrollHeight <= w.clientHeight) break;
+      const nodes = [...w.querySelectorAll(`[data-drop="${level}"]`)].reverse();
+      for (const n of nodes){ if (w.scrollHeight <= w.clientHeight) break; n.remove(); }
+    }
+  });
+}
+/* controls */
+const sel = document.getElementById("theme");
+sel.innerHTML = Object.entries(THEMES).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join("");
+sel.onchange = e => { S.theme = e.target.value; render(); };
+document.getElementById("lang").onchange = e => { S.lang = e.target.value; render(); };
+document.getElementById("ts").onchange = e => { S.ts = parseFloat(e.target.value); render(); };
+document.getElementById("tracked").onclick = e => {
+  S.sparse = !S.sparse;
+  e.target.setAttribute("aria-pressed", String(!S.sparse));
+  e.target.textContent = S.sparse ? "2 axes untracked" : "All 6 tracked";
+  render();
+};
+document.getElementById("rtl").onclick = e => {
+  S.rtl = !S.rtl;
+  e.target.setAttribute("aria-pressed", String(S.rtl));
+  e.target.textContent = S.rtl ? "RTL" : "LTR";
+  render();
+};
+render();
+/* The countdown is live, so the page repaints each second; keep the reader's
+   scroll position and any open control untouched while it does. */
+setInterval(() => {
+  tick++;
+  const y = window.scrollY, active = document.activeElement;
+  const id = active && active.id ? active.id : null;
+  render();
+  window.scrollTo(0, y);
+  if (id) { const el = document.getElementById(id); if (el) el.focus({preventScroll:true}); }
+}, 1000);
+</script>
+</body>
+</html>

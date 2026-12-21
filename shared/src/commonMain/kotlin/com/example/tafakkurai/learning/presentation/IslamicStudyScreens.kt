@@ -43,7 +43,7 @@ fun IslamicStudyLibraryScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 116.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "introduction") { StudyIntroduction(kind) }
@@ -98,7 +98,7 @@ fun IslamicStudyCategoryScreen(
             category == null -> TfLoadingState(tr("study.loading"))
             else -> LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 116.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "heading") { StudyCategoryHeading(category) }
@@ -156,7 +156,7 @@ fun IslamicStudyCategoryScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 } else if (session.revealed) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TfPrimaryButton(
                                             label = tr("study.flashcard.learned"),
                                             onClick = { vm.onEvent(IslamicStudyEvent.Rate(learned = true)) },

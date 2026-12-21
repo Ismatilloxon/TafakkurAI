@@ -263,7 +263,7 @@ object SleepRoutineCatalog {
         RoutineStep(
             id = "morning.adhkar",
             phase = RoutinePhase.MORNING,
-            icon = "sparkles",
+            icon = "messageCircle",
             colorToken = "gold",
             estimatedSeconds = 300,
             optionalFaith = true,

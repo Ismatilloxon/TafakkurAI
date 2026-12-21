@@ -68,24 +68,24 @@ fun PhoneEntryScreen(
             Spacer(Modifier.height(28.dp))
             AccentTile { PhoneTileGlyph(c.accent, 26) }
             Spacer(Modifier.height(22.dp))
-            TfText(tr("phone.title"), color = c.fg, size = 24f, weight = FontWeight.Bold, family = Fonts.display, align = TextAlign.Center)
+            TfText(tr("phone.title"), color = c.fg, size = 22f, weight = FontWeight.Bold, align = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
-            TfText(tr("phone.subtitle"), color = c.fg2, size = 14f, align = TextAlign.Center)
+            TfText(tr("phone.subtitle"), color = c.fg2, size = 13f, align = TextAlign.Center)
             Spacer(Modifier.height(28.dp))
 
             // prefix chip + grouped input
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card3)
-                    .border(1.dp, if (ready) c.accent.soft(0.5f) else c.line, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card3)
+                    .border(1.dp, if (ready) c.accent.soft(0.5f) else c.line, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(Modifier.clip(RoundedCornerShape(10.dp)).background(c.card).padding(horizontal = 12.dp, vertical = 12.dp)) {
                     TfText("+998", color = c.fg, size = 17f, weight = FontWeight.SemiBold, family = Fonts.mono)
                 }
                 Box(Modifier.weight(1f)) {
-                    if (digits.isEmpty()) TfText("90 123 45 67", color = c.fg3, size = 18f, family = Fonts.mono, letterSpacing = 1f)
+                    if (digits.isEmpty()) TfText("90 123 45 67", color = c.fg3, size = 17f, family = Fonts.mono, letterSpacing = 1f)
                     BasicTextField(
                         value = digits,
                         onValueChange = { input -> digits = input.filter { it.isDigit() }.take(PHONE_LEN) },
@@ -161,11 +161,11 @@ fun OtpScreen(
             Spacer(Modifier.height(28.dp))
             AccentTile { TfIcon("messageCircle", size = 26, color = c.accent) }
             Spacer(Modifier.height(22.dp))
-            TfText(tr("otp.title"), color = c.fg, size = 24f, weight = FontWeight.Bold, family = Fonts.display, align = TextAlign.Center)
+            TfText(tr("otp.title"), color = c.fg, size = 22f, weight = FontWeight.Bold, align = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             TfText(
                 tr("otp.sent_to", phoneDisplay),
-                color = c.fg2, size = 14f, align = TextAlign.Center, lineHeight = 1.5f,
+                color = c.fg2, size = 13f, align = TextAlign.Center, lineHeight = 1.5f,
             )
             Spacer(Modifier.height(28.dp))
 
@@ -191,7 +191,7 @@ fun OtpScreen(
 
             Spacer(Modifier.height(20.dp))
             if (verified) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TfIcon("checkCircle", size = 18, color = c.green)
                     TfText(tr("otp.verified"), color = c.green, size = 15f, weight = FontWeight.SemiBold)
                 }
@@ -202,8 +202,8 @@ fun OtpScreen(
                     scope.launch { runCatching { auth.sendOtp(phoneE164) } }
                     code = ""
                     resendKey++
-                }, 0.94f)).padding(6.dp)) {
-                    TfText(tr("otp.resend"), color = c.accent, size = 14f, weight = FontWeight.SemiBold)
+                }, 0.94f)).padding(4.dp)) {
+                    TfText(tr("otp.resend"), color = c.accent, size = 13f, weight = FontWeight.SemiBold)
                 }
             }
 
@@ -217,7 +217,7 @@ fun OtpScreen(
 @Composable
 private fun OtpCell(char: Char?, active: Boolean) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(13.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
             .size(width = 46.dp, height = 56.dp)
@@ -226,7 +226,7 @@ private fun OtpCell(char: Char?, active: Boolean) {
             .border(if (active) 1.5.dp else 1.dp, if (active) c.accent else c.line, shape),
         contentAlignment = Alignment.Center,
     ) {
-        TfText(char?.toString() ?: "", color = c.fg, size = 22f, weight = FontWeight.SemiBold, family = Fonts.display)
+        TfText(char?.toString() ?: "", color = c.fg, size = 22f, weight = FontWeight.SemiBold)
     }
 }
 
@@ -248,7 +248,7 @@ private fun SubmitButton(label: String, accent: Color, enabled: Boolean, loading
         Modifier
             .fillMaxWidth()
             .then(if (enabled) pressScale(onClick, 0.94f) else Modifier)
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(if (enabled) accent else c.card3)
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center,
@@ -302,4 +302,24 @@ val UzPhoneTransformation = VisualTransformation { text ->
         }
     }
     TransformedText(AnnotatedString(out), mapping)
+}
+
+/**
+ * [UzPhoneTransformation] with the dial code shown in front of the national digits.
+ *
+ * A grouped form row has no room for a separate dial-code control beside the field, and a
+ * number read back without its country code looks unfinished. The prefix is display only —
+ * the field still holds the nine national digits, so no caller has to strip it back off.
+ */
+val UzPhoneDisplayTransformation = VisualTransformation { text ->
+    val inner = UzPhoneTransformation.filter(text)
+    val prefix = "+998 "
+    val mapping = object : OffsetMapping {
+        override fun originalToTransformed(offset: Int): Int =
+            inner.offsetMapping.originalToTransformed(offset) + prefix.length
+
+        override fun transformedToOriginal(offset: Int): Int =
+            inner.offsetMapping.transformedToOriginal((offset - prefix.length).coerceAtLeast(0))
+    }
+    TransformedText(AnnotatedString(prefix + inner.text.text), mapping)
 }

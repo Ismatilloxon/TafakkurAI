@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scripture reads at any size, so this one resizes smaller than the activity widgets: the
+     Arabic is dropped before the citation and the meaning are. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="180dp" android:minResizeHeight="70dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/surface_widget_scripture"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" android:description="@string/widget_hadith_description" />

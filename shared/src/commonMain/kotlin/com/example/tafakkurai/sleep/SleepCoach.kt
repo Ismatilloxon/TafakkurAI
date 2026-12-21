@@ -313,7 +313,7 @@ object SleepCoach {
         return Recommendation(
             id = "wind-down",
             category = Category.MINDFULNESS,
-            icon = "sparkles",
+            icon = "messageCircle",
             colorToken = "teal",
             priority = 35,
             actionRoute = "sleep:routine",

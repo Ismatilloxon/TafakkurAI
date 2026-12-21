@@ -19,6 +19,11 @@ import com.example.tafakkurai.ui.components.TfAccountDeletionSection
 import com.example.tafakkurai.ui.components.TfPublicLegalLinks
 import com.example.tafakkurai.ui.TfText
 import com.example.tafakkurai.ui.LocalTf
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfSpace
 
 /** App-level destination while any persisted deletion attempt awaits acknowledgement. */
 @Composable
@@ -32,8 +37,16 @@ fun SettingsDeletionRecoveryScreen(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)
             .verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
     ) {
-        TfText(tr("settings.deletion.recovery_title"), color = LocalTf.current.fg, size = 24f,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        // A screen the app can open cold, so it names itself in the large-title role and is
+        // announced as the heading rather than as one more line of text.
+        TfText(
+            tr("settings.deletion.recovery_title"),
+            T.largeTitle,
+            LocalTf.current.label,
+            Modifier
+                .padding(horizontal = TfLayout.screenMargin, vertical = TfSpace.md)
+                .semantics { heading() },
+        )
         TfAccountDeletionSection(state, viewModel::deleteAccount, viewModel::refreshDeletionReceipt) {
             viewModel.acknowledgeDeletion(onLoggedOut)
         }

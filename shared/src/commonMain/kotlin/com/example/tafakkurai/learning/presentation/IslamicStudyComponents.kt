@@ -37,13 +37,14 @@ import com.example.tafakkurai.ui.TfIcon
 import com.example.tafakkurai.ui.TfText
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
+import com.example.tafakkurai.ui.components.TfArabic
 
 @Composable
 internal fun StudyIntroduction(kind: StudyKind) {
     val c = LocalTf.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TfText(tr(kind.titleKey), color = c.fg, size = 27f, weight = FontWeight.Bold, family = Fonts.display)
-        TfText(tr("study.${kind.id}.detail"), color = c.fg2, size = 14f, lineHeight = 1.5f)
+        TfText(tr(kind.titleKey), color = c.fg, size = 28f, weight = FontWeight.Bold)
+        TfText(tr("study.${kind.id}.detail"), color = c.fg2, size = 13f, lineHeight = 1.5f)
     }
 }
 
@@ -75,9 +76,9 @@ internal fun StudyCategoryRow(category: StudyCategory, completedCount: Int?, onO
 @Composable
 internal fun StudyCategoryHeading(category: StudyCategory) {
     val c = LocalTf.current
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         IconBadge(category.icon, c.purple, size = 46, iconSize = 23)
-        TfText(tr(category.titleKey), color = c.fg, size = 26f, weight = FontWeight.Bold, family = Fonts.display)
+        TfText(tr(category.titleKey), color = c.fg, size = 28f, weight = FontWeight.Bold)
         TfText(tr("study.category.count", category.items.size), color = c.fg3, size = 13f)
     }
 }
@@ -87,10 +88,10 @@ internal fun StudyStartCard(kind: StudyKind, completedCount: Int?, total: Int, o
     val c = LocalTf.current
     Card(Modifier.fillMaxWidth()) {
         if (kind == StudyKind.ARABIC) {
-            TfText(tr("study.arabic.offer.title"), color = c.fg, size = 18f, weight = FontWeight.SemiBold)
+            TfText(tr("study.arabic.offer.title"), color = c.fg, size = 17f, weight = FontWeight.SemiBold)
             TfText(
                 tr("study.arabic.offer.detail"), color = c.fg2, size = 13f, lineHeight = 1.5f,
-                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )
         }
         if (completedCount != null) {
@@ -132,7 +133,7 @@ internal fun StudyPreviewCard(item: StudyItem) {
     val c = LocalTf.current
     Card(Modifier.fillMaxWidth()) {
         StudyArabicText(item.arabic, large = false)
-        TfText(tr(item.meaningKey), color = c.fg2, size = 14f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp))
+        TfText(tr(item.meaningKey), color = c.fg2, size = 13f, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp))
         StudySource(item)
     }
 }
@@ -153,7 +154,7 @@ internal fun StudyFlashcard(item: StudyItem, revealed: Boolean, onReveal: () -> 
     ) {
         Overline(tr("study.flashcard.front"), c.purple)
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 22.dp),
+            Modifier.fillMaxWidth().padding(vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             StudyArabicText(item.arabic, large = true)
@@ -163,7 +164,7 @@ internal fun StudyFlashcard(item: StudyItem, revealed: Boolean, onReveal: () -> 
                 }
                 Overline(tr("study.flashcard.back"), c.purple)
                 TfText(
-                    tr(item.meaningKey), color = c.fg, size = 19f, lineHeight = 1.55f,
+                    tr(item.meaningKey), color = c.fg, size = 20f, lineHeight = 1.55f,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             } else {
@@ -177,9 +178,11 @@ internal fun StudyFlashcard(item: StudyItem, revealed: Boolean, onReveal: () -> 
 @Composable
 private fun StudyArabicText(text: String, large: Boolean) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        TfText(
-            text, color = LocalTf.current.fg, size = if (large) 29f else 23f,
-            family = Fonts.serif, lineHeight = 1.7f, align = TextAlign.Right,
+        TfArabic(
+            text = text,
+            sizeSp = if (large) 29f else 23f,
+            color = LocalTf.current.label,
+            lineHeightMultiplier = 1.9f,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -189,8 +192,8 @@ private fun StudyArabicText(text: String, large: Boolean) {
 private fun StudySource(item: StudyItem) {
     val c = LocalTf.current
     val openUrl = rememberUrlOpener()
-    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        TfText(tr("study.source", tr(item.sourceLabel)), color = c.fg3, size = 11.5f, lineHeight = 1.5f)
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TfText(tr("study.source", tr(item.sourceLabel)), color = c.fg3, size = 11f, lineHeight = 1.5f)
         TfSecondaryButton(tr("study.source.open"), { openUrl(item.sourceUrl) }, Modifier.fillMaxWidth())
     }
 }
@@ -201,12 +204,12 @@ internal fun StudyCompletedCard(total: Int) {
     Card(Modifier.fillMaxWidth(), pad = 24) {
         IconBadge("checkCircle", c.green, size = 64, iconSize = 30)
         TfText(
-            tr("study.completed.title"), color = c.fg, size = 25f, family = Fonts.display,
-            weight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp),
+            tr("study.completed.title"), color = c.fg, size = 28f,
+            weight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp),
         )
         TfText(
-            tr("study.completed.detail", total), color = c.fg2, size = 14f, lineHeight = 1.5f,
-            modifier = Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            tr("study.completed.detail", total), color = c.fg2, size = 13f, lineHeight = 1.5f,
+            modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }

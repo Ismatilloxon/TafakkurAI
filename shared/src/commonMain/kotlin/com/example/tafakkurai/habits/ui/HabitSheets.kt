@@ -43,11 +43,11 @@ fun SkipSheet(habit: Habit, onConfirm: (reason: String) -> Unit) {
     SheetHeader("repeat", c.cyan, tr("habits.action.skip_today"), habit.name)
     TfText(
         tr("habits.skip.detail"),
-        color = c.fg2, size = 14f, lineHeight = 1.55f,
+        color = c.fg2, size = 13f, lineHeight = 1.55f,
         modifier = Modifier.padding(bottom = 16.dp),
     )
     HABIT_SKIP_REASON_KEYS.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { option ->
                 val on = reason == option
                 Box(
@@ -56,10 +56,10 @@ fun SkipSheet(habit: Habit, onConfirm: (reason: String) -> Unit) {
                         .background(if (on) c.cyan.soft(0.18f) else c.card)
                         .border(1.dp, if (on) c.cyan else c.sep, RoundedCornerShape(999.dp))
                         .then(pressScale({ reason = if (on) "" else option }, 0.96f))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    TfText(tr(option), color = if (on) c.fg else c.fg2, size = 13.5f, maxLines = 1)
+                    TfText(tr(option), color = if (on) c.fg else c.fg2, size = 13f, maxLines = 1)
                 }
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -79,20 +79,20 @@ fun PauseSheet(habit: Habit, onConfirm: (days: Int) -> Unit) {
     SheetHeader("pause", c.warn, tr("habits.pause.title"), habit.name)
     TfText(
         tr("habits.pause.detail"),
-        color = c.fg2, size = 14f, lineHeight = 1.55f,
+        color = c.fg2, size = 13f, lineHeight = 1.55f,
         modifier = Modifier.padding(bottom = 16.dp),
     )
     HABIT_PAUSE_OPTIONS.forEach { (value, label) ->
         val on = days == value
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                .clip(RoundedCornerShape(13.dp))
+            Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(if (on) c.warn.soft(0.14f) else c.card)
-                .border(1.dp, if (on) c.warn else c.sep, RoundedCornerShape(13.dp))
+                .border(1.dp, if (on) c.warn else c.sep, RoundedCornerShape(12.dp))
                 .then(pressScale({ days = value }, 0.98f))
-                .padding(horizontal = 15.dp, vertical = 13.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (on) c.warn else c.fg4, CircleShape),
@@ -119,11 +119,11 @@ fun ReminderSheet(habit: Habit, onConfirm: (enabled: Boolean, time: String, smar
     SheetHeader("bell", tint, tr("habits.action.reminder"), habit.name)
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(13.dp)).background(c.card)
-            .border(0.5.dp, c.sep, RoundedCornerShape(13.dp))
-            .padding(horizontal = 15.dp, vertical = 13.dp),
+            .clip(RoundedCornerShape(12.dp)).background(c.card)
+            
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TfText(tr("habits.reminder.enable"), color = c.fg, size = 15f, modifier = Modifier.weight(1f))
         TfSwitch(enabled, tint) { enabled = it }
@@ -141,10 +141,10 @@ fun ReminderSheet(habit: Habit, onConfirm: (enabled: Boolean, time: String, smar
                         .background(if (on) tint.soft(0.18f) else c.card)
                         .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(10.dp))
                         .then(pressScale({ time = option }, 0.94f))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     TfText(
-                        option, color = if (on) tint else c.fg2, size = 14f,
+                        option, color = if (on) tint else c.fg2, size = 13f,
                         weight = if (on) FontWeight.Bold else FontWeight.Medium, family = Fonts.mono,
                     )
                 }
@@ -152,39 +152,39 @@ fun ReminderSheet(habit: Habit, onConfirm: (enabled: Boolean, time: String, smar
         }
         Row(
             Modifier.fillMaxWidth().padding(bottom = 20.dp)
-                .clip(RoundedCornerShape(13.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(c.purple.soft(0.08f))
-                .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(13.dp))
-                .padding(horizontal = 15.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
+                .border(0.5.dp, c.purple.soft(0.35f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 Modifier.size(26.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(c.purple, tint))),
+                    .background(c.purple),
                 contentAlignment = Alignment.Center,
-            ) { TfIcon("sparkles", size = 13, color = Color.White) }
+            ) { TfIcon("check", size = 13, color = Color.White) }
             Column(Modifier.weight(1f)) {
                 TfText(
                     tr("habits.reminder.smart_detail"),
-                    color = c.fg, size = 13.5f, lineHeight = 1.45f,
+                    color = c.fg, size = 13f, lineHeight = 1.45f,
                 )
                 Row(
                     Modifier.padding(top = 8.dp).then(pressScale({ smart = !smart }, 0.95f)),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(
                         Modifier.size(width = 38.dp, height = 23.dp).clip(RoundedCornerShape(999.dp))
                             .background(if (smart) c.purple else c.card3),
                     ) {
                         Box(
-                            Modifier.padding(2.5.dp).offset(x = if (smart) 15.dp else 0.dp)
+                            Modifier.padding(2.dp).offset(x = if (smart) 15.dp else 0.dp)
                                 .size(18.dp).clip(CircleShape).background(Color.White)
                         )
                     }
                     TfText(
                         tr(if (smart) "habits.state.on" else "habits.state.off"),
-                        color = if (smart) c.purple else c.fg3, size = 12.5f, weight = FontWeight.SemiBold,
+                        color = if (smart) c.purple else c.fg3, size = 12f, weight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -214,8 +214,8 @@ fun DaySheet(store: HabitStore, dateKey: String) {
     if (due.isEmpty()) {
         TfText(
             tr("habits.calendar.day_empty"),
-            color = c.fg3, size = 14f, align = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 30.dp),
+            color = c.fg3, size = 13f, align = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
         )
         return
     }
@@ -223,10 +223,10 @@ fun DaySheet(store: HabitStore, dateKey: String) {
         val tint = c.named(habit.colorKey)
         val status = store.entry(habit.id, dateKey)?.status
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                .clip(RoundedCornerShape(13.dp)).background(c.card)
-                .border(0.5.dp, c.sep, RoundedCornerShape(13.dp))
-                .padding(horizontal = 13.dp, vertical = 11.dp),
+            Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(12.dp)).background(c.card)
+                
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -234,14 +234,14 @@ fun DaySheet(store: HabitStore, dateKey: String) {
             TfText(
                 habit.name,
                 color = if (status == HabitStatus.DONE) c.fg else c.fg3,
-                size = 14.5f, modifier = Modifier.weight(1f), maxLines = 1,
+                size = 15f, modifier = Modifier.weight(1f), maxLines = 1,
             )
             when (status) {
                 HabitStatus.DONE -> Box(
                     Modifier.size(24.dp).clip(CircleShape).background(tint),
                     contentAlignment = Alignment.Center,
                 ) { TfIcon("check", size = 14, color = onAccent(tint)) }
-                HabitStatus.SKIPPED -> TfText(tr("habits.status.skipped_short"), color = c.cyan, size = 10f, family = Fonts.mono)
+                HabitStatus.SKIPPED -> TfText(tr("habits.status.skipped_short"), color = c.cyan, size = 11f, family = Fonts.mono)
                 HabitStatus.PARTIAL -> TfText(
                     "${store.entry(habit.id, dateKey)?.value ?: 0}/${habit.goalTarget}",
                     color = tint, size = 11f, family = Fonts.mono,
@@ -268,15 +268,11 @@ fun AwardSheet(view: HabitAchievementView) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
             if (view.unlocked) {
-                HeroGlow(tint, Modifier.matchParentSize(), opacity = 0.4f)
                 Burst(celebrate, tint, count = 20)
             }
             Box(
-                Modifier.size(120.dp).clip(RoundedCornerShape(30.dp))
-                    .background(
-                        if (view.unlocked) Brush.linearGradient(listOf(tint, tint.copy(alpha = 0.5f)))
-                        else Brush.linearGradient(listOf(c.fg4, c.fg4))
-                    ),
+                Modifier.size(120.dp).clip(RoundedCornerShape(16.dp))
+                    .background(if (view.unlocked) tint else c.fill),
                 contentAlignment = Alignment.Center,
             ) {
                 TfIcon(
@@ -286,33 +282,33 @@ fun AwardSheet(view: HabitAchievementView) {
             }
         }
         TfText(
-            tr(view.achievement.nameKey), color = c.fg, size = 24f, weight = FontWeight.Bold,
-            family = Fonts.display, align = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp, bottom = 6.dp),
+            tr(view.achievement.nameKey), color = c.fg, size = 22f, weight = FontWeight.Bold,
+            align = TextAlign.Center,
+            modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
         )
         TfText(
-            tr(view.achievement.subKey), color = c.fg2, size = 14.5f, lineHeight = 1.55f,
-            align = TextAlign.Center, modifier = Modifier.widthIn(max = 280.dp).padding(bottom = 18.dp),
+            tr(view.achievement.subKey), color = c.fg2, size = 15f, lineHeight = 1.55f,
+            align = TextAlign.Center, modifier = Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
         )
         if (view.unlocked) {
             Row(
                 Modifier.clip(RoundedCornerShape(999.dp)).background(tint.soft(0.14f))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TfIcon("check", size = 13, color = tint)
                 TfText(tr("habits.achievement.unlocked"), color = tint, size = 12f, family = Fonts.mono)
             }
         } else {
             Column(Modifier.widthIn(max = 260.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProgressBar(view.progress, tint, height = 7, modifier = Modifier.weight(1f))
                     TfText("${(view.progress * 100).roundToInt()}%", color = c.fg2, size = 12f, family = Fonts.mono)
                 }
                 TfText(
                     tr("habits.achievement.goal", tr(view.achievement.goalKey)),
-                    color = c.fg3, size = 12.5f, modifier = Modifier.padding(top = 10.dp),
+                    color = c.fg3, size = 12f, modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }
@@ -344,10 +340,10 @@ fun DeleteHabitDialog(habit: Habit?, onCancel: () -> Unit, onConfirm: () -> Unit
         Column(
             Modifier.width(300.dp)
                 .scale(0.9f + 0.1f * progress).alpha(progress)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(c.card2)
-                .border(0.5.dp, c.line, RoundedCornerShape(20.dp))
-                .padding(horizontal = 22.dp, vertical = 24.dp),
+                
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -356,28 +352,28 @@ fun DeleteHabitDialog(habit: Habit?, onCancel: () -> Unit, onConfirm: () -> Unit
             ) { TfIcon("trash", size = 26, color = c.danger) }
             TfText(
                 tr("habits.delete.title", habit.name), color = c.fg, size = 20f, weight = FontWeight.Bold,
-                family = Fonts.display, align = TextAlign.Center,
+                align = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
             TfText(
                 tr("habits.delete.detail"),
-                color = c.fg2, size = 13.5f, lineHeight = 1.55f, align = TextAlign.Center,
+                color = c.fg2, size = 13f, lineHeight = 1.55f, align = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 20.dp),
             )
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp)).background(c.danger)
                         .then(pressScale(onConfirm, 0.97f))
-                        .padding(vertical = 13.dp),
+                        .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) { TfText(tr("habits.action.delete"), color = Color.White, size = 15f, weight = FontWeight.Bold) }
                 Box(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp)).background(c.card)
-                        .border(0.5.dp, c.line, RoundedCornerShape(12.dp))
+                        
                         .then(pressScale(onCancel, 0.97f))
-                        .padding(vertical = 13.dp),
+                        .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) { TfText(tr("common.cancel"), color = c.fg, size = 15f, weight = FontWeight.SemiBold) }
             }

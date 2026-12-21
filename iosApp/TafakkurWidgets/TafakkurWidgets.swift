@@ -11,7 +11,7 @@ struct SurfaceWidget: Widget {
             SurfaceWidgetView(kind: kind, entry: entry)
         }
         .configurationDisplayName(Text(LocalizedStringKey(kind.titleKey), tableName: "NativeSurfaces"))
-        .description(Text(LocalizedStringKey("surface.\(kind.rawValue).description"), tableName: "NativeSurfaces"))
+        .description(Text(LocalizedStringKey(kind.descriptionKey), tableName: "NativeSurfaces"))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryInline, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -22,6 +22,8 @@ struct TafakkurWidgets: WidgetBundle {
         SurfaceWidget(kind: .today)
         SurfaceWidget(kind: .prayer)
         SurfaceWidget(kind: .quran)
+        SurfaceWidget(kind: .ayah)
+        SurfaceWidget(kind: .hadith)
         SurfaceWidget(kind: .habits)
         SurfaceWidget(kind: .dhikr)
         SurfaceWidget(kind: .reviews)

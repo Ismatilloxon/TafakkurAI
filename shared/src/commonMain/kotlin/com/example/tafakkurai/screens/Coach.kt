@@ -29,6 +29,11 @@ import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
 import com.example.tafakkurai.ui.components.TfTextField
 import com.example.tafakkurai.vm.CoachViewModel
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfEmptyState
+import com.example.tafakkurai.ui.components.TfInlineLoading
 
 @Composable
 fun CoachScreen(
@@ -39,28 +44,19 @@ fun CoachScreen(
     val c = LocalTf.current
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("coach.title"), onBack)
+        // The bar already names this screen; repeating the name under it beside a decorative
+        // orb said nothing twice. What is worth saying here is where the answers come from, so
+        // the one line under the bar is the privacy statement, with a glyph rather than a dot
+        // so it does not depend on telling green from grey.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = TfLayout.screenMargin, vertical = TfSpace.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp),
+            horizontalArrangement = Arrangement.spacedBy(TfSpace.xs),
         ) {
-            BreathOrb(size = 52, color = c.accent, purple = c.purple)
-            Column(Modifier.weight(1f)) {
-                TfText(
-                    tr("coach.title"),
-                    color = c.fg,
-                    size = 19f,
-                    weight = FontWeight.Bold,
-                    family = Fonts.display,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(c.green))
-                    TfText(tr("ai.private"), color = c.green, size = 12f)
-                }
-            }
+            TfIcon("shieldCheck", size = 14, color = c.success)
+            TfText(tr("ai.private"), T.footnote, c.labelSecondary)
         }
         ChatTab(viewModel, onOpenSettings)
     }
@@ -84,14 +80,15 @@ private fun ColumnScope.ChatTab(vm: CoachViewModel, onOpenSettings: () -> Unit) 
         modifier = Modifier.weight(1f).fillMaxWidth()
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .padding(horizontal = HPAD.dp),
-        contentPadding = PaddingValues(vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (vm.messages.isEmpty() && vm.proposal == null && vm.execution == null) {
             item(key = "coach-intro") {
-                InsetCard {
-                    TfText(strings["coach.intro"], color = LocalTf.current.fg2, size = 14f, lineHeight = 1.5f)
-                }
+                TfEmptyState(
+                    title = strings["coach.intro"],
+                    icon = "messageCircle",
+                )
             }
         }
         itemsIndexed(
@@ -100,7 +97,7 @@ private fun ColumnScope.ChatTab(vm: CoachViewModel, onOpenSettings: () -> Unit) 
         ) { _, message ->
             if (message.text.isNotBlank()) ChatBubble(message)
             else if (vm.streaming) {
-                InsetCard { TfText(strings["coach.thinking"], color = LocalTf.current.fg3, size = 13f) }
+                TfInlineLoading(message = strings["coach.thinking"])
             }
         }
         vm.proposal?.let { proposal ->
@@ -117,7 +114,11 @@ private fun ColumnScope.ChatTab(vm: CoachViewModel, onOpenSettings: () -> Unit) 
         }
         vm.modelStatus?.let { status ->
             item(key = "model-status") {
-                TfText(strings["ai.model.${status.name.lowercase()}"], color = LocalTf.current.fg3, size = 12f)
+                TfText(
+                    strings["ai.model.${status.name.lowercase()}"],
+                    T.footnote,
+                    LocalTf.current.labelTertiary,
+                )
             }
         }
     }
@@ -148,16 +149,16 @@ private fun LocalProposalCard(vm: CoachViewModel, proposal: LocalProposal, strin
                 TfText(
                     actionDescription(proposal.action, proposal.itemCount, strings),
                     color = c.fg,
-                    size = 14f,
+                    size = 13f,
                     lineHeight = 1.5f,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
                 TfText(
                     strings["coach.preview.local_note"],
                     color = c.fg3,
-                    size = 11.5f,
+                    size = 11f,
                     lineHeight = 1.4f,
-                    modifier = Modifier.padding(top = 5.dp, bottom = 10.dp),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 )
                 TfPrimaryButton(strings["coach.confirm"], vm::confirmProposal, Modifier.fillMaxWidth())
                 Box(Modifier.padding(top = 8.dp)) {
@@ -174,24 +175,24 @@ private fun LocalProposalCard(vm: CoachViewModel, proposal: LocalProposal, strin
                         proposal.action.toTheme,
                     ),
                     color = c.fg2,
-                    size = 13.5f,
+                    size = 13f,
                     lineHeight = 1.5f,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
                 if (vm.importingSource) {
                     TfTextField(
                         value = vm.sourceDraft,
                         onValueChange = vm::updateSourceDraft,
                         placeholder = strings["coach.source.paste_hint"],
-                        modifier = Modifier.padding(top = 10.dp).heightIn(min = 150.dp),
+                        modifier = Modifier.padding(top = 8.dp).heightIn(min = 150.dp),
                         singleLine = false,
                         imeAction = ImeAction.Default,
                     )
-                    Box(Modifier.padding(top = 10.dp)) {
+                    Box(Modifier.padding(top = 8.dp)) {
                         TfPrimaryButton(strings["coach.source.check"], vm::saveSource, Modifier.fillMaxWidth())
                     }
                 } else {
-                    Box(Modifier.padding(top = 10.dp)) {
+                    Box(Modifier.padding(top = 8.dp)) {
                         TfPrimaryButton(strings["coach.source.add"], vm::beginSourceImport, Modifier.fillMaxWidth())
                     }
                 }
@@ -204,11 +205,11 @@ private fun LocalProposalCard(vm: CoachViewModel, proposal: LocalProposal, strin
                 TfText(
                     issueMessage(proposal.issue, proposal.arguments, strings),
                     color = c.fg2,
-                    size = 13.5f,
+                    size = 13f,
                     lineHeight = 1.5f,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-                Box(Modifier.padding(top = 10.dp)) {
+                Box(Modifier.padding(top = 8.dp)) {
                     TfSecondaryButton(strings["common.close"], vm::dismissFeedback, Modifier.fillMaxWidth())
                 }
             }
@@ -231,16 +232,16 @@ private fun ExecutionCard(vm: CoachViewModel, result: LocalExecutionResult, stri
         is LocalExecutionResult.Failure -> issueMessage(result.issue, result.arguments, strings)
     }
     Card(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconBadge(
                 if (result is LocalExecutionResult.Success) "check" else "alertCircle",
                 if (result is LocalExecutionResult.Success) c.green else c.warn,
                 size = 36,
                 iconSize = 17,
             )
-            TfText(text, color = c.fg, size = 13.5f, lineHeight = 1.45f, modifier = Modifier.weight(1f))
+            TfText(text, color = c.fg, size = 13f, lineHeight = 1.45f, modifier = Modifier.weight(1f))
         }
-        Box(Modifier.padding(top = 10.dp)) {
+        Box(Modifier.padding(top = 8.dp)) {
             TfSecondaryButton(strings["common.close"], vm::dismissFeedback, Modifier.fillMaxWidth())
         }
     }
@@ -255,13 +256,13 @@ private fun NoticeCard(
 ) {
     val c = LocalTf.current
     Card(Modifier.fillMaxWidth()) {
-        TfText(text, color = c.fg2, size = 13.5f, lineHeight = 1.5f)
+        TfText(text, color = c.fg2, size = 13f, lineHeight = 1.5f)
         if (actionLabel != null && onAction != null) {
-            Box(Modifier.padding(top = 10.dp)) {
+            Box(Modifier.padding(top = 8.dp)) {
                 TfPrimaryButton(actionLabel, onAction, Modifier.fillMaxWidth())
             }
         }
-        Box(Modifier.padding(top = 10.dp)) {
+        Box(Modifier.padding(top = 8.dp)) {
             TfSecondaryButton(tr("common.close"), onDismiss, Modifier.fillMaxWidth())
         }
     }

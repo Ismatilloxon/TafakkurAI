@@ -53,6 +53,14 @@ import com.example.tafakkurai.ui.TfText
 import com.example.tafakkurai.ui.pressScale
 import com.example.tafakkurai.ui.soft
 import com.example.tafakkurai.ui.components.TfBackButton
+import com.example.tafakkurai.ui.Overline
+import com.example.tafakkurai.ui.Pill
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.drawHairline
+import com.example.tafakkurai.ui.hairlineThickness
+import com.example.tafakkurai.ui.T
 
 // ── Colour roles ─────────────────────────────────────────────────────────────
 
@@ -126,11 +134,11 @@ fun GradeSegmentBar(distribution: GradeDistribution, modifier: Modifier = Modifi
 @Composable
 fun GradeLegend(distribution: GradeDistribution, modifier: Modifier = Modifier) {
     val c = LocalTf.current
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         MemoryGrade.entries.filter { distribution.count(it) > 0 }.forEach { grade ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(gradeColor(grade)))
-                TfText("${gradeLabel(grade)} ${distribution.count(grade)}", color = c.fg3, size = 11.5f, family = Fonts.mono)
+                TfText("${gradeLabel(grade)} ${distribution.count(grade)}", color = c.fg3, size = 11f, family = Fonts.mono)
             }
         }
     }
@@ -150,12 +158,12 @@ fun GradeChart(distribution: GradeDistribution, modifier: Modifier = Modifier, b
                     contentDescription = "$label: $count"
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfText("$count", color = if (count > 0) c.fg else c.fg4, size = 12f, family = Fonts.mono)
                 Box(Modifier.height(barHeight.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     if (count == 0) {
-                        Box(Modifier.fillMaxWidth().height(10.dp).border(1.dp, c.line, RoundedCornerShape(5.dp)))
+                        Box(Modifier.fillMaxWidth().height(10.dp))
                     } else {
                         val fraction = (count.toFloat() / max).coerceAtLeast(0.08f)
                         Box(
@@ -165,7 +173,7 @@ fun GradeChart(distribution: GradeDistribution, modifier: Modifier = Modifier, b
                         )
                     }
                 }
-                TfText(label, color = c.fg2, size = 11.5f, family = Fonts.mono, maxLines = 1)
+                TfText(label, color = c.fg2, size = 11f, family = Fonts.mono, maxLines = 1)
             }
         }
     }
@@ -176,11 +184,7 @@ fun GradeChart(distribution: GradeDistribution, modifier: Modifier = Modifier, b
 @Composable
 fun ToStudyPill(count: Int, modifier: Modifier = Modifier) {
     val c = LocalTf.current
-    Box(
-        modifier.clip(RoundedCornerShape(999.dp)).background(c.gold.soft(0.14f)).padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-        TfText(tr("flashcards.to_study", count).uppercase(), color = c.gold, size = 10.5f, weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.8f)
-    }
+    Pill(tr("flashcards.to_study", count), c.accent, c.accent.soft(0.14f), modifier = modifier)
 }
 
 @Composable
@@ -198,51 +202,54 @@ fun FcChip(label: String, selected: Boolean, onClick: () -> Unit, count: Int? = 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.clip(RoundedCornerShape(999.dp))
-                .background(if (selected) c.accent.soft(0.18f) else c.card2)
-                .border(1.dp, if (selected) c.accent.soft(0.55f) else c.sep, RoundedCornerShape(999.dp))
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.clip(TfShapes.full)
+                .background(if (selected) c.accent.soft(0.16f) else c.fill)
+                .padding(horizontal = TfSpace.md, vertical = TfSpace.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             dot?.let { Box(Modifier.size(7.dp).clip(CircleShape).background(it)) }
-            TfText(label, color = if (selected) c.fg else c.fg2, size = 14f, weight = FontWeight.Medium, maxLines = 1)
+            TfText(label, color = if (selected) c.fg else c.fg2, size = 13f, weight = FontWeight.Medium, maxLines = 1)
             count?.let { TfText("$it", color = c.fg3, size = 12f, family = Fonts.mono) }
         }
     }
 }
 
-/** Small metric tile: big mono value above a mono caption. */
+/**
+ * One figure in a row of metrics.
+ *
+ * It draws no surface of its own: the row that holds the three of them is the group, and a box
+ * around each figure only repeated that grouping three times.
+ */
 @Composable
 fun RowScope.FcStatTile(value: String, label: String, accent: Color? = null) {
     val c = LocalTf.current
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(c.card).border(1.dp, c.hair, RoundedCornerShape(16.dp))
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(TfSpace.xxs),
     ) {
-        TfText(value, color = accent ?: c.fg, size = 20f, weight = FontWeight.Bold, family = Fonts.mono, maxLines = 1)
-        TfText(label.uppercase(), color = c.fg3, size = 10f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.2f, maxLines = 1)
+        TfText(value, T.numericLarge.copy(fontSize = T.title3.fontSize), accent ?: c.label, maxLines = 1)
+        TfText(label, T.footnote, c.labelSecondary, maxLines = 1)
     }
 }
 
-/** Gold call to action used for "Study". */
+/**
+ * The call to action that starts a review session.
+ *
+ * It is the ordinary primary button. The gold fill with hardcoded near-black text it replaced
+ * was a second accent that existed only in this module, and it read as a different app's button
+ * under six of the seven palettes.
+ */
 @Composable
 fun StudyButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val c = LocalTf.current
-    Row(
-        modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) c.gold else c.fg4)
-            .then(if (enabled) pressScale(onClick, 0.97f) else Modifier)
-            .semantics { role = Role.Button; contentDescription = label }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TfIcon("play", size = 16, color = Color(0xFF1A1610), modifier = Modifier.padding(end = 8.dp))
-        TfText(label, color = Color(0xFF1A1610), size = 16f, weight = FontWeight.SemiBold)
-    }
+    com.example.tafakkurai.ui.components.TfPrimaryButton(
+        label = label,
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        icon = "play",
+        size = com.example.tafakkurai.ui.components.TfButtonSize.Large,
+    )
 }
 
 @Composable
@@ -251,15 +258,15 @@ fun RatingButton(rating: Rating, interval: String, onClick: () -> Unit, modifier
     val label = ratingLabel(rating)
     val shown = localizedInterval(interval)
     Column(
-        modifier.defaultMinSize(minHeight = 58.dp).clip(RoundedCornerShape(14.dp)).background(color.soft(0.10f))
-            .border(1.dp, color.soft(0.35f), RoundedCornerShape(14.dp))
+        modifier.defaultMinSize(minHeight = 58.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.10f))
+            .border(1.dp, color.soft(0.35f), RoundedCornerShape(12.dp))
             .then(pressScale(onClick, 0.95f))
             .semantics { role = Role.Button; contentDescription = "$label, $shown" }
-            .padding(vertical = 9.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        TfText(label, color = color, size = 14.5f, weight = FontWeight.SemiBold, maxLines = 1)
+        TfText(label, color = color, size = 15f, weight = FontWeight.SemiBold, maxLines = 1)
         TfText(shown, color = color.soft(0.85f), size = 11f, family = Fonts.mono, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
@@ -271,17 +278,17 @@ fun SegmentedProgress(outcomes: List<Rating>, position: Int, total: Int, modifie
     val description = tr("flashcards.review.progress", (position + 1).coerceAtMost(total), total)
     Row(
         modifier.fillMaxWidth().height(4.dp).semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (total in 1..SEGMENT_LIMIT) {
             repeat(total) { i ->
                 val fill = outcomes.getOrNull(i)?.let(::ratingColor) ?: if (i == position) c.fg2 else c.card3
-                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(fill))
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(fill))
             }
         } else {
             val done = if (total == 0) 0f else position.toFloat() / total
-            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(c.card3)) {
-                Box(Modifier.fillMaxWidth(done).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(c.accent))
+            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(c.card3)) {
+                Box(Modifier.fillMaxWidth(done).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(c.accent))
             }
         }
     }
@@ -299,8 +306,8 @@ fun FlipCard(
     back: @Composable BoxScope.() -> Unit,
 ) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(28.dp)
-    val face = Modifier.fillMaxSize().clip(shape).background(c.card).border(1.dp, c.line, shape).padding(24.dp)
+    val shape = RoundedCornerShape(16.dp)
+    val face = Modifier.fillMaxSize().clip(shape).background(c.card).padding(24.dp)
     if (reducedMotion) {
         Crossfade(targetState = revealed, animationSpec = tween(150), modifier = modifier, label = "card-face") { showBack ->
             Box(face, contentAlignment = Alignment.Center) { if (showBack) back() else front() }
@@ -332,7 +339,7 @@ fun FlipCard(
 @Composable
 fun WizardHeader(title: String, step: Int, steps: Int, onBack: () -> Unit, onCancel: () -> Unit) {
     val c = LocalTf.current
-    Column(Modifier.fillMaxWidth().background(c.glass).padding(bottom = 10.dp)) {
+    Column(Modifier.fillMaxWidth().background(c.glass).padding(bottom = 8.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -350,10 +357,10 @@ fun WizardHeader(title: String, step: Int, steps: Int, onBack: () -> Unit, onCan
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
                 .semantics { contentDescription = progress },
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             repeat(steps) { i ->
-                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (i < step) c.accent else c.card3))
+                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(8.dp)).background(if (i < step) c.accent else c.card3))
             }
         }
     }
@@ -363,9 +370,9 @@ fun WizardHeader(title: String, step: Int, steps: Int, onBack: () -> Unit, onCan
 @Composable
 fun WizardTitle(step: Int, steps: Int, title: String, detail: String? = null) {
     val c = LocalTf.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TfText(tr("flashcards.import.step", step, steps).uppercase(), color = c.accent, size = 12f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.6f)
-        TfText(title, color = c.fg, size = 26f, weight = FontWeight.Bold, letterSpacing = -0.4f)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TfText(tr("flashcards.import.step", step, steps), color = c.accent, size = 13f, weight = FontWeight.Medium)
+        TfText(title, color = c.fg, size = 28f, weight = FontWeight.Bold, letterSpacing = -0.4f)
         detail?.let { TfText(it, color = c.fg2, size = 15f, lineHeight = 1.45f) }
     }
 }
@@ -388,7 +395,7 @@ fun FcActionRow(
         else -> c.accent
     }
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clip(RoundedCornerShape(12.dp))
             .then(pressScale(onClick, 0.985f))
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -406,15 +413,23 @@ fun FcActionRow(
             detail?.let { TfText(it, color = c.fg3, size = 13f, lineHeight = 1.35f) }
         }
         badge?.let {
-            Box(Modifier.clip(RoundedCornerShape(6.dp)).background(c.accent.soft(0.16f)).padding(horizontal = 7.dp, vertical = 3.dp)) {
-                TfText(it, color = c.accent, size = 10.5f, weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.8f)
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.accent.soft(0.16f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                TfText(it, color = c.accent, size = 11f, weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.8f)
             }
         }
         if (!destructive) TfIcon("chevronRight", size = 16, color = c.fg3)
     }
 }
 
-/** Centered empty or error message with one next action, per the design's States board. */
+/**
+ * An empty, error or no-results state.
+ *
+ * Delegates to the shared states so a failure here looks like a failure anywhere else in the
+ * product. [tint] is accepted for the call sites that pass it and ignored: an error already
+ * says it is an error in words, and a coloured tile around the glyph only made the module's
+ * states louder than everyone else's. [primary] still decides whether the action is the one
+ * filled button on screen.
+ */
 @Composable
 fun FcStateCard(
     icon: String,
@@ -425,40 +440,38 @@ fun FcStateCard(
     tint: Color? = null,
     primary: Boolean = true,
 ) {
-    val c = LocalTf.current
-    val color = tint ?: c.accent
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).background(c.bg1)
-            .border(1.dp, c.hair, RoundedCornerShape(24.dp)).padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(color.soft(0.14f)), contentAlignment = Alignment.Center) {
-            TfIcon(icon, size = 28, color = color)
-        }
-        Spacer(Modifier.height(4.dp))
-        TfText(title, color = c.fg, size = 18f, weight = FontWeight.SemiBold, align = TextAlign.Center)
-        TfText(detail, color = c.fg2, size = 14f, lineHeight = 1.45f, align = TextAlign.Center)
-        if (action != null) {
-            Spacer(Modifier.height(6.dp))
-            if (primary) com.example.tafakkurai.ui.components.TfPrimaryButton(action, onAction)
-            else com.example.tafakkurai.ui.components.TfSecondaryButton(action, onAction)
-        }
+    if (primary) {
+        com.example.tafakkurai.ui.components.TfEmptyState(
+            title = title,
+            detail = detail,
+            icon = icon,
+            actionLabel = action,
+            onAction = action?.let { { onAction() } },
+        )
+    } else {
+        com.example.tafakkurai.ui.components.TfNoResultsState(
+            query = "",
+            title = title,
+            detail = detail,
+        )
     }
 }
 
 @Composable
 fun FcSectionLabel(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
-    val c = LocalTf.current
-    Row(modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        TfText(text.uppercase(), color = c.fg3, size = 12f, weight = FontWeight.Medium, family = Fonts.mono, letterSpacing = 1.6f, modifier = Modifier.weight(1f))
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = TfLayout.screenMargin),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Overline(text, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
 
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(1.dp).background(LocalTf.current.sep))
+    val c = LocalTf.current
+    Box(modifier.fillMaxWidth().height(hairlineThickness).drawHairline(c.separator))
 }
 
 @Composable

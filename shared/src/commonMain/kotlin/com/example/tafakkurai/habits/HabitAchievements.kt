@@ -21,7 +21,7 @@ data class HabitAchievement(
 )
 
 val HABIT_ACHIEVEMENTS = listOf(
-    HabitAchievement("first", "habits.achievement.first.name", "habits.achievement.first.detail", "sparkles", "teal", "habits.achievement.first.goal"),
+    HabitAchievement("first", "habits.achievement.first.name", "habits.achievement.first.detail", "star", "teal", "habits.achievement.first.goal"),
     HabitAchievement("w7", "habits.achievement.w7.name", "habits.achievement.w7.detail", "flame", "gold", "habits.achievement.w7.goal"),
     HabitAchievement("w30", "habits.achievement.w30.name", "habits.achievement.w30.detail", "flame", "gold", "habits.achievement.w30.goal"),
     HabitAchievement("morning", "habits.achievement.morning.name", "habits.achievement.morning.detail", "sunrise", "gold", "habits.achievement.morning.goal"),

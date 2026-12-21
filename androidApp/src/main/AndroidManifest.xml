@@ -68,6 +68,14 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/surface_widget_quran" />
         </receiver>
+        <receiver android:name=".surfaces.AyahWidget" android:exported="false" android:label="@string/widget_ayah">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/surface_widget_ayah" />
+        </receiver>
+        <receiver android:name=".surfaces.HadithWidget" android:exported="false" android:label="@string/widget_hadith">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/surface_widget_hadith" />
+        </receiver>
         <receiver android:name=".surfaces.HabitsWidget" android:exported="false" android:label="@string/widget_habits">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/surface_widget_habits" />

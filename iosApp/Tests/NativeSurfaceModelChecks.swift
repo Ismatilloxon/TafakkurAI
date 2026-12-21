@@ -53,12 +53,12 @@ struct NativeSurfaceModelChecks {
         precondition(!signedOut.isUsable(at: now), "Signed-out snapshots must never display private content")
         let unsupported = try JSONDecoder().decode(SurfaceSnapshot.self, from: Data(json.replacingOccurrences(of: "\"schemaVersion\":1", with: "\"schemaVersion\":2").utf8))
         precondition(!unsupported.isUsable(at: now), "Future schema cannot be interpreted as current data")
-        precondition(SurfaceKind.allCases.count == 10, "All requested widget families must exist")
+        precondition(SurfaceKind.allCases.count == 12, "All requested widget families must exist")
         precondition(SurfaceText.percentage(-1, language: "en") == "0%")
         precondition(SurfaceText.percentage(2, language: "en") == "100%")
         precondition(SurfaceText.remainingTime(65, language: "en").contains("1 minute"), "Paused timer accessibility must retain the remaining minutes")
         precondition(SurfaceText.remainingTime(65, language: "en").contains("5 seconds"), "Paused timer accessibility must retain the remaining seconds")
-        precondition(Set(SurfaceKind.allCases.map(\.rawValue)).count == 10)
+        precondition(Set(SurfaceKind.allCases.map(\.rawValue)).count == 12)
         for kind in SurfaceKind.allCases {
             let url = SurfaceNavigation.url(route: kind.route)
             precondition(url.scheme == "tafakkur" && url.host == "surface")
@@ -68,6 +68,6 @@ struct NativeSurfaceModelChecks {
         precondition(maliciousRoute.query == nil, "Deep links must not turn route values into commands")
         precondition(maliciousRoute.absoluteString.contains("%2F"), "Slash must remain inside an encoded route token")
         precondition((try? JSONDecoder().decode(SurfaceSnapshot.self, from: Data("corrupt".utf8))) == nil)
-        print("NativeSurfaceModelChecks passed: data/privacy/expiry/command/payload assertions and ten widget route round trips.")
+        print("NativeSurfaceModelChecks passed: data/privacy/expiry/command/payload assertions and twelve widget route round trips.")
     }
 }

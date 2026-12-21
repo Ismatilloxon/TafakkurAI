@@ -18,13 +18,32 @@ Deep links only navigate through `tafakkur://surface/<encoded-route>`. App scene
 
 App Group identifier: `group.com.example.tafakkurai.TafakkurAI`. Both containing-app and extension provisioning profiles must grant this group for device distribution. The extension needs no HealthKit, location, audio, network, Keychain or background execution entitlement. Permission denial or ActivityKit limits leave the in-app session usable.
 
+## Apple Watch widgets
+
+The iPhone app embeds `TafakkurWatch` (watchOS 10+) and its `TafakkurWatchWidgets` extension. Both watch targets require signing profiles with the existing App Group. The group shares the local cache between processes on the watch. WatchConnectivity carries the latest schedule between devices.
+
+Open the iPhone app with a working prayer schedule, then open the watch app. In the Smart Stack, add **Next prayer** or **Prayer times**. A compatible watch face also supports rectangular, circular, corner and inline versions of **Next prayer**. Rectangular and circular versions show a countdown. The smaller inline and corner slots show the prayer and its clock time. Tapping opens the watch app with the daily list.
+
+The KMP factory projects today's and tomorrow's five daily prayers from the same calculation and location settings as the iPhone. The prayer payload contains only the language, time zone and each prayer's localized name, display time and epoch milliseconds. Logout publishes an empty schedule. Transfers can be delayed while disconnected. The watch switches to tomorrow’s Fajr after Isha and drops the old list at midnight. Once the schedule runs out, or after a zone change, reopen the iPhone app to refresh it.
+
+Nine read-only accessories show daily plan, Qur’an, habits, dhikr, reviews, learning, reflection, finance and balance summaries. Each opens its matching watch detail. The watch receives the localized title, short summary, optional progress and balance dimensions. Finance follows the phone’s privacy setting. Journal text, item names, commands, identifiers and session state stay on the phone. The watch keeps personal summaries in a separate protected cache, marks them privacy-sensitive and hides them at the phone snapshot deadline (six hours or local midnight, whichever comes first).
+
+Run the schedule checks from the repository root after the build-hook review.
+
+```sh
+swiftc iosApp/WatchShared/*.swift iosApp/NativeSurfaces/SurfaceSnapshot.swift iosApp/iosApp/WatchProjection.swift iosApp/Tests/WatchPrayerChecks.swift -o build/WatchPrayerChecks
+build/WatchPrayerChecks
+```
+
+On a paired device, compare the five times with the iPhone, check an offline prayer transition, reconnect, change the app language, then sign out and verify that the watch clears its cached times after delivery.
+
 ## Verification evidence
 
 - `python3 scripts/check_build_hooks.py`: passed before each compilation; the sole executable Xcode phase remains the documented Kotlin framework build. The Xcode project remains protected with `uchg` after target edits.
 - `plutil -lint` on project, two Info.plists and two entitlement files: passed.
-- `xcrun swiftc -typecheck -target arm64-apple-ios18.0-simulator -sdk <installed iPhoneSimulator SDK> -D WIDGET_EXTENSION iosApp/NativeSurfaces/*.swift iosApp/TafakkurWidgets/*.swift`: passed.
+- `xcrun swiftc -typecheck -target arm64-apple-ios18.0-simulator -sdk <installed iPhoneSimulator SDK> -D WIDGET_EXTENSION iosApp/WatchShared/*.swift iosApp/NativeSurfaces/*.swift iosApp/TafakkurWidgets/*.swift`: passed.
 - `xcodebuild -project iosApp/iosApp.xcodeproj -target TafakkurWidgets -configuration Debug -sdk iphonesimulator -arch arm64 CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build/native-surfaces-extension" build`: **BUILD SUCCEEDED**, including App Intents metadata extraction. Log: `build/native-surfaces-extension-build.log`.
-- `xcrun swiftc iosApp/NativeSurfaces/SurfaceSnapshot.swift iosApp/Tests/NativeSurfaceModelChecks.swift -o build/NativeSurfaceModelChecks && build/NativeSurfaceModelChecks`: passed. Covers fresh/expired/signed-out/unsupported data, account/date rejection, intact opaque commands, timer conversion, missing progress, malformed JSON, ActivityKit presentation bounds, shared-session expiry, offline prayer transitions and all ten navigation routes.
+- `xcrun swiftc iosApp/WatchShared/*.swift iosApp/NativeSurfaces/SurfaceSnapshot.swift iosApp/Tests/NativeSurfaceModelChecks.swift -o build/NativeSurfaceModelChecks && build/NativeSurfaceModelChecks`: passed. Covers fresh/expired/signed-out/unsupported data, account/date rejection, intact opaque commands, timer conversion, missing progress, malformed JSON, ActivityKit presentation bounds, shared-session expiry, offline prayer transitions and all ten navigation routes.
 - Native string catalogs contain identical keys for English, Uzbek Latin, Uzbek Cyrillic and Russian.
 
 The full host-app build and Simulator end-to-end flows are coordinated by the parent task after rebuilding the shared Kotlin framework. Extension build/typecheck alone does not establish process-death execution, real-account sync, physical-device provisioning, Lock Screen privacy behavior or Now Playing playback correctness on hardware.

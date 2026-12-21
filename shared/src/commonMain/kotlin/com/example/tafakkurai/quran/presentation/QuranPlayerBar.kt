@@ -72,7 +72,7 @@ fun QuranPlayerBar(
     onOpenSettings: () -> Unit,
 ) {
     val c = LocalTf.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     val settingsLabel = tr("quran.reader.settings_a11y")
     val loadingLabel = tr("common.loading")
     val playLabel = tr(
@@ -92,7 +92,7 @@ fun QuranPlayerBar(
             .testTag("quran_player")
             .clip(shape)
             .background(c.card)
-            .border(0.75.dp, c.line, shape)
+            
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(
@@ -110,13 +110,13 @@ fun QuranPlayerBar(
         ) {
             Box(
                 Modifier.size(36.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(c.accent, c.purple))),
+                    .background(c.accent),
             )
             Column(Modifier.weight(1f)) {
                 TfText(reciter.name, color = c.fg, size = 15f, weight = FontWeight.Medium, maxLines = 2)
                 TfText(
                     tr("quran.player.reciter_options", reciterCount),
-                    color = c.fg2, size = 10f, family = Fonts.mono, letterSpacing = 0.7f,
+                    color = c.fg2, size = 11f, family = Fonts.mono, letterSpacing = 0.7f,
                 )
             }
             TfIcon("chevronUp", size = 18, color = c.fg2)
@@ -163,9 +163,9 @@ fun QuranPlayerBar(
 
         if (!state.isSupported || state.error != null) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TfText(
                     tr(state.error ?: "quran.reader.audio_unavailable"),

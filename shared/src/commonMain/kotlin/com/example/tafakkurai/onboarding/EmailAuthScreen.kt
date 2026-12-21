@@ -110,12 +110,12 @@ fun EmailAuthScreen(
             TfText(
                 tr(if (register) "login.email.register_title" else "login.email.title"),
                 color = c.fg, size = 28f, weight = FontWeight.Bold,
-                family = Fonts.display, align = TextAlign.Center,
+                align = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
             TfText(
                 tr(if (register) "login.email.register_subtitle" else "login.email.subtitle"),
-                color = c.fg2, size = 14f, align = TextAlign.Center,
+                color = c.fg2, size = 13f, align = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 310.dp),
             )
             Spacer(Modifier.height(24.dp))

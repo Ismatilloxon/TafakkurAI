@@ -120,15 +120,14 @@ fun LoginScreen(
     ) {
         Spacer(Modifier.height(48.dp))
         Box(contentAlignment = Alignment.Center) {
-            GlowBehind(c.accent, size = 240, opacity = 0.22f)
             BreathingOrb(size = 92, accent = c.accent, purple = c.purple)
         }
         Spacer(Modifier.height(28.dp))
-        TfText(tr("login.title"), color = c.fg, size = 38f, family = Fonts.serif, align = TextAlign.Center, lineHeight = 1.05f)
+        TfText(tr("login.title"), color = c.fg, size = 34f, family = Fonts.serif, align = TextAlign.Center, lineHeight = 1.05f)
         Spacer(Modifier.height(12.dp))
         TfText(
             tr("login.subtitle"),
-            color = c.fg2, size = 14.5f, lineHeight = 1.55f, align = TextAlign.Center,
+            color = c.fg2, size = 15f, lineHeight = 1.55f, align = TextAlign.Center,
             modifier = Modifier.widthIn(max = 300.dp),
         )
         Spacer(Modifier.height(36.dp))
@@ -169,14 +168,14 @@ fun LoginScreen(
 
         Spacer(Modifier.height(28.dp))
         // ── Footer ──
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ShieldCheckGlyph(c.green, 15)
-            TfText(tr("login.privacy"), color = c.green, size = 12.5f, weight = FontWeight.Medium)
+            TfText(tr("login.privacy"), color = c.green, size = 12f, weight = FontWeight.Medium)
         }
         Spacer(Modifier.height(10.dp))
         TfText(
             tr("login.terms"),
-            color = c.fg3, size = 11.5f, lineHeight = 1.5f, align = TextAlign.Center,
+            color = c.fg3, size = 11f, lineHeight = 1.5f, align = TextAlign.Center,
             modifier = Modifier.widthIn(max = 300.dp),
         )
         Spacer(Modifier.height(28.dp))

@@ -43,45 +43,45 @@ fun HabitsEmpty(
     val c = LocalTf.current
     val accent = c.accent
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.then(pressScale(onExit, 0.9f)).padding(6.dp)) {
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.then(pressScale(onExit, 0.9f)).padding(4.dp)) {
                 TfIcon("chevronLeft", size = 22, color = accent)
             }
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 30.dp).padding(top = 30.dp, bottom = 60.dp),
+                .padding(horizontal = 32.dp).padding(top = 32.dp, bottom = 60.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BreathOrb(size = 104, color = accent, purple = c.purple)
             TfText(
-                tr("habits.empty.title"), color = c.fg, size = 27f, weight = FontWeight.Bold,
-                family = Fonts.display, align = TextAlign.Center,
-                modifier = Modifier.padding(top = 34.dp, bottom = 10.dp),
+                tr("habits.empty.title"), color = c.fg, size = 28f, weight = FontWeight.Bold,
+                align = TextAlign.Center,
+                modifier = Modifier.padding(top = 34.dp, bottom = 8.dp),
             )
             TfText(
                 tr("habits.empty.detail"),
                 color = c.fg2, size = 15f, lineHeight = 1.6f, align = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 300.dp).padding(bottom = 26.dp),
+                modifier = Modifier.widthIn(max = 300.dp).padding(bottom = 24.dp),
             )
             Row(
-                Modifier.clip(RoundedCornerShape(13.dp))
-                    .background(Brush.linearGradient(listOf(accent, c.purple)))
+                Modifier.clip(RoundedCornerShape(12.dp))
+                    .background(accent)
                     .then(pressScale(onCreate, 0.96f))
-                    .padding(horizontal = 26.dp, vertical = 14.dp),
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TfIcon("plus", size = 19, color = Color.White)
-                TfText(tr("habits.empty.create"), color = Color.White, size = 15.5f, weight = FontWeight.Bold)
+                TfText(tr("habits.empty.create"), color = Color.White, size = 15f, weight = FontWeight.Bold)
             }
-            Overline(tr("habits.empty.templates"), modifier = Modifier.padding(top = 36.dp, bottom = 14.dp))
+            Overline(tr("habits.empty.templates"), modifier = Modifier.padding(top = 36.dp, bottom = 12.dp))
             // Two rows of three rather than a wrap: the chips are similar widths and a
             // FlowRow is not in the foundation this project builds against.
             HABIT_TEMPLATES.chunked(2).forEach { pair ->
                 Row(
-                    Modifier.fillMaxWidth().padding(bottom = 9.dp),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     pair.forEach { t ->
                         val cat = habitCategory(t.categoryId)
@@ -90,11 +90,11 @@ fun HabitsEmpty(
                             Modifier.weight(1f)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(c.card)
-                                .border(1.dp, c.sep, RoundedCornerShape(999.dp))
+                                
                                 .then(pressScale({ onTemplate(t, templateName) }, 0.96f))
-                                .padding(horizontal = 13.dp, vertical = 9.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             TfIcon(cat.icon, size = 15, color = c.named(cat.color))
                             TfText(templateName, color = c.fg, size = 13f, maxLines = 1, modifier = Modifier.weight(1f))
@@ -221,36 +221,36 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
                 TfText(
                     tr("common.save"),
                     color = if (draft.valid) onAccent(tint) else c.fg3,
-                    size = 14f, weight = FontWeight.Bold,
+                    size = 13f, weight = FontWeight.Bold,
                 )
             }
         }
 
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 60.dp),
+                .padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 60.dp),
         ) {
             // Live preview — the single most useful thing on this screen. Choosing an icon
             // and a colour blind, then discovering the result on the home list, is how
             // people end up with six identical-looking habits.
             Row(
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(listOf(tint.soft(0.2f), c.card)))
-                    .border(0.5.dp, tint.soft(0.4f), RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(tint.soft(0.2f))
+                    .border(0.5.dp, tint.soft(0.4f), RoundedCornerShape(16.dp))
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
-                        .background(Brush.linearGradient(listOf(tint, tint.copy(alpha = 0.5f)))),
+                    Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+                        .background(tint),
                     contentAlignment = Alignment.Center,
                 ) { TfIcon(draft.icon, size = 26, color = Color.White) }
                 Column(Modifier.weight(1f)) {
                     TfText(
-                        draft.name.ifBlank { tr("habits.form.new_title") }, color = c.fg, size = 18f,
-                        weight = FontWeight.Bold, family = Fonts.display, maxLines = 1,
+                        draft.name.ifBlank { tr("habits.form.new_title") }, color = c.fg, size = 17f,
+                        weight = FontWeight.Bold, maxLines = 1,
                     )
                     Row(
                         Modifier.padding(top = 4.dp),
@@ -285,7 +285,7 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
 
             FieldLabel(tr("habits.form.icon"))
             HABIT_ICONS.chunked(6).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { name ->
                         val on = draft.icon == name
                         Box(
@@ -323,7 +323,7 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
                 Modifier.fillMaxWidth(),
             )
             if (draft.frequency == HabitFrequency.CUSTOM) {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WEEKDAY_INITIAL_KEYS.map { tr(it) }.forEachIndexed { i, initial ->
                         val on = draft.weekdays.contains(i)
                         Box(
@@ -344,32 +344,32 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
 
             // time + reminder
             Column(
-                Modifier.fillMaxWidth().padding(top = 18.dp)
-                    .clip(RoundedCornerShape(14.dp)).background(c.card)
-                    .border(0.5.dp, c.sep, RoundedCornerShape(14.dp)),
+                Modifier.fillMaxWidth().padding(top = 16.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(c.card)
+                    ,
             ) {
-                Column(Modifier.fillMaxWidth().drawBottomHairline(c.sep).padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().drawBottomHairline(c.sep).padding(12.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         TfIcon("clock", size = 16, color = c.fg2)
-                        TfText(tr("habits.form.time"), color = c.fg, size = 14.5f)
+                        TfText(tr("habits.form.time"), color = c.fg, size = 15f)
                     }
                     Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         HABIT_TIME_CHOICES.forEach { t -> TimeChip(t, draft.timeLocal == t, tint) { draft.chooseTime(t) } }
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     TfIcon("bell", size = 16, color = c.fg2)
-                    TfText(tr("habits.action.reminder"), color = c.fg, size = 14.5f, modifier = Modifier.weight(1f))
+                    TfText(tr("habits.action.reminder"), color = c.fg, size = 15f, modifier = Modifier.weight(1f))
                     TfSwitch(draft.reminder, tint) { draft.reminder = it }
                 }
             }
@@ -389,7 +389,7 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
             ) {
                 TfText(
                     tr(if (showMore) "habits.form.fewer_options" else "habits.form.more_options"),
-                    color = c.accent, size = 14f, weight = FontWeight.SemiBold,
+                    color = c.accent, size = 13f, weight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.width(7.dp))
                 TfIcon(if (showMore) "chevronUp" else "chevronDown", size = 16, color = c.accent)
@@ -406,22 +406,22 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
                 if (draft.goalType != HabitGoalType.CHECK) {
                     Row(
                         Modifier.fillMaxWidth().padding(top = 12.dp)
-                            .clip(RoundedCornerShape(14.dp)).background(c.card)
-                            .border(0.5.dp, c.sep, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp)).background(c.card)
+                            
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         TfText(
                             tr(if (draft.goalType == HabitGoalType.DURATION) "habits.form.target_minutes" else "habits.form.target_daily"),
-                            color = c.fg, size = 14.5f, modifier = Modifier.weight(1f),
+                            color = c.fg, size = 15f, modifier = Modifier.weight(1f),
                         )
                         StepButton("−", c.card2, c.fg, c.line) {
                             draft.goalTarget = (draft.goalTarget - 1).coerceAtLeast(1)
                         }
                         TfText(
                             "${draft.goalTarget}", color = c.fg, size = 20f, weight = FontWeight.Bold,
-                            family = Fonts.display, align = TextAlign.Center,
+                            align = TextAlign.Center,
                             modifier = Modifier.widthIn(min = 34.dp),
                         )
                         StepButton("+", tint, onAccent(tint), tint) { draft.goalTarget += 1 }
@@ -442,18 +442,18 @@ fun HabitCreateScreen(editing: Habit?, onCancel: () -> Unit, onSave: (HabitDraft
 
 @Composable
 private fun FieldLabel(text: String) {
-    Overline(text, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp, start = 2.dp))
+    Overline(text, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp, start = 2.dp))
 }
 
 @Composable
 private fun TimeChip(value: String, on: Boolean, tint: Color, onClick: () -> Unit) {
     val c = LocalTf.current
     Box(
-        Modifier.clip(RoundedCornerShape(9.dp))
+        Modifier.clip(RoundedCornerShape(8.dp))
             .background(if (on) tint.soft(0.18f) else c.card2)
-            .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(9.dp))
+            .border(1.dp, if (on) tint else c.sep, RoundedCornerShape(8.dp))
             .then(pressScale(onClick, 0.94f))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         TfText(
             value, color = if (on) tint else c.fg2, size = 13f,
@@ -465,9 +465,9 @@ private fun TimeChip(value: String, on: Boolean, tint: Color, onClick: () -> Uni
 @Composable
 private fun StepButton(glyph: String, background: Color, foreground: Color, border: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(background)
-            .border(1.dp, border, RoundedCornerShape(9.dp))
+        Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(background)
+            .border(1.dp, border, RoundedCornerShape(8.dp))
             .then(pressScale(onClick, 0.88f)),
         contentAlignment = Alignment.Center,
-    ) { TfText(glyph, color = foreground, size = 18f, weight = FontWeight.Bold, family = Fonts.mono) }
+    ) { TfText(glyph, color = foreground, size = 17f, weight = FontWeight.Bold, family = Fonts.mono) }
 }

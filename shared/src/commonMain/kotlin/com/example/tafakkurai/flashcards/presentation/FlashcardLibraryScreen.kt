@@ -42,6 +42,14 @@ import com.example.tafakkurai.ui.components.TfBackButton
 import com.example.tafakkurai.ui.components.TfIconButton
 import com.example.tafakkurai.ui.components.TfSearchField
 import org.koin.mp.KoinPlatform.getKoin
+import com.example.tafakkurai.ui.LargeTitle
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.tfPressable
+import com.example.tafakkurai.ui.components.TfRowIcon
+import com.example.tafakkurai.ui.components.TfSkeleton
+import com.example.tafakkurai.ui.T
 
 /** Flashcards home: what is due today, overall progress, and every deck. */
 @Composable
@@ -90,13 +98,10 @@ private fun FlashcardLibraryContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "title", contentType = "title") {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                    TfText(
-                        tr("flashcards.title"), color = c.fg, size = 34f, weight = FontWeight.Bold, letterSpacing = -0.5f,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    TfText(tr("flashcards.home.subtitle", state.decks.size), color = c.fg2, size = 15f, modifier = Modifier.padding(top = 2.dp))
-                }
+                LargeTitle(
+                    tr("flashcards.title"),
+                    subtitle = tr("flashcards.home.subtitle", state.decks.size),
+                )
             }
             when {
                 state.loading -> item(key = "loading", contentType = "loading") { LibrarySkeleton() }
@@ -117,7 +122,16 @@ private fun FlashcardLibraryContent(
                         DueHero(state.dueToday, state.streakDays, onStudyAll)
                     }
                     item(key = "tiles", contentType = "tiles") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // One surface holding three figures, not three surfaces side by side.
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = TfLayout.screenMargin)
+                                .clip(TfShapes.group)
+                                .background(c.surface)
+                                .padding(horizontal = TfSpace.lg, vertical = TfSpace.md),
+                            horizontalArrangement = Arrangement.spacedBy(TfSpace.lg),
+                        ) {
                             FcStatTile("${state.reviewedToday}", tr("flashcards.tile.reviewed"))
                             FcStatTile(gradeText(state.overall), tr("flashcards.tile.overall"), state.overall.letter?.let(::gradeColor))
                             FcStatTile(state.accuracyPercent?.let { tr("flashcards.percent", it) } ?: "—", tr("flashcards.tile.accuracy"))
@@ -159,35 +173,46 @@ fun gradeText(distribution: GradeDistribution): String {
     return tr("flashcards.grade_value", percent, letter.name)
 }
 
+/**
+ * What is waiting today, and the one control that starts it.
+ *
+ * It sits on the ordinary grouped surface. The tinted panel it replaced was a hero in the
+ * dashboard sense — a block of accent wash whose only job was to look important — and it made
+ * the real control, the study button inside it, harder to find rather than easier.
+ */
 @Composable
 private fun DueHero(due: Int, streak: Int, onStudy: () -> Unit) {
     val c = LocalTf.current
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(c.accent.soft(0.16f), c.purple.soft(0.06f))))
-            .border(1.dp, c.accent.soft(0.3f), RoundedCornerShape(20.dp))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin)
+            .clip(TfShapes.group)
+            .background(c.surface)
+            .padding(TfSpace.lg),
+        verticalArrangement = Arrangement.spacedBy(TfSpace.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                TfText(tr("flashcards.home.due_today").uppercase(), color = c.fg3, size = 12f, family = Fonts.mono, letterSpacing = 1.6f)
-                TfText("$due", color = c.fg, size = 44f, weight = FontWeight.Bold, family = Fonts.mono)
-                TfText(tr("flashcards.home.cards_waiting", due), color = c.fg2, size = 14f)
+                TfText(tr("flashcards.home.due_today"), T.footnote, c.labelSecondary)
+                TfText("$due", T.numericLarge, c.label)
+                TfText(tr("flashcards.home.cards_waiting", due), T.footnote, c.labelSecondary)
             }
             if (streak > 0) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(999.dp)).background(c.warn.soft(0.14f)).padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(TfSpace.xs),
                 ) {
-                    TfIcon("flame", size = 14, color = c.warn)
-                    TfText(tr("flashcards.streak_days", streak), color = c.warn, size = 13f, weight = FontWeight.SemiBold)
+                    TfIcon("flame", size = 14, color = c.warning)
+                    TfText(tr("flashcards.streak_days", streak), T.footnoteEmphasized, c.labelSecondary)
                 }
             }
         }
-        if (due > 0) StudyButton(tr("flashcards.home.study_count", due), onStudy)
-        else TfText(tr("flashcards.home.caught_up"), color = c.green, size = 14f, weight = FontWeight.Medium)
+        if (due > 0) {
+            StudyButton(tr("flashcards.home.study_count", due), onStudy)
+        } else {
+            TfText(tr("flashcards.home.caught_up"), T.footnote, c.success)
+        }
     }
 }
 
@@ -197,25 +222,29 @@ private fun DeckCard(deck: DeckSummary, onClick: () -> Unit) {
     val color = deckColor(deck.colorIndex, c)
     val summary = tr("flashcards.deck.row_description", deck.name, deck.total, deck.toStudy)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(c.card)
-            .border(1.dp, c.hair, RoundedCornerShape(18.dp))
-            .then(pressScale(onClick, 0.985f))
-            .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = summary }
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin)
+            .clip(TfShapes.group)
+            .background(c.surface)
+            .tfPressable(onClick = onClick, role = Role.Button, contentDescription = summary)
+            .padding(horizontal = TfLayout.rowInset, vertical = TfSpace.md),
+        verticalArrangement = Arrangement.spacedBy(TfSpace.sm),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(color.soft(0.16f)), contentAlignment = Alignment.Center) {
-                TfIcon("bookOpen", size = 21, color = color)
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TfSpace.md),
+        ) {
+            TfRowIcon("bookOpen", color)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TfText(deck.name, color = c.fg, size = 16.5f, weight = FontWeight.SemiBold, maxLines = 2)
-                TfText(tr("flashcards.cards_count_short", deck.total), color = c.fg3, size = 13f)
+                TfText(deck.name, T.body, c.label, maxLines = 2)
+                TfText(tr("flashcards.cards_count_short", deck.total), T.footnote, c.labelSecondary)
             }
             when {
-                deck.paused -> TfText(tr("flashcards.deck.paused_label").uppercase(), color = c.fg3, size = 10.5f, family = Fonts.mono, letterSpacing = 0.8f)
+                deck.paused -> TfText(tr("flashcards.deck.paused_label"), T.footnote, c.labelTertiary)
                 deck.toStudy > 0 -> ToStudyPill(deck.toStudy)
             }
+            TfIcon("chevronRight", size = 15, color = c.labelQuaternary)
         }
         if (deck.total > 0) {
             GradeSegmentBar(deck.distribution)
@@ -229,12 +258,13 @@ private fun LibrarySkeleton() {
     val c = LocalTf.current
     val description = tr("flashcards.loading")
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin)
+            .semantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(TfSpace.sm),
     ) {
-        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(20.dp)).background(c.card2))
-        repeat(3) {
-            Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(18.dp)).background(c.card))
-        }
+        TfSkeleton(Modifier.fillMaxWidth().height(120.dp))
+        repeat(3) { TfSkeleton(Modifier.fillMaxWidth().height(84.dp)) }
     }
 }

@@ -125,7 +125,7 @@ val HABIT_CATEGORIES: List<HabitCategory> = listOf(
     HabitCategory("study", "habits.category.study", "graduationCap", "cyan", AXIS_LEARN),
     HabitCategory("family", "habits.category.family", "users", "rose", AXIS_REST),
     HabitCategory("business", "habits.category.business", "briefcase", "gold", AXIS_FOCUS),
-    HabitCategory("custom", "habits.category.custom", "sparkles", "teal", AXIS_FOCUS),
+    HabitCategory("custom", "habits.category.custom", "star", "teal", AXIS_FOCUS),
 )
 
 const val DEFAULT_HABIT_CATEGORY = "custom"
@@ -162,7 +162,7 @@ data class Habit(
     val description: String = "",
     val categoryId: String = DEFAULT_HABIT_CATEGORY,
     val colorKey: String = "teal",
-    val icon: String = "sparkles",
+    val icon: String = "star",
     val slot: HabitSlot = HabitSlot.ANYTIME,
     val timeLocal: String = "",
     val reminderEnabled: Boolean = false,

@@ -15,12 +15,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tafakkurai.*
 import com.example.tafakkurai.i18n.tr
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.components.LocalFloatingTabInset
 import com.example.tafakkurai.ui.components.TfEmptyState
 import com.example.tafakkurai.ui.components.TfErrorState
 import com.example.tafakkurai.ui.components.TfLoadingState
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.vm.LearnViewModel
 import org.koin.mp.KoinPlatform.getKoin
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.example.tafakkurai.ui.components.TfNavigationRow
+import com.example.tafakkurai.ui.components.TfPlainRow
+import com.example.tafakkurai.ui.components.TfSection
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfSectionHeader
+import com.example.tafakkurai.ui.tfPressableSurface
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.layout.padding
+import com.example.tafakkurai.ui.TfShapes
 
 @Composable
 private fun learnViewModel(sessionKey: Int): LearnViewModel = viewModel(key = "learn:$sessionKey") {
@@ -45,22 +56,15 @@ fun LearnScreen(
     val c = LocalTf.current
     Column(Modifier.fillMaxSize()) {
         LargeTitle(tr("learn.title"))
-        InsetCard(onClick = onFlashcards) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp),
-            ) {
-                IconBadge("bookOpen", c.cyan, size = 44, iconSize = 21)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    TfText(
-                        tr("learn.flashcards.title"),
-                        color = c.fg,
-                        size = 15.5f,
-                        weight = FontWeight.SemiBold,
-                    )
-                    TfText(tr("learn.flashcards.detail"), color = c.fg2, size = 12.5f)
-                }
-                TfIcon("chevronRight", size = 18, color = c.fg3)
+        TfSection(separatorInset = TfLayout.separatorInsetWithIcon) {
+            item {
+                TfNavigationRow(
+                    title = tr("learn.flashcards.title"),
+                    onClick = onFlashcards,
+                    detail = tr("learn.flashcards.detail"),
+                    icon = "bookOpen",
+                    iconTint = c.accent,
+                )
             }
         }
         when {
@@ -79,33 +83,47 @@ fun LearnScreen(
                 detail = tr("learn.empty.subjects.detail"),
                 modifier = Modifier.weight(1f),
             )
+            // One grouped list, the way the platform builds Settings: the sections carry their
+            // own gaps, so the rows of a group share edges instead of floating apart.
             else -> LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 116.dp + LocalFloatingTabInset.current),
             ) {
                 vm.selectedLesson?.takeIf { vm.completion == null }?.let { lesson ->
                     item(key = "resume:${lesson.id}", contentType = "resume") {
-                        InsetCard(onClick = onLesson) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            IconBadge("bookOpen", LocalTf.current.cyan, size = 42, iconSize = 20)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Overline(tr("learn.resume.label"))
-                                TfText(lesson.title, color = LocalTf.current.fg, size = 15f, weight = FontWeight.SemiBold)
+                        Column {
+                            Spacer(Modifier.height(TfLayout.sectionGap))
+                            TfSection(header = tr("learn.resume.label")) {
+                                item {
+                                    TfNavigationRow(title = lesson.title, onClick = onLesson)
+                                }
                             }
-                            TfIcon("chevronRight", size = 18, color = LocalTf.current.fg3)
                         }
-                    }
                     }
                 }
                 item(key = "subjects-heading", contentType = "heading") {
-                    SectionTitle(tr("learn.subjects.title"))
+                    Column {
+                        Spacer(Modifier.height(TfLayout.sectionGap))
+                        TfSectionHeader(tr("learn.subjects.title"))
+                    }
                 }
-                items(vm.subjects, key = Subject::id, contentType = { "subject" }) { subject ->
-                    Box(Modifier.padding(horizontal = HPAD.dp)) {
+                itemsIndexed(vm.subjects, key = { _, s -> s.id }, contentType = { _, _ -> "subject" }) { index, subject ->
+                    // Inset like every other group on the screen, and clipped at the two ends so
+                    // the rows read as one card rather than as full-bleed slabs with gaps.
+                    TfPlainRow(
+                        modifier = Modifier
+                            .padding(horizontal = HPAD.dp)
+                            .clip(
+                                when {
+                                    vm.subjects.size == 1 -> TfShapes.group
+                                    index == 0 -> TfShapes.groupTop
+                                    index == vm.subjects.lastIndex -> TfShapes.groupBottom
+                                    else -> RectangleShape
+                                },
+                            ),
+                        last = index == vm.subjects.lastIndex,
+                        separatorInset = TfLayout.separatorInsetWithIcon,
+                    ) {
                         SubjectRow(subject) { onSubject(subject.id) }
                     }
                 }
@@ -117,21 +135,16 @@ fun LearnScreen(
 @Composable
 private fun SubjectRow(s: Subject, onOpen: () -> Unit) {
     val c = LocalTf.current
-    val col = c.named(if (s.accent == "blue") "cyan" else s.accent)
-    val title = s.localizedTitle()
-    val description = s.localizedDescription()
-    Card(Modifier.fillMaxWidth(), onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            IconBadge(s.icon, col, size = 46, iconSize = 22)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TfText(title, color = c.fg, size = 16f, weight = FontWeight.SemiBold)
-                if (description.isNotBlank()) {
-                    TfText(description, color = c.fg2, size = 12.5f, lineHeight = 1.4f, maxLines = 2)
-                }
-            }
-            TfIcon("chevronRight", size = 18, color = c.fg3)
-        }
-    }
+    // The subject's own accent tints its glyph tile, the way the platform tints the icon of a
+    // settings row. It draws no card: the list is the group.
+    TfNavigationRow(
+        title = s.localizedTitle(),
+        onClick = onOpen,
+        detail = s.localizedDescription().takeIf { it.isNotBlank() },
+        detailMaxLines = 2,
+        icon = s.icon,
+        iconTint = c.named(if (s.accent == "blue") "cyan" else s.accent),
+    )
 }
 
 // ── Subject detail ───────────────────────────────────────────────────────────
@@ -163,41 +176,42 @@ fun SubjectScreen(
             )
             else -> LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 116.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 subject?.let { realSubject ->
+                    // The subject itself is the page's own summary, not a row to tap: its name is
+                    // already the title of the screen, so this states what the subject covers and
+                    // nothing more.
                     item(key = "subject:${realSubject.id}", contentType = "subject-summary") {
-                        InsetCard {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = TfLayout.screenMargin),
+                            verticalArrangement = Arrangement.spacedBy(TfSpace.xs),
                         ) {
-                            IconBadge(realSubject.icon, col, size = 52, iconSize = 24)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TfText(subjectTitle ?: realSubject.name, color = c.fg, size = 18f, weight = FontWeight.SemiBold)
-                                if (subjectDescription.isNotBlank()) {
-                                    TfText(subjectDescription, color = c.fg2, size = 13f, lineHeight = 1.45f)
-                                }
+                            TfText(subjectTitle ?: realSubject.name, T.title3, c.label)
+                            if (subjectDescription.isNotBlank()) {
+                                TfText(subjectDescription, T.subheadline, c.labelSecondary)
                             }
                         }
                     }
-                    }
                 }
                 item(key = "flashcards", contentType = "action") {
-                    InsetCard(onClick = onFlashcards) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                            IconBadge("bookOpen", col, size = 44, iconSize = 21)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                TfText(tr("learn.flashcards.title"), color = c.fg, size = 15.5f, weight = FontWeight.SemiBold)
-                                TfText(tr("learn.flashcards.detail"), color = c.fg2, size = 12.5f)
-                            }
-                            TfIcon("chevronRight", size = 18, color = c.fg3)
+                    TfSection(separatorInset = TfLayout.separatorInsetWithIcon) {
+                        item {
+                            TfNavigationRow(
+                                title = tr("learn.flashcards.title"),
+                                onClick = onFlashcards,
+                                detail = tr("learn.flashcards.detail"),
+                                icon = "bookOpen",
+                                iconTint = col,
+                            )
                         }
                     }
                 }
                 item(key = "lessons-heading", contentType = "heading") {
-                    SectionTitle(tr("learn.lessons.title"))
+                    TfSectionHeader(tr("learn.lessons.title"))
                 }
                 if (vm.lessons.isEmpty()) {
                     item(key = "lessons-empty", contentType = "empty") {
@@ -207,34 +221,63 @@ fun SubjectScreen(
                         )
                     }
                 } else {
-                    items(vm.lessons, key = { it.id }, contentType = { "lesson" }) { lesson ->
-                        Box(Modifier.padding(horizontal = HPAD.dp)) {
-                            Card(Modifier.fillMaxWidth(), onClick = {
-                                vm.openLesson(lesson.id)
-                                onLesson()
-                            }) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    itemsIndexed(
+                        vm.lessons,
+                        key = { _, lesson -> lesson.id },
+                        contentType = { _, _ -> "lesson" },
+                    ) { index, lesson ->
+                        // Lessons run in order, so they run as one list: the number leads, the
+                        // title and first line follow, and a finished lesson is marked with the
+                        // platform's checkmark in place of its disclosure.
+                        TfPlainRow(
+                            modifier = Modifier
+                                .padding(horizontal = HPAD.dp)
+                                .clip(
+                                    when {
+                                        vm.lessons.size == 1 -> TfShapes.group
+                                        index == 0 -> TfShapes.groupTop
+                                        index == vm.lessons.lastIndex -> TfShapes.groupBottom
+                                        else -> RectangleShape
+                                    },
+                                ),
+                            last = index == vm.lessons.lastIndex,
+                            separatorInset = TfLayout.separatorInsetWithIcon,
+                        ) {
+                            TfCustomRow(
+                                modifier = Modifier.tfPressableSurface(
+                                    onClick = {
+                                        vm.openLesson(lesson.id)
+                                        onLesson()
+                                    },
+                                    resting = c.surface,
+                                    contentDescription = listOfNotNull(
+                                        lesson.title,
+                                        lesson.body.takeIf { it.isNotBlank() },
+                                    ).joinToString(". "),
+                                ),
+                                minHeight = TfLayout.rowHeightSubtitle,
+                            ) {
+                                Box(
+                                    Modifier.width(TfSpace.xxl),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Box(
-                                        Modifier.size(38.dp).clip(CircleShape).background(col.soft(0.14f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        TfText(lesson.orderIndex.toString(), color = col, size = 12.5f, weight = FontWeight.Bold)
-                                    }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        TfText(lesson.title, color = c.fg, size = 15f, weight = FontWeight.SemiBold)
-                                        if (lesson.body.isNotBlank()) {
-                                            TfText(lesson.body, color = c.fg2, size = 12.5f, lineHeight = 1.4f, maxLines = 2)
-                                        }
-                                    }
-                                    TfIcon(
-                                        if (lesson.completed) "checkCircle" else "chevronRight",
-                                        size = 18,
-                                        color = if (lesson.completed) c.green else c.fg3,
-                                    )
+                                    TfText(lesson.orderIndex.toString(), T.numeric, c.labelSecondary)
                                 }
+                                Spacer(Modifier.width(TfSpace.md))
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    TfText(lesson.title, T.body, c.label, maxLines = 2)
+                                    if (lesson.body.isNotBlank()) {
+                                        TfText(lesson.body, T.footnote, c.labelSecondary, maxLines = 2)
+                                    }
+                                }
+                                TfIcon(
+                                    if (lesson.completed) "check" else "chevronRight",
+                                    size = if (lesson.completed) 17 else 14,
+                                    color = if (lesson.completed) c.accent else c.labelTertiary,
+                                )
                             }
                         }
                     }
@@ -278,11 +321,11 @@ fun LessonScreen(sessionKey: Int, onBack: () -> Unit) {
                 Column(
                     Modifier.fillMaxWidth().padding(top = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     IconBadge("checkCircle", c.green, size = 72, iconSize = 34)
-                    TfText(tr("learn.completed.title"), color = c.fg, size = 25f, weight = FontWeight.Bold)
-                    TfText(tr("learn.completed.detail"), color = c.fg2, size = 14f, lineHeight = 1.5f)
+                    TfText(tr("learn.completed.title"), color = c.fg, size = 22f, weight = FontWeight.Bold)
+                    TfText(tr("learn.completed.detail"), color = c.fg2, size = 13f, lineHeight = 1.5f)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Pill(tr("learn.completed.xp", completion.xp), c.gold, c.gold.soft(0.16f))
                         Pill(tr("learn.completed.level", completion.level), c.purple, c.purple.soft(0.16f))
@@ -304,7 +347,7 @@ fun LessonScreen(sessionKey: Int, onBack: () -> Unit) {
                 }
                 vm.completionErrorKey?.let { errorKey ->
                     InsetCard {
-                        TfText(tr(errorKey), color = c.danger, size = 13.5f, lineHeight = 1.45f)
+                        TfText(tr(errorKey), color = c.danger, size = 13f, lineHeight = 1.45f)
                     }
                 }
                 Box(Modifier.padding(horizontal = HPAD.dp, vertical = 4.dp)) {

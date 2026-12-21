@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -55,6 +57,21 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfMotion
+import com.example.tafakkurai.ui.TfHaptic
+import com.example.tafakkurai.ui.rememberHaptics
+import com.example.tafakkurai.ui.components.TfButtonSize
+import com.example.tafakkurai.ui.components.TfPlainButton
+import kotlinx.coroutines.delay
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.semantics.semantics
+import com.example.tafakkurai.ui.tfPressable
 
 /**
  * The Habits component kit — the "Fajr" design language expressed in Compose.
@@ -141,7 +158,7 @@ fun HabitRing(
                 )
             }
             drawArc(
-                Brush.linearGradient(listOf(color, end), Offset.Zero, Offset(this.size.width, this.size.height)),
+                color,
                 -90f, 360f * swept, false, topLeft, arc, style = Stroke(sw, cap = StrokeCap.Round),
             )
         }
@@ -195,7 +212,7 @@ fun StreakBadge(count: Int, color: Color, size: Float = 11f, live: Boolean = fal
 @Composable
 fun DifficultyDots(level: HabitDifficulty, color: Color) {
     val off = Color(130 / 255f, 140 / 255f, 165 / 255f, 0.28f)
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { i ->
             Box(Modifier.size(5.dp).clip(CircleShape).background(if (i < level.dots) color else off))
         }
@@ -214,7 +231,7 @@ fun CategoryChip(category: HabitCategory, active: Boolean, small: Boolean = fals
             .then(pressScale(onClick, 0.95f))
             .padding(horizontal = if (small) 10.dp else 12.dp, vertical = if (small) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TfIcon(category.icon, size = if (small) 13 else 15, color = if (active) tint else c.fg2)
         TfText(
@@ -230,19 +247,25 @@ fun CategoryChip(category: HabitCategory, active: Boolean, small: Boolean = fals
 @Composable
 fun FilterPill(label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
     val c = LocalTf.current
+    // A filter chip: the chosen one is filled in the accent, the rest sit in the recessed fill.
+    // No outline — an outline plus a fill draws the same edge twice — and it announces itself as
+    // a tab so assistive technology says which filter is chosen.
     Box(
         Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (active) accent else c.card)
-            .border(1.dp, if (active) accent else c.sep, RoundedCornerShape(999.dp))
-            .then(pressScale(onClick, 0.95f))
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .clip(TfShapes.full)
+            .background(if (active) accent else c.fill)
+            .tfPressable(
+                onClick = onClick,
+                role = Role.Tab,
+                contentDescription = label,
+            )
+            .padding(horizontal = TfSpace.md, vertical = TfSpace.sm),
     ) {
         TfText(
             label,
-            color = if (active) onAccent(accent) else c.fg2,
-            size = 13f,
-            weight = if (active) FontWeight.Bold else FontWeight.Medium,
+            if (active) T.footnoteEmphasized else T.footnote,
+            if (active) onAccent(accent) else c.labelSecondary,
+            maxLines = 1,
         )
     }
 }
@@ -358,7 +381,7 @@ fun Burst(token: Int, color: Color, count: Int = 15) {
                 dx = (cos(angle) * distance).toFloat(),
                 dy = (sin(angle) * distance).toFloat() - 8f,
                 color = palette[i % palette.size],
-                size = 4f + Random.nextFloat() * 5f,
+                size = 11f + Random.nextFloat() * 5f,
                 round = Random.nextBoolean(),
             )
         }
@@ -375,7 +398,7 @@ fun Burst(token: Int, color: Color, count: Int = 15) {
                     .offset { IntOffset((p.dx * t).dp.roundToPx(), (p.dy * t).dp.roundToPx()) }
                     .size(p.size.dp)
                     .alpha(1f - t)
-                    .clip(if (p.round) CircleShape else RoundedCornerShape(1.5.dp))
+                    .clip(if (p.round) CircleShape else RoundedCornerShape(8.dp))
                     .background(p.color),
             )
         }
@@ -451,16 +474,16 @@ fun HeatLegend(color: Color, modifier: Modifier = Modifier) {
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        TfText(tr("habits.heatmap.less"), color = c.fg3, size = 10f, family = Fonts.mono)
+        TfText(tr("habits.heatmap.less"), color = c.fg3, size = 11f, family = Fonts.mono)
         listOf(0.10f, 0.34f, 0.55f, 0.78f, 1f).forEachIndexed { i, a ->
             Box(
-                Modifier.size(11.dp).clip(RoundedCornerShape(3.dp))
+                Modifier.size(11.dp).clip(RoundedCornerShape(8.dp))
                     .background(if (i == 0) track else color.copy(alpha = a))
             )
         }
-        TfText(tr("habits.heatmap.more"), color = c.fg3, size = 10f, family = Fonts.mono)
+        TfText(tr("habits.heatmap.more"), color = c.fg3, size = 11f, family = Fonts.mono)
     }
 }
 
@@ -479,7 +502,7 @@ fun HabitBars(
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth().height(height.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             values.forEachIndexed { i, v ->
@@ -497,7 +520,7 @@ fun HabitBars(
                         Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(max(0.05f, grown))
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(if (on) color else color.copy(alpha = 0.4f))
                     )
                 }
@@ -505,15 +528,15 @@ fun HabitBars(
         }
         if (labels != null) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 labels.forEachIndexed { i, l ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         TfText(
                             l,
                             color = if (highlightLast && i == labels.lastIndex) color else c.fg3,
-                            size = 9.5f, family = Fonts.mono,
+                            size = 11f, family = Fonts.mono,
                         )
                     }
                 }
@@ -557,7 +580,7 @@ fun TrendLine(
                 lineTo(x(0), size.height)
                 close()
             }
-            drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.32f), Color.Transparent)))
+            drawPath(area, color.copy(alpha = 0.32f))
             drawPath(line, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
             for (i in 0 until n) {
                 val last = i == n - 1
@@ -567,7 +590,7 @@ fun TrendLine(
         }
         if (labels != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                labels.forEach { TfText(it, color = c.fg3, size = 9f, family = Fonts.mono) }
+                labels.forEach { TfText(it, color = c.fg3, size = 11f, family = Fonts.mono) }
             }
         }
     }
@@ -608,10 +631,7 @@ fun HabitRadar(dims: List<LabelledRate>, color: Color, modifier: Modifier = Modi
             shape.close()
             drawPath(
                 shape,
-                Brush.radialGradient(
-                    listOf(color.copy(alpha = 0.4f), color.copy(alpha = 0.08f)),
-                    center = Offset(cx, cy), radius = radius,
-                ),
+                color.copy(alpha = 0.18f),
             )
             drawPath(shape, color, style = Stroke(1.8.dp.toPx()))
             for (i in 0 until n) {
@@ -628,7 +648,7 @@ fun HabitRadar(dims: List<LabelledRate>, color: Color, modifier: Modifier = Modi
             val dx = (r * cos(angle)).dp
             val dy = (r * sin(angle)).dp
             Box(Modifier.offset(x = dx, y = dy)) {
-                TfText(tr(d.label), color = c.fg2, size = 10f, weight = FontWeight.SemiBold, family = Fonts.mono)
+                TfText(tr(d.label), color = c.fg2, size = 11f, weight = FontWeight.SemiBold, family = Fonts.mono)
             }
         }
     }
@@ -648,21 +668,21 @@ fun HabitStatTile(
     val c = LocalTf.current
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(c.card)
-            .border(0.5.dp, c.sep, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TfIcon(icon, size = 15, color = color)
-            TfText(label.uppercase(), color = c.fg3, size = 9.5f, family = Fonts.mono, letterSpacing = 0.5f)
+            TfText(label, color = c.fg3, size = 13f)
         }
         Row(
-            Modifier.padding(top = 9.dp),
+            Modifier.padding(top = 8.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TfText(value, color = c.fg, size = if (big) 27f else 23f, weight = FontWeight.Bold, family = Fonts.display)
+            TfText(value, color = c.fg, size = if (big) 27f else 23f, weight = FontWeight.Bold)
             if (unit != null) TfText(unit, color = c.fg3, size = 12f, family = Fonts.mono)
         }
     }
@@ -715,16 +735,16 @@ fun HabitSheet(
                     RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 ),
         ) {
-            Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(width = 38.dp, height = 5.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(Color(150 / 255f, 160 / 255f, 185 / 255f, 0.35f))
                 )
             }
             Column(
                 Modifier.verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 30.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
                 content = content,
             )
         }
@@ -735,7 +755,7 @@ fun HabitSheet(
 fun SheetHeader(icon: String, color: Color, title: String, sub: String? = null) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -744,8 +764,8 @@ fun SheetHeader(icon: String, color: Color, title: String, sub: String? = null) 
             contentAlignment = Alignment.Center,
         ) { TfIcon(icon, size = 20, color = color) }
         Column(Modifier.weight(1f)) {
-            TfText(title, color = c.fg, size = 19f, weight = FontWeight.Bold, family = Fonts.display)
-            if (sub != null) TfText(sub, color = c.fg3, size = 12.5f, modifier = Modifier.padding(top = 2.dp))
+            TfText(title, color = c.fg, size = 20f, weight = FontWeight.Bold)
+            if (sub != null) TfText(sub, color = c.fg3, size = 12f, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -785,20 +805,20 @@ fun HabitContextMenu(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (header != null) {
-                Box(Modifier.padding(bottom = 10.dp)) { header() }
+                Box(Modifier.padding(bottom = 8.dp)) { header() }
             }
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(c.card2)
-                    .border(0.5.dp, c.line, RoundedCornerShape(16.dp))
+                    
             ) {
                 items.forEachIndexed { i, item ->
                     Row(
                         Modifier.fillMaxWidth()
                             .then(if (i > 0) Modifier.drawTopHairline(c.sep) else Modifier)
                             .then(pressScale({ onClose(); item.onPress() }, 0.98f))
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -835,52 +855,51 @@ data class SnackData(
 fun HabitSnackbar(data: SnackData?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val c = LocalTf.current
     val reduce = LocalReduceMotion.current
+    val haptics = rememberHaptics()
     val visible = data != null
-    val shift by animateFloatAsState(
-        if (visible) 0f else 1f,
-        if (reduce) tween(0) else tween(400, easing = EaseOutExpo),
-        label = "snack",
-    )
-    val drain = remember(data?.token) { Animatable(1f) }
+
+    // Auto-dismiss after a few seconds. The old bar drew a draining progress rule to count the
+    // time down; a reader watching a bar drain is watching the interface instead of their habits,
+    // and the platform's own transient messages simply leave.
     LaunchedEffect(data?.token) {
         if (data == null) return@LaunchedEffect
-        drain.snapTo(1f)
-        drain.animateTo(0f, tween(3600, easing = LinearEasing))
+        haptics.play(if (data.undo != null) TfHaptic.Success else TfHaptic.Selection)
+        delay(3600)
         onDismiss()
     }
-    if (shift >= 0.999f || data == null) return
 
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .offset { IntOffset(0, (shift * 160).dp.roundToPx()) }
-            .clip(RoundedCornerShape(14.dp))
-            .background(c.card3)
-            .border(0.5.dp, c.line, RoundedCornerShape(14.dp)),
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduce) fadeIn(tween(TfMotion.quick)) else {
+            fadeIn(tween(TfMotion.standard, easing = TfMotion.easeOut)) +
+                slideInVertically(TfMotion.spring()) { it / 2 }
+        },
+        exit = fadeOut(tween(TfMotion.quick, easing = TfMotion.easeIn)),
+        modifier = modifier,
     ) {
+        val shown = data ?: return@AnimatedVisibility
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = TfLayout.screenMargin)
+                .clip(TfShapes.full)
+                .background(c.surfaceElevated)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                .padding(start = TfSpace.lg, end = TfSpace.sm, top = TfSpace.sm, bottom = TfSpace.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
         ) {
-            Box(
-                Modifier.size(26.dp).clip(CircleShape).background(data.color.soft(0.2f)),
-                contentAlignment = Alignment.Center,
-            ) { TfIcon(data.icon, size = 15, color = data.color) }
-            TfText(data.text, color = c.fg, size = 13.5f, modifier = Modifier.weight(1f), maxLines = 2)
-            if (data.undo != null) {
-                TfText(
-                    tr("habits.action.undo"), color = c.accent, size = 14f, weight = FontWeight.Bold,
-                    modifier = Modifier.then(pressScale({ data.undo.invoke(); onDismiss() }, 0.9f)).padding(4.dp),
+            TfIcon(shown.icon, size = 16, color = c.accent)
+            TfText(shown.text, T.footnoteEmphasized, c.label, Modifier.weight(1f), maxLines = 2)
+            if (shown.undo != null) {
+                TfPlainButton(
+                    label = tr("habits.action.undo"),
+                    onClick = { shown.undo.invoke(); onDismiss() },
+                    emphasized = true,
+                    size = TfButtonSize.Small,
                 )
             }
         }
-        Box(
-            Modifier.fillMaxWidth(drain.value.coerceIn(0f, 1f))
-                .height(2.5.dp)
-                .background(data.color)
-        )
     }
 }
 
@@ -952,30 +971,33 @@ data class SwipeAction(
     val onPress: () -> Unit,
 )
 
-/** Pill switch. Foundation has no Switch, and Material is not a dependency here. */
+/**
+ * The shared switch, wired to this module's toggle callback.
+ *
+ * [color] is accepted for source compatibility and ignored: a switch is an interface control,
+ * and tinting it per habit meant the same control appeared in six colours down one screen. The
+ * palette's accent is the on state everywhere.
+ */
 @Composable
 fun TfSwitch(checked: Boolean, color: Color, onChange: (Boolean) -> Unit) {
-    val c = LocalTf.current
-    val shift by animateFloatAsState(if (checked) 1f else 0f, tween(200, easing = EaseOutExpo), label = "switch")
     Box(
-        Modifier
-            .size(width = 46.dp, height = 28.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (checked) color else c.card3)
-            .then(pressScale({ onChange(!checked) }, 0.94f)),
+        Modifier.toggleable(
+            value = checked,
+            role = Role.Switch,
+            onValueChange = onChange,
+        ),
     ) {
-        Box(
-            Modifier
-                .padding(3.dp)
-                .offset(x = (shift * 18).dp)
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-        )
+        com.example.tafakkurai.ui.components.TfSwitch(checked = checked)
     }
 }
 
-/** Full-width filled action button — the primary CTA on sheets and Create. */
+/**
+ * The module's committing action, now the shared primary button.
+ *
+ * [color] is accepted for source compatibility and ignored, for the same reason the switch
+ * ignores it: a per-habit tint on the one button that commits the form made the primary action
+ * a different colour on every sheet.
+ */
 @Composable
 fun HabitButton(
     label: String,
@@ -985,27 +1007,12 @@ fun HabitButton(
     enabled: Boolean = true,
     icon: String? = null,
 ) {
-    val c = LocalTf.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (enabled) color else c.card2)
-            .then(if (enabled) pressScale(onClick, 0.98f) else Modifier)
-            .padding(vertical = 14.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            TfIcon(icon, size = 19, color = if (enabled) onAccent(color) else c.fg3)
-            Spacer(Modifier.width(9.dp))
-        }
-        TfText(
-            label,
-            color = if (enabled) onAccent(color) else c.fg3,
-            size = 15f, weight = FontWeight.Bold,
-        )
-    }
+    com.example.tafakkurai.ui.components.TfActionButton(
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+    )
 }
 
 /** Achievement badge tile. [shine] sweeps across an unlocked badge. */
@@ -1018,59 +1025,62 @@ fun AchievementCard(view: HabitAchievementView, onClick: () -> Unit, modifier: M
         modifier
             .clip(RoundedCornerShape(16.dp))
             .background(
-                if (locked) Brush.verticalGradient(listOf(c.card, c.card))
-                else Brush.linearGradient(listOf(tint.soft(0.2f), c.card))
+                if (locked) c.card
+                else tint.soft(0.2f)
             )
             .border(0.5.dp, if (locked) c.sep else tint.soft(0.5f), RoundedCornerShape(16.dp))
             .then(pressScale(onClick, 0.97f))
-            .padding(15.dp)
+            .padding(16.dp)
             .heightIn(min = 150.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
-                .background(
-                    if (locked) Brush.verticalGradient(listOf(c.fg4, c.fg4))
-                    else Brush.linearGradient(listOf(tint, tint.copy(alpha = 0.5f)))
-                ),
+            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+                .background(if (locked) c.fill else tint),
             contentAlignment = Alignment.Center,
         ) {
             TfIcon(if (locked) "lock" else view.achievement.icon, size = 26, color = if (locked) c.fg3 else Color.White)
         }
-        Column(Modifier.padding(top = 14.dp)) {
+        Column(Modifier.padding(top = 12.dp)) {
             TfText(
                 tr(view.achievement.nameKey),
                 color = if (locked) c.fg2 else c.fg,
-                size = 15.5f, weight = FontWeight.Bold, family = Fonts.display,
+                size = 17f, weight = FontWeight.Bold,
             )
             TfText(
-                tr(view.achievement.subKey), color = c.fg3, size = 11.5f, lineHeight = 1.4f,
-                modifier = Modifier.padding(top = 3.dp),
+                tr(view.achievement.subKey), color = c.fg3, size = 11f, lineHeight = 1.4f,
+                modifier = Modifier.padding(top = 2.dp),
             )
             if (locked) {
                 Row(
-                    Modifier.padding(top = 10.dp),
+                    Modifier.padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ProgressBar(view.progress, c.fg3, height = 4, modifier = Modifier.weight(1f))
-                    TfText("${(view.progress * 100).roundToInt()}%", color = c.fg3, size = 10f, family = Fonts.mono)
+                    TfText("${(view.progress * 100).roundToInt()}%", color = c.fg3, size = 11f, family = Fonts.mono)
                 }
             } else {
                 Row(
                     Modifier.padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TfIcon("check", size = 11, color = tint)
-                    TfText(tr("habits.achievement.unlocked"), color = tint, size = 10f, family = Fonts.mono)
+                    TfText(tr("habits.achievement.unlocked"), color = tint, size = 11f, family = Fonts.mono)
                 }
             }
         }
     }
 }
 
-/** Section overline used inside the habits screens, with an optional trailing action. */
+/**
+ * A section heading inside the habits screens, with an optional trailing action.
+ *
+ * The shared grouped-section header: sentence case at footnote size. It previously uppercased
+ * its own title in a monospace face with wide tracking, so the same heading looked different
+ * here than on every other screen.
+ */
 @Composable
 fun HabitSection(
     title: String,
@@ -1080,65 +1090,44 @@ fun HabitSection(
 ) {
     val c = LocalTf.current
     Row(
-        modifier.fillMaxWidth().padding(top = 22.dp, bottom = 11.dp, start = 4.dp, end = 4.dp),
+        modifier.fillMaxWidth().padding(top = TfSpace.xxl, bottom = TfLayout.headerGap, start = TfSpace.xs, end = TfSpace.xs),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        TfText(
-            title.uppercase(), color = c.fg3, size = 10.5f,
-            weight = FontWeight.SemiBold, family = Fonts.mono, letterSpacing = 0.9f,
-        )
+        TfText(title, T.sectionHeader, c.labelSecondary, modifier = Modifier.weight(1f))
         if (action != null) {
-            TfText(action, color = c.accent, size = 13.5f, modifier = Modifier.then(pressScale(onAction, 0.9f)))
+            TfText(
+                text = action,
+                style = T.footnoteEmphasized,
+                color = c.accent,
+                modifier = Modifier.tfPressable(onAction, contentDescription = action),
+            )
         }
     }
 }
 
-/** Card matching the module's surface treatment, without the screens/ package's insets. */
+/**
+ * The module's content surface, without the screens/ package's insets.
+ *
+ * Flat fill at the shared group radius. It used to draw a vertical gradient and a hairline
+ * outline of its own, which is what made the habits screens read as a different product from
+ * the rest of the app.
+ */
 @Composable
 fun HabitCardSurface(
     modifier: Modifier = Modifier,
     pad: Int = 16,
-    radius: Int = 16,
+    radius: Int = TfRadius.group.value.toInt(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalTf.current
     Column(
         modifier
             .clip(RoundedCornerShape(radius.dp))
-            .background(Brush.verticalGradient(listOf(c.card2, c.card)))
-            .border(0.5.dp, c.hair, RoundedCornerShape(radius.dp))
+            .background(c.surface)
             .padding(pad.dp),
         content = content,
     )
-}
-
-/** Soft radial bloom behind a hero. Sized to the caller rather than the fixed AmbientGlow. */
-@Composable
-fun HeroGlow(color: Color, modifier: Modifier = Modifier, opacity: Float = 0.22f) {
-    Box(
-        modifier.drawBehind {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(color.copy(alpha = opacity), Color.Transparent),
-                    center = Offset(size.width / 2f, size.height / 2f),
-                    radius = size.minDimension / 1.4f,
-                ),
-                radius = size.minDimension / 1.4f,
-                center = Offset(size.width / 2f, size.height / 2f),
-            )
-        }
-    )
-}
-
-/** Reports its own height so a parent can size a glow to it without a fixed constant. */
-@Composable
-fun MeasuredBox(modifier: Modifier = Modifier, content: @Composable BoxScope.(heightDp: Int) -> Unit) {
-    var height by remember { mutableStateOf(0) }
-    val density = LocalDensity.current
-    Box(modifier.onSizeChanged { height = with(density) { it.height.toDp().value.toInt() } }) {
-        content(height)
-    }
 }
 
 /**

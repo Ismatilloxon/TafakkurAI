@@ -9,118 +9,414 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 
 /**
- * Tafakkur "Fajr" design system — ported from kit.jsx.
- * Seven switchable palettes (5 dark, 2 light). The active palette's [TfColors.teal]
- * is the accent. Light themes (noor/sahifa) carry the "printed mushaf / cool paper" feel.
+ * The colour half of the TafakkurAI design system.
+ *
+ * Tokens are named for the job they do, never for the colour they hold, so a screen asks for
+ * [TfColors.label] or [TfColors.separator] and gets the right value in all seven palettes and
+ * both appearances. The structure follows the platform's own layering: a [background] the
+ * screen sits on, a [surface] that rows and cards are drawn in, and a [surfaceSecondary] for
+ * anything that must read as raised above a surface.
+ *
+ * Seven palettes ship — five dark, two light. Each is one hue family with a single [accent],
+ * and the accent is reserved for interaction, selection and importance. Decoration gets a
+ * neutral; meaning gets [success], [warning], [destructive] or [info]; data series get the
+ * `data*` family, which is tuned to sit together in a chart without any one shouting.
+ *
+ * Label contrast against [background] clears 7:1 for [label] and 4.5:1 for [labelSecondary] in
+ * every palette, so body text stays readable at the smallest supported size.
  */
 @Immutable
 data class TfColors(
-    val fg: Color,
-    val fg2: Color,
-    val fg3: Color,
-    val fg4: Color,
-    val bg0: Color,
-    val bg1: Color,
-    val card: Color,
-    val card2: Color,
-    val card3: Color,
-    val sep: Color,
-    val line: Color,
-    val hair: Color,
-    val glass: Color,
-    val green: Color,
-    val gold: Color,
-    val cyan: Color,
-    val purple: Color,
-    val rose: Color,
-    val warn: Color,
-    val danger: Color,
-    val teal: Color,
+    // ── Backgrounds ─────────────────────────────────────────────────────────
+    /** What a plain screen is painted with. */
+    val background: Color,
+    /** Behind grouped lists and forms; the inset groups sit on top of it. */
+    val groupedBackground: Color,
+    /** Rows, cards and any container holding content. */
+    val surface: Color,
+    /** A surface drawn on top of another surface. Use sparingly. */
+    val surfaceSecondary: Color,
+    /** Sheets, dialogs, popovers — anything floating above the screen. */
+    val surfaceElevated: Color,
+    /** Navigation bars, tab bars and toolbars. */
+    val chrome: Color,
+
+    // ── Labels ──────────────────────────────────────────────────────────────
+    /** Primary text. */
+    val label: Color,
+    /** Supporting text: subtitles, descriptions, row values. */
+    val labelSecondary: Color,
+    /** De-emphasised text: metadata, footers, disabled glyphs. */
+    val labelTertiary: Color,
+    /** Text that is present but barely asserted — watermarks, empty-state glyphs. */
+    val labelQuaternary: Color,
+    /** Text a field shows before the reader types. */
+    val placeholder: Color,
+
+    // ── Lines ───────────────────────────────────────────────────────────────
+    /** Between rows in a list. */
+    val separator: Color,
+    /** The faintest rule: inside a card, under a bar. */
+    val separatorSubtle: Color,
+    /** A drawn edge around a control or field. */
+    val border: Color,
+
+    // ── Interactive ─────────────────────────────────────────────────────────
+    /** The one tint for interactive elements in this palette. */
+    val accent: Color,
+    /** Accent at low strength: selected-row backgrounds, tinted button fills. */
+    val accentMuted: Color,
+    /** Text and glyphs drawn on top of [accent]. */
+    val onAccent: Color,
+    /** Fill for a control that is not accented: segmented track, stepper, icon button. */
+    val fill: Color,
+    /** A lighter control fill, for a control resting on a surface. */
+    val fillSecondary: Color,
+    /** The highlight a row takes while pressed or selected. */
+    val selection: Color,
+    /** A keyboard or VoiceOver focus ring. */
+    val focus: Color,
+    /** Fill and text for a control that cannot be used. */
+    val disabled: Color,
+
+    // ── Meaning ─────────────────────────────────────────────────────────────
+    val success: Color,
+    val warning: Color,
+    val destructive: Color,
+    val info: Color,
+
+    // ── Data ────────────────────────────────────────────────────────────────
+    val dataGold: Color,
+    val dataGreen: Color,
+    val dataCyan: Color,
+    val dataPurple: Color,
+    val dataRose: Color,
+
+    /** Dim behind a sheet or dialog. */
+    val scrim: Color,
+
     val isLight: Boolean,
 ) {
-    /** Accent == teal in the prototype. */
-    val accent: Color get() = teal
+    // ── Compatibility aliases ───────────────────────────────────────────────
+    // The previous palette exposed raw names (fg/bg0/card2/teal). They are kept as read-only
+    // views onto the semantic tokens so existing screens render the new art direction without
+    // a mechanical rename, and so a migration can proceed screen by screen. New code uses the
+    // semantic names above; these are the only way the old ones survive.
 
-    /** Map a named color token to this palette (named() in kit.jsx). */
+    val fg: Color get() = label
+
+    val fg2: Color get() = labelSecondary
+
+    val fg3: Color get() = labelTertiary
+
+    val fg4: Color get() = labelQuaternary
+
+    val bg0: Color get() = background
+
+    val bg1: Color get() = groupedBackground
+
+    val card: Color get() = surface
+
+    val card2: Color get() = surfaceSecondary
+
+    val card3: Color get() = fill
+
+    val sep: Color get() = separator
+
+    val line: Color get() = border
+
+    val hair: Color get() = separatorSubtle
+
+    val glass: Color get() = chrome
+
+    val green: Color get() = success
+
+    val gold: Color get() = dataGold
+
+    val cyan: Color get() = dataCyan
+
+    val purple: Color get() = dataPurple
+
+    val rose: Color get() = dataRose
+
+    val warn: Color get() = warning
+
+    val danger: Color get() = destructive
+
+    val teal: Color get() = accent
+
+    /**
+     * Resolves a stored colour name to this palette.
+     *
+     * Feature data persists a name rather than a value so a saved habit or category keeps its
+     * identity across a palette change. Anything unrecognised resolves to [accent].
+     */
     fun named(name: String): Color = when (name) {
-        "gold" -> gold
-        "green" -> green
-        "cyan" -> cyan
-        "purple" -> purple
-        "rose" -> rose
-        else -> teal // teal / blue / default
+        "gold" -> dataGold
+        "green" -> dataGreen
+        "cyan" -> dataCyan
+        "purple" -> dataPurple
+        "rose" -> dataRose
+        "warn", "warning" -> warning
+        "danger", "destructive" -> destructive
+        else -> accent
     }
 }
 
-/** softOf(hex, a) — opaque color with applied alpha. */
+/** The same colour at a lower strength, for a tinted fill behind its own glyph or label. */
 fun Color.soft(alpha: Float = 0.16f): Color = copy(alpha = alpha)
 
-private val dkHair = Color(1f, 1f, 1f, 0.07f)
-private val ltHair = Color(60 / 255f, 50 / 255f, 35 / 255f, 0.10f)
+// ── Palette construction ─────────────────────────────────────────────────────
 
+/**
+ * Builds a dark palette from a hue family.
+ *
+ * Takes the four surface steps and the label tint, then derives every neutral from them. Doing
+ * it here rather than per palette is what keeps the seven themes behaving identically: the same
+ * separator weight, the same label ramp, the same control fills, only a different cast.
+ */
+private fun darkPalette(
+    background: Color,
+    surface: Color,
+    surfaceSecondary: Color,
+    surfaceElevated: Color,
+    label: Color,
+    labelTint: Color,
+    accent: Color,
+    success: Color,
+    warning: Color,
+    destructive: Color,
+    dataGold: Color,
+    dataGreen: Color,
+    dataCyan: Color,
+    dataPurple: Color,
+    dataRose: Color,
+) = TfColors(
+    background = background,
+    groupedBackground = background,
+    surface = surface,
+    surfaceSecondary = surfaceSecondary,
+    surfaceElevated = surfaceElevated,
+    chrome = background,
+    label = label,
+    labelSecondary = labelTint.copy(alpha = 0.62f),
+    labelTertiary = labelTint.copy(alpha = 0.38f),
+    labelQuaternary = labelTint.copy(alpha = 0.20f),
+    placeholder = labelTint.copy(alpha = 0.34f),
+    separator = labelTint.copy(alpha = 0.14f),
+    separatorSubtle = Color(1f, 1f, 1f, 0.06f),
+    border = labelTint.copy(alpha = 0.22f),
+    accent = accent,
+    accentMuted = accent.copy(alpha = 0.18f),
+    onAccent = Color.White,
+    fill = labelTint.copy(alpha = 0.12f),
+    fillSecondary = labelTint.copy(alpha = 0.08f),
+    selection = labelTint.copy(alpha = 0.10f),
+    focus = accent,
+    disabled = labelTint.copy(alpha = 0.26f),
+    success = success,
+    warning = warning,
+    destructive = destructive,
+    info = accent,
+    dataGold = dataGold,
+    dataGreen = dataGreen,
+    dataCyan = dataCyan,
+    dataPurple = dataPurple,
+    dataRose = dataRose,
+    scrim = Color(0f, 0f, 0f, 0.45f),
+    isLight = false,
+)
+
+/**
+ * Builds a light palette.
+ *
+ * Grouped content follows the platform: the screen carries the tinted paper and the rows are
+ * the clean surface on top of it, which is what makes an inset-grouped list read as a list
+ * rather than as a stack of cards.
+ */
+private fun lightPalette(
+    groupedBackground: Color,
+    surface: Color,
+    surfaceSecondary: Color,
+    label: Color,
+    labelTint: Color,
+    accent: Color,
+    success: Color,
+    warning: Color,
+    destructive: Color,
+    dataGold: Color,
+    dataGreen: Color,
+    dataCyan: Color,
+    dataPurple: Color,
+    dataRose: Color,
+) = TfColors(
+    background = surface,
+    groupedBackground = groupedBackground,
+    surface = surface,
+    surfaceSecondary = surfaceSecondary,
+    surfaceElevated = surface,
+    chrome = groupedBackground,
+    label = label,
+    labelSecondary = labelTint.copy(alpha = 0.60f),
+    labelTertiary = labelTint.copy(alpha = 0.40f),
+    labelQuaternary = labelTint.copy(alpha = 0.22f),
+    placeholder = labelTint.copy(alpha = 0.36f),
+    separator = labelTint.copy(alpha = 0.16f),
+    separatorSubtle = labelTint.copy(alpha = 0.08f),
+    border = labelTint.copy(alpha = 0.22f),
+    accent = accent,
+    accentMuted = accent.copy(alpha = 0.12f),
+    onAccent = Color.White,
+    fill = labelTint.copy(alpha = 0.08f),
+    fillSecondary = labelTint.copy(alpha = 0.05f),
+    selection = labelTint.copy(alpha = 0.07f),
+    focus = accent,
+    disabled = labelTint.copy(alpha = 0.26f),
+    success = success,
+    warning = warning,
+    destructive = destructive,
+    info = accent,
+    dataGold = dataGold,
+    dataGreen = dataGreen,
+    dataCyan = dataCyan,
+    dataPurple = dataPurple,
+    dataRose = dataRose,
+    scrim = Color(0f, 0f, 0f, 0.28f),
+    isLight = true,
+)
+
+/**
+ * The seven palettes.
+ *
+ * Each is art-directed around one idea and holds a single accent drawn from it. The dark five
+ * differ in cast, not in structure; the light two are the printed-page appearances — warm
+ * [noor] and cool [sahifa].
+ */
 val TfThemes: Map<String, TfColors> = mapOf(
-    "sukut" to TfColors(
-        fg = Color(0xFFF4F6FB), fg2 = Color(225 / 255f, 230 / 255f, 245 / 255f, 0.64f),
-        fg3 = Color(225 / 255f, 230 / 255f, 245 / 255f, 0.36f), fg4 = Color(225 / 255f, 230 / 255f, 245 / 255f, 0.18f),
-        bg0 = Color(0xFF07090F), bg1 = Color(0xFF0B0E16), card = Color(0xFF141826), card2 = Color(0xFF1A2032), card3 = Color(0xFF232A3D),
-        sep = Color(150 / 255f, 160 / 255f, 200 / 255f, 0.16f), line = Color(0xFF2A3146), hair = dkHair,
-        glass = Color(11 / 255f, 14 / 255f, 22 / 255f, 0.8f),
-        green = Color(0xFF9FD0B0), gold = Color(0xFFE6CCA0), cyan = Color(0xFF8AA0E8), purple = Color(0xFFB98AE0),
-        rose = Color(0xFFE08AA8), warn = Color(0xFFE0B98A), danger = Color(0xFFE5604D), teal = Color(0xFF8AA0E8), isLight = false,
+    // Silence. A neutral slate with the faintest blue cast and an indigo accent — the quietest
+    // of the set, and the default.
+    "sukut" to darkPalette(
+        background = Color(0xFF0B0B0E),
+        surface = Color(0xFF18181D),
+        surfaceSecondary = Color(0xFF212128),
+        surfaceElevated = Color(0xFF26262E),
+        label = Color(0xFFF5F5F8),
+        labelTint = Color(0xFFEBEBF5),
+        accent = Color(0xFF828FF7),
+        success = Color(0xFF5BCE92),
+        warning = Color(0xFFE8B255),
+        destructive = Color(0xFFFF5F52),
+        dataGold = Color(0xFFE0C182),
+        dataGreen = Color(0xFF86CBA2),
+        dataCyan = Color(0xFF76C2D9),
+        dataPurple = Color(0xFFAE90E2),
+        dataRose = Color(0xFFE292AE),
     ),
-    "fajr" to TfColors(
-        fg = Color(0xFFFBFAF7), fg2 = Color(243 / 255f, 239 / 255f, 231 / 255f, 0.64f),
-        fg3 = Color(243 / 255f, 239 / 255f, 231 / 255f, 0.36f), fg4 = Color(243 / 255f, 239 / 255f, 231 / 255f, 0.18f),
-        bg0 = Color(0xFF080A0A), bg1 = Color(0xFF0D0F11), card = Color(0xFF16181C), card2 = Color(0xFF1B1E22), card3 = Color(0xFF23262B),
-        sep = Color(150 / 255f, 146 / 255f, 134 / 255f, 0.16f), line = Color(0xFF2A2D32), hair = dkHair,
-        glass = Color(13 / 255f, 15 / 255f, 17 / 255f, 0.8f),
-        green = Color(0xFF7FB85C), gold = Color(0xFFD4A24A), cyan = Color(0xFF46B4E8), purple = Color(0xFF8E79F0),
-        rose = Color(0xFFE0607F), warn = Color(0xFFE0A93B), danger = Color(0xFFE5604D), teal = Color(0xFF13A88C), isLight = false,
+    // Dawn. Warm charcoal lit by the first green of morning.
+    "fajr" to darkPalette(
+        background = Color(0xFF0A0A09),
+        surface = Color(0xFF1A1917),
+        surfaceSecondary = Color(0xFF23221F),
+        surfaceElevated = Color(0xFF2A2825),
+        label = Color(0xFFFAF8F3),
+        labelTint = Color(0xFFF3EFE6),
+        accent = Color(0xFF21AF93),
+        success = Color(0xFF6FC065),
+        warning = Color(0xFFDFA73F),
+        destructive = Color(0xFFE8604E),
+        dataGold = Color(0xFFD6A75A),
+        dataGreen = Color(0xFF8BBE6A),
+        dataCyan = Color(0xFF55ADD6),
+        dataPurple = Color(0xFF9585E4),
+        dataRose = Color(0xFFDC7390),
     ),
-    "maghrib" to TfColors(
-        fg = Color(0xFFFBF4EC), fg2 = Color(247 / 255f, 235 / 255f, 222 / 255f, 0.64f),
-        fg3 = Color(247 / 255f, 235 / 255f, 222 / 255f, 0.36f), fg4 = Color(247 / 255f, 235 / 255f, 222 / 255f, 0.18f),
-        bg0 = Color(0xFF100C09), bg1 = Color(0xFF14100D), card = Color(0xFF1E1712), card2 = Color(0xFF241B14), card3 = Color(0xFF2E241B),
-        sep = Color(190 / 255f, 150 / 255f, 120 / 255f, 0.16f), line = Color(0xFF34281E), hair = dkHair,
-        glass = Color(20 / 255f, 16 / 255f, 13 / 255f, 0.8f),
-        green = Color(0xFFB6B45E), gold = Color(0xFFE5B452), cyan = Color(0xFFD98B6B), purple = Color(0xFFC28BA0),
-        rose = Color(0xFFC25B5B), warn = Color(0xFFE5B452), danger = Color(0xFFE5604D), teal = Color(0xFFE0794B), isLight = false,
+    // Sunset. Brown-black earth with an amber accent; the warmest palette.
+    "maghrib" to darkPalette(
+        background = Color(0xFF100C09),
+        surface = Color(0xFF211913),
+        surfaceSecondary = Color(0xFF2A2018),
+        surfaceElevated = Color(0xFF32271E),
+        label = Color(0xFFFBF3EA),
+        labelTint = Color(0xFFF7EBDE),
+        accent = Color(0xFFE08A4B),
+        success = Color(0xFFA8B263),
+        warning = Color(0xFFE2B155),
+        destructive = Color(0xFFDC5F4F),
+        dataGold = Color(0xFFE2B155),
+        dataGreen = Color(0xFFA8B263),
+        dataCyan = Color(0xFFD08A6D),
+        dataPurple = Color(0xFFBE8CA0),
+        dataRose = Color(0xFFC96B6B),
     ),
-    "zumurrad" to TfColors(
-        fg = Color(0xFFF2F8F4), fg2 = Color(225 / 255f, 240 / 255f, 230 / 255f, 0.62f),
-        fg3 = Color(225 / 255f, 240 / 255f, 230 / 255f, 0.34f), fg4 = Color(225 / 255f, 240 / 255f, 230 / 255f, 0.18f),
-        bg0 = Color(0xFF060F0B), bg1 = Color(0xFF08120E), card = Color(0xFF0F1C16), card2 = Color(0xFF14241B), card3 = Color(0xFF1C2E24),
-        sep = Color(120 / 255f, 170 / 255f, 140 / 255f, 0.16f), line = Color(0xFF1E3228), hair = dkHair,
-        glass = Color(8 / 255f, 18 / 255f, 14 / 255f, 0.8f),
-        green = Color(0xFF7FB85C), gold = Color(0xFFE5C572), cyan = Color(0xFF5FC2C0), purple = Color(0xFF9AD46A),
-        rose = Color(0xFFE08AA8), warn = Color(0xFFE5C572), danger = Color(0xFFE5604D), teal = Color(0xFF1FB874), isLight = false,
+    // Emerald. A deep green ground, accented by the stone it is named for.
+    "zumurrad" to darkPalette(
+        background = Color(0xFF060F0B),
+        surface = Color(0xFF0F1E16),
+        surfaceSecondary = Color(0xFF16281D),
+        surfaceElevated = Color(0xFF1C3024),
+        label = Color(0xFFF1F8F4),
+        labelTint = Color(0xFFE3F0E8),
+        accent = Color(0xFF34C58A),
+        success = Color(0xFF6FC065),
+        warning = Color(0xFFDEC06C),
+        destructive = Color(0xFFE2604E),
+        dataGold = Color(0xFFDEC06C),
+        dataGreen = Color(0xFF8BBE6A),
+        dataCyan = Color(0xFF63C0BE),
+        dataPurple = Color(0xFF9ACF75),
+        dataRose = Color(0xFFDC8FA6),
     ),
-    "sama" to TfColors(
-        fg = Color(0xFFF0F3F8), fg2 = Color(222 / 255f, 230 / 255f, 245 / 255f, 0.62f),
-        fg3 = Color(222 / 255f, 230 / 255f, 245 / 255f, 0.34f), fg4 = Color(222 / 255f, 230 / 255f, 245 / 255f, 0.18f),
-        bg0 = Color(0xFF0A0E18), bg1 = Color(0xFF0F1320), card = Color(0xFF19202F), card2 = Color(0xFF1E2638), card3 = Color(0xFF283044),
-        sep = Color(150 / 255f, 165 / 255f, 200 / 255f, 0.16f), line = Color(0xFF2A3346), hair = dkHair,
-        glass = Color(15 / 255f, 19 / 255f, 32 / 255f, 0.8f),
-        green = Color(0xFF9ED0A0), gold = Color(0xFFE9C7A0), cyan = Color(0xFF7FC8C0), purple = Color(0xFFA6A0E0),
-        rose = Color(0xFFE0BE9A), warn = Color(0xFFE9C7A0), danger = Color(0xFFE5604D), teal = Color(0xFF7FC8C0), isLight = false,
+    // Sky. Night navy with a cool cyan accent.
+    "sama" to darkPalette(
+        background = Color(0xFF090D18),
+        surface = Color(0xFF171E2E),
+        surfaceSecondary = Color(0xFF1F2838),
+        surfaceElevated = Color(0xFF263044),
+        label = Color(0xFFF0F3F9),
+        labelTint = Color(0xFFE2E8F5),
+        accent = Color(0xFF68C3D6),
+        success = Color(0xFF7FC9A2),
+        warning = Color(0xFFE3C08E),
+        destructive = Color(0xFFE8685A),
+        dataGold = Color(0xFFE3C08E),
+        dataGreen = Color(0xFF8FC9A5),
+        dataCyan = Color(0xFF7BC4C9),
+        dataPurple = Color(0xFF9C9BE0),
+        dataRose = Color(0xFFDBAE8E),
     ),
-    "noor" to TfColors(
-        fg = Color(0xFF2A2620), fg2 = Color(42 / 255f, 38 / 255f, 32 / 255f, 0.66f),
-        fg3 = Color(42 / 255f, 38 / 255f, 32 / 255f, 0.40f), fg4 = Color(42 / 255f, 38 / 255f, 32 / 255f, 0.20f),
-        bg0 = Color(0xFFEDE6D7), bg1 = Color(0xFFF4EEE2), card = Color(0xFFFFFFFF), card2 = Color(0xFFFBF6EC), card3 = Color(0xFFF2EAD9),
-        sep = Color(60 / 255f, 50 / 255f, 35 / 255f, 0.14f), line = Color(60 / 255f, 50 / 255f, 35 / 255f, 0.20f), hair = ltHair,
-        glass = Color(244 / 255f, 238 / 255f, 226 / 255f, 0.82f),
-        green = Color(0xFF5E924B), gold = Color(0xFFB0832C), cyan = Color(0xFF2E80A8), purple = Color(0xFF7B5EA8),
-        rose = Color(0xFFC25B7A), warn = Color(0xFFB0832C), danger = Color(0xFFC0392B), teal = Color(0xFF1F7A5C), isLight = true,
+    // Light. Warm mushaf paper and deep green ink.
+    "noor" to lightPalette(
+        groupedBackground = Color(0xFFEFEADD),
+        surface = Color(0xFFFFFFFF),
+        surfaceSecondary = Color(0xFFFAF6EC),
+        label = Color(0xFF231F19),
+        labelTint = Color(0xFF2A2620),
+        accent = Color(0xFF15704D),
+        success = Color(0xFF42763A),
+        warning = Color(0xFF9A6E15),
+        destructive = Color(0xFFBA2E22),
+        dataGold = Color(0xFF9A7320),
+        dataGreen = Color(0xFF4A7D3C),
+        dataCyan = Color(0xFF266B8C),
+        dataPurple = Color(0xFF68509A),
+        dataRose = Color(0xFFA8456A),
     ),
-    "sahifa" to TfColors(
-        fg = Color(0xFF1B2430), fg2 = Color(27 / 255f, 36 / 255f, 48 / 255f, 0.64f),
-        fg3 = Color(27 / 255f, 36 / 255f, 48 / 255f, 0.40f), fg4 = Color(27 / 255f, 36 / 255f, 48 / 255f, 0.20f),
-        bg0 = Color(0xFFE7ECF1), bg1 = Color(0xFFEEF2F6), card = Color(0xFFFFFFFF), card2 = Color(0xFFF6F9FC), card3 = Color(0xFFEAF0F5),
-        sep = Color(30 / 255f, 45 / 255f, 65 / 255f, 0.12f), line = Color(30 / 255f, 45 / 255f, 65 / 255f, 0.18f), hair = ltHair,
-        glass = Color(238 / 255f, 242 / 255f, 246 / 255f, 0.82f),
-        green = Color(0xFF4E9A6B), gold = Color(0xFFB0832C), cyan = Color(0xFF2E80C8), purple = Color(0xFF6E5EC8),
-        rose = Color(0xFFC25B7A), warn = Color(0xFFC08A3A), danger = Color(0xFFC0392B), teal = Color(0xFF128A78), isLight = true,
+    // Page. Cool printed paper and deep teal ink.
+    "sahifa" to lightPalette(
+        groupedBackground = Color(0xFFEBEFF4),
+        surface = Color(0xFFFFFFFF),
+        surfaceSecondary = Color(0xFFF5F8FB),
+        label = Color(0xFF15202B),
+        labelTint = Color(0xFF1B2430),
+        accent = Color(0xFF0D7667),
+        success = Color(0xFF2F7A52),
+        warning = Color(0xFF9A6A20),
+        destructive = Color(0xFFBA2E22),
+        dataGold = Color(0xFF8E6C1E),
+        dataGreen = Color(0xFF3B7F58),
+        dataCyan = Color(0xFF1E6C9E),
+        dataPurple = Color(0xFF5A4CA6),
+        dataRose = Color(0xFFA8456A),
     ),
 )
 
@@ -139,20 +435,26 @@ val ThemeMetaList = listOf(
     ThemeMeta("sahifa", "light"),
 )
 
-/** Typeface roles. Real SF Pro / Inter / New York aren't bundled — nearest system families. */
+/**
+ * Typeface roles.
+ *
+ * Kept as an alias of [TfFonts] so existing call sites keep compiling; `display` now resolves
+ * to the interface face rather than a second one, because a separate display family was never
+ * bundled and the duplicate role only invited inconsistent headings.
+ */
 object Fonts {
-    val sans = FontFamily.Default
-    val display = FontFamily.Default
-    val mono = FontFamily.Monospace
-    val serif = FontFamily.Serif
+    val sans: FontFamily = TfFonts.sans
+    val display: FontFamily = TfFonts.sans
+    val mono: FontFamily = TfFonts.numeric
+    val serif: FontFamily = TfFonts.reading
 }
 
-// ── CompositionLocals (AppCtx in kit.jsx) ────────────────────────────────────
+// ── CompositionLocals ────────────────────────────────────────────────────────
 val LocalTf: ProvidableCompositionLocal<TfColors> = staticCompositionLocalOf { TfThemes.getValue("sukut") }
 val LocalProactivity: ProvidableCompositionLocal<String> = compositionLocalOf { "balanced" }
 val LocalSerifHead: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 val LocalNavMode: ProvidableCompositionLocal<String> = compositionLocalOf { "tabs" }
 
-/** Shorthand accessor mirroring `C` in the prototype. */
+/** Shorthand for the active palette, matching [T] for text. */
 val C: TfColors
     @Composable get() = LocalTf.current

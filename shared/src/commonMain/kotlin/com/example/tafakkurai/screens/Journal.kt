@@ -38,7 +38,6 @@ import com.example.tafakkurai.journal.domain.MAX_JOURNAL_BODY_CHARS
 import com.example.tafakkurai.journal.presentation.JournalUiState
 import com.example.tafakkurai.journal.presentation.JournalViewModel
 import com.example.tafakkurai.prayer.deviceDateKey
-import com.example.tafakkurai.ui.AmbientGlow
 import com.example.tafakkurai.ui.BackBar
 import com.example.tafakkurai.ui.BreathOrb
 import com.example.tafakkurai.ui.Card
@@ -58,6 +57,11 @@ import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSearchField
 import com.example.tafakkurai.ui.components.TfSecondaryButton
 import com.example.tafakkurai.ui.components.TfTextField
+import com.example.tafakkurai.ui.components.TfEmptyState
+import com.example.tafakkurai.ui.components.TfInlineError
+import com.example.tafakkurai.ui.components.TfNoResultsState
+import com.example.tafakkurai.ui.T
+import com.example.tafakkurai.ui.TfSpace
 
 /** One implementation for both the Tafakkur detail route and the legacy Reflect route. */
 @Composable
@@ -112,7 +116,7 @@ fun JournalScreen(
                 item(key = "journal-stats", contentType = "stats") {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         StatTile(
                             state.summary.entryCount.toString(),
@@ -194,10 +198,9 @@ private fun JournalPromptCard(prompt: String, onNext: () -> Unit) {
     val anotherPromptLabel = tr("journal.action.another_prompt")
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(contentAlignment = Alignment.Center) {
-            AmbientGlow(c.accent, opacity = 0.16f)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(13.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             ) {
                 BreathOrb(size = 76, color = c.accent, purple = c.purple)
@@ -214,15 +217,15 @@ private fun JournalPromptCard(prompt: String, onNext: () -> Unit) {
                     Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .heightIn(min = 44.dp)
-                        .border(0.5.dp, c.line, RoundedCornerShape(999.dp))
+                        
                         .then(pressScale(onNext, 0.95f))
                         .semantics {
                             role = Role.Button
                             contentDescription = anotherPromptLabel
                         }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TfIcon("repeat", size = 13, color = c.fg2)
                     TfText(anotherPromptLabel, color = c.fg2, size = 13f)
@@ -279,7 +282,7 @@ private fun JournalComposer(
                                     this.selected = selected
                                     contentDescription = moodLabel
                                 }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             TfText(
@@ -300,29 +303,29 @@ private fun JournalComposer(
             placeholder = tr("journal.write_placeholder"),
             singleLine = false,
             modifier = Modifier
-                .padding(top = 14.dp)
+                .padding(top = 12.dp)
                 .heightIn(min = 128.dp)
                 .semantics { contentDescription = writeA11yLabel },
         )
         TfText(
             tr("journal.characters", state.body.length, MAX_JOURNAL_BODY_CHARS),
             color = c.fg3,
-            size = 11.5f,
-            modifier = Modifier.align(Alignment.End).padding(top = 5.dp),
+            size = 11f,
+            modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
         )
 
         state.feedbackKey?.let { key ->
             TfText(
                 tr(key),
                 color = if (key == "journal.feedback.error" || key == "journal.feedback.empty") c.danger else c.green,
-                size = 12.5f,
-                modifier = Modifier.padding(top = 10.dp),
+                size = 12f,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
 
         Row(
-            Modifier.fillMaxWidth().padding(top = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.isEditing) {
                 TfSecondaryButton(
@@ -344,59 +347,30 @@ private fun JournalComposer(
 
 @Composable
 private fun JournalStorageError(onRetry: () -> Unit) {
-    val c = LocalTf.current
-    Card(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TfIcon("repeat", size = 22, color = c.danger)
-            Column(Modifier.weight(1f)) {
-                TfText(
-                    tr("journal.error.load_title"),
-                    color = c.fg,
-                    size = 16f,
-                    weight = FontWeight.SemiBold,
-                )
-                TfText(
-                    tr("journal.error.load_body"),
-                    color = c.fg2,
-                    size = 13f,
-                    lineHeight = 1.45f,
-                    modifier = Modifier.padding(top = 3.dp),
-                )
-            }
-        }
-        TfSecondaryButton(
-            label = tr("journal.error.retry"),
-            onClick = onRetry,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        )
-    }
+    // The shared error state, not a card of this screen's own: a reader who meets a failure in
+    // the journal and one in the library should meet the same thing twice, worded differently.
+    TfInlineError(
+        message = tr("journal.error.load_title"),
+        modifier = Modifier.padding(horizontal = HPAD.dp),
+        retryLabel = tr("journal.error.retry"),
+        onRetry = onRetry,
+    )
 }
 
 @Composable
 private fun JournalEmptyState(hasQuery: Boolean) {
-    val c = LocalTf.current
-    Card(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            TfIcon("penLine", size = 24, color = c.accent)
-            Column(Modifier.weight(1f)) {
-                TfText(
-                    tr(if (hasQuery) "journal.search.empty_title" else "journal.empty.title"),
-                    color = c.fg,
-                    size = 16f,
-                    weight = FontWeight.SemiBold,
-                )
-                TfText(
-                    tr(if (hasQuery) "journal.search.empty_body" else "journal.empty.body"),
-                    color = c.fg2,
-                    size = 13f,
-                    lineHeight = 1.45f,
-                    modifier = Modifier.padding(top = 3.dp),
-                )
-            }
-        }
+    if (hasQuery) {
+        TfNoResultsState(
+            query = "",
+            title = tr("journal.search.empty_title"),
+            detail = tr("journal.search.empty_body"),
+        )
+    } else {
+        TfEmptyState(
+            title = tr("journal.empty.title"),
+            detail = tr("journal.empty.body"),
+            icon = "penLine",
+        )
     }
 }
 
@@ -412,33 +386,33 @@ private fun JournalEntryCard(
     val strings = LocalStrings.current
     Card(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Date and mood as one quiet line; the mood used to be a coloured pill, which
+            // weighted a passing detail more heavily than the reflection under it.
             TfText(
                 strings.formatJournalDate(entry.entryDate, todayKey),
-                color = c.fg3,
-                size = 12f,
-                family = Fonts.mono,
-                modifier = Modifier.weight(1f),
+                T.footnote,
+                c.labelSecondary,
+                Modifier.weight(1f),
+                maxLines = 1,
             )
-            Pill(tr(entry.mood.titleKey), c.gold, c.gold.soft(0.16f))
+            TfText(tr(entry.mood.titleKey), T.footnote, c.labelSecondary, maxLines = 1)
         }
         TfText(
             tr(entry.prompt.titleKey),
-            color = c.fg,
-            size = 18f,
-            family = Fonts.serif,
-            modifier = Modifier.padding(top = 9.dp),
+            T.readingTitle.copy(fontSize = T.headline.fontSize),
+            c.label,
+            Modifier.padding(top = TfSpace.sm),
         )
         TfText(
             entry.body,
-            color = c.fg2,
-            size = 14f,
-            lineHeight = 1.55f,
+            T.readingBody,
+            c.labelSecondary,
+            Modifier.padding(top = TfSpace.xs),
             maxLines = 8,
-            modifier = Modifier.padding(top = 5.dp),
         )
         if (!readOnly) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 9.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
                 TfIconButton("edit", tr("journal.action.edit_entry"), onEdit)

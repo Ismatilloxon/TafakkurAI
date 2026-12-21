@@ -22,12 +22,12 @@ fun SurfaceBalanceScreen(onBack: () -> Unit) {
         BackBar(tr("surfaces.widget.balance"), onBack)
         ScrollBody {
             if (card == null) EmptyNote(tr("surfaces.signed_out")) else InsetCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionTitle(card.title)
-                    TfText(card.subtitle, color = c.fg2, size = 14f)
+                    TfText(card.subtitle, color = c.fg2, size = 13f)
                     card.items.forEach { item ->
                         Column(Modifier.fillMaxWidth()) {
-                            TfText(item.title, color = c.fg, size = 14f)
+                            TfText(item.title, color = c.fg, size = 13f)
                             if (item.subtitle.isNotBlank()) TfText(item.subtitle, color = c.fg3, size = 12f)
                         }
                     }

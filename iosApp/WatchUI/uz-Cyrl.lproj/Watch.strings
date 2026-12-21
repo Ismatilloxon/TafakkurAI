@@ -1,0 +1,17 @@
+"next" = "Кейинги намоз";
+"next.description" = "Намоз вақти ва унгача қолган вақт.";
+"today" = "Намоз вақтлари";
+"today.description" = "Бугунги беш маҳал намоз вақти.";
+"refresh" = "Намоз вақтларини янгилаш учун iPhone’да TafakkurAI’ни очинг.";
+"error" = "Янгиланмади. iPhone’да TafakkurAI’ни қайта очинг.";
+"summary.refresh" = "Янгилаш учун iPhone’да TafakkurAI’ни очинг.";
+"summary.description" = "TafakkurAI’даги қисқа маълумотлар.";
+"surface.today.title" = "Бугунги режа";
+"surface.quran.title" = "Қуръонни давом эттириш";
+"surface.habits.title" = "Одатлар";
+"surface.dhikr.title" = "Зикр ва азкор";
+"surface.reviews.title" = "Такрорлаш вақти";
+"surface.learning.title" = "Ўқув мақсадлари";
+"surface.journal.title" = "Тафаккур";
+"surface.finance.title" = "Бюджет ва жамғарма";
+"surface.balance.title" = "Кунлик мувозанат";

@@ -35,6 +35,10 @@ import kotlinx.serialization.json.put
 import org.koin.mp.KoinPlatform.getKoin
 import uz.tafakkur.domain.usecase.CreateTrackerEntryUseCase
 import kotlin.math.roundToInt
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfIconButton
+import com.example.tafakkurai.ui.components.TfRowIcon
+import com.example.tafakkurai.ui.components.TfSection
 
 // ── Sleep & rest ─────────────────────────────────────────────────────────────
 //
@@ -131,8 +135,8 @@ private fun ColumnScope.SportSetup(
     val bmi = weight / ((height / 100f) * (height / 100f))
     ScrollBody {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TfText(tr("sport.setup.title"), color = c.fg, size = 24f, weight = FontWeight.Bold, family = Fonts.display)
-            TfText(tr("sport.setup.detail"), color = c.fg2, size = 13.5f, lineHeight = 1.5f)
+            TfText(tr("sport.setup.title"), color = c.fg, size = 22f, weight = FontWeight.Bold)
+            TfText(tr("sport.setup.detail"), color = c.fg2, size = 13f, lineHeight = 1.5f)
         }
         InsetCard {
             Stepper(
@@ -154,7 +158,7 @@ private fun ColumnScope.SportSetup(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Overline(tr("sport.setup.bmi"))
-                    TfText(((bmi * 10).roundToInt() / 10.0).toString(), color = c.fg, size = 30f, weight = FontWeight.Bold, family = Fonts.mono)
+                    TfText(((bmi * 10).roundToInt() / 10.0).toString(), color = c.fg, size = 28f, weight = FontWeight.Bold, family = Fonts.mono)
                 }
                 val (label, col) = when {
                     bmi < 18.5 -> tr("sport.bmi.underweight") to c.warn
@@ -170,9 +174,9 @@ private fun ColumnScope.SportSetup(
             TSPORT_GOALS.forEachIndexed { i, g ->
                 val on = goal == i
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(if (on) c.accent.soft(0.16f) else c.card)
-                        .border(if (on) 1.dp else 0.5.dp, if (on) c.accent else c.sep, RoundedCornerShape(13.dp))
-                        .then(pressScale({ onGoal(i) }, 0.99f)).padding(15.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) c.accent.soft(0.16f) else c.card)
+                        .border(if (on) 1.dp else 0.5.dp, if (on) c.accent else c.sep, RoundedCornerShape(12.dp))
+                        .then(pressScale({ onGoal(i) }, 0.99f)).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TfText(tr("sport.goal.$g"), color = c.fg, size = 15f, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
@@ -208,7 +212,7 @@ private fun StepBtn(onClick: () -> Unit, minus: Boolean, description: String) {
             .then(pressScale(onClick, 0.9f)),
         contentAlignment = Alignment.Center,
     ) {
-        if (minus) Box(Modifier.size(width = 12.dp, height = 2.dp).clip(RoundedCornerShape(1.dp)).background(c.fg2))
+        if (minus) Box(Modifier.size(width = 12.dp, height = 2.dp).clip(RoundedCornerShape(8.dp)).background(c.fg2))
         else TfIcon("plus", size = 16, color = c.fg2)
     }
 }
@@ -250,21 +254,21 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
         }
         // dual rings
         InsetCard(pad = 18) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
                     RingGauge(kcal.toFloat() / kcalGoal, c.named("rose"), c.card3, strokeWidth = 8f, size = 120)
                     RingGauge(mins.toFloat() / minGoal, c.green, c.card3, strokeWidth = 8f, size = 88)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         TfText("$kcal", color = c.fg, size = 22f, weight = FontWeight.Bold, family = Fonts.mono)
-                        TfText(tr("sport.unit.kcal"), color = c.fg3, size = 10f)
+                        TfText(tr("sport.unit.kcal"), color = c.fg3, size = 11f)
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(9.dp).clip(CircleShape).background(c.named("rose")))
                         TfText(tr("sport.summary.kcal", kcal, kcalGoal), color = c.fg2, size = 13f, family = Fonts.mono)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(9.dp).clip(CircleShape).background(c.green))
                         TfText(tr("sport.summary.minutes", mins, minGoal), color = c.fg2, size = 13f, family = Fonts.mono)
                     }
@@ -293,8 +297,8 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
                                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                                             .background(if (on) sp.color.soft(0.18f) else c.card3)
                                             .border(0.5.dp, if (on) sp.color else c.sep, RoundedCornerShape(12.dp))
-                                            .then(pressScale({ pick = TSPORT_TYPES.indexOf(sp) }, 0.96f)).padding(vertical = 11.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
+                                            .then(pressScale({ pick = TSPORT_TYPES.indexOf(sp) }, 0.96f)).padding(vertical = 12.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         TfIcon(sp.icon, size = 19, color = sp.color)
                                         TfText(tr("sport.type.${sp.key}"), color = c.fg2, size = 11f)
@@ -306,14 +310,14 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
                     }
                 }
                 Overline(tr("sport.activity.duration"))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TSPORT_DURATIONS.forEach { d ->
                         val on = dur == d
                         Box(
                             Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) c.accent.soft(0.18f) else c.card3)
-                                .then(pressScale({ dur = d }, 0.95f)).padding(vertical = 10.dp),
+                                .then(pressScale({ dur = d }, 0.95f)).padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center,
-                        ) { TfText(tr("sport.unit.minutes_short", d), color = if (on) c.accent else c.fg2, size = 12.5f, family = Fonts.mono) }
+                        ) { TfText(tr("sport.unit.minutes_short", d), color = if (on) c.accent else c.fg2, size = 12f, family = Fonts.mono) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -348,8 +352,8 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
                                 }
                             }
                         }
-                    }, 0.96f)).padding(horizontal = 18.dp, vertical = 12.dp)) {
-                        TfText(tr("sport.activity.log"), color = Color.White, size = 14.5f, weight = FontWeight.SemiBold)
+                    }, 0.96f)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        TfText(tr("sport.activity.log"), color = Color.White, size = 15f, weight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -357,32 +361,42 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
         // logged today
         if (activities.isEmpty()) EmptyNote(tr("sport.activity.empty"))
         else {
-            SectionTitle(tr("sport.activity.logged_today"))
-            Column(Modifier.padding(horizontal = HPAD.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                activities.forEach { a ->
+            // One list for today's activities. Each row keeps its remove control at the
+            // trailing edge, where the platform puts a row's own action, and the control
+            // carries a description naming the activity it removes.
+            TfSection(
+                header = tr("sport.activity.logged_today"),
+                separatorInset = TfLayout.separatorInsetWithIcon,
+            ) {
+                items(activities) { a ->
                     val activityLabel = tr("sport.type.${a.type.key}")
                     val removeDescription = tr("sport.activity.remove_a11y", activityLabel)
-                    Card(Modifier.fillMaxWidth(), pad = 13) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            IconBadge(a.type.icon, a.type.color, size = 40)
-                            Column(Modifier.weight(1f)) {
-                                TfText(activityLabel, color = c.fg, size = 14.5f, weight = FontWeight.SemiBold)
-                                TfText(
-                                    tr("sport.activity.meta", a.minutes, a.kcal),
-                                    color = c.fg3, size = 12f, family = Fonts.mono,
-                                )
-                            }
-                            Box(Modifier.semantics {
-                                contentDescription = removeDescription
-                            }.then(pressScale({
+                    TfCustomRow(minHeight = TfLayout.rowHeightSubtitle) {
+                        // One tint for every sport. The per-type hexes in the data table
+                        // belong to no palette, so they clash with six of the seven themes.
+                        TfRowIcon(a.type.icon, c.accent)
+                        Spacer(Modifier.width(TfSpace.md))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            TfText(activityLabel, T.body, c.label)
+                            TfText(
+                                tr("sport.activity.meta", a.minutes, a.kcal),
+                                T.footnote,
+                                c.labelSecondary,
+                            )
+                        }
+                        TfIconButton(
+                            icon = "x",
+                            contentDescription = removeDescription,
+                            onClick = {
                                 activity.record(
                                     "sport",
                                     "sport_activity_removed",
                                     buildJsonObject { put("type", a.type.key) },
                                     entityId = a.id,
                                 )
-                            }, 0.9f)).padding(4.dp)) { TfIcon("x", size = 16, color = c.fg3) }
-                        }
+                            },
+                            destructive = true,
+                        )
                     }
                 }
             }
@@ -391,9 +405,9 @@ private fun ColumnScope.SportDashboard(weight: Int, goal: Int, onEditProfile: ()
         Overline(tr("sport.week.overline"), color = c.fg3)
         InsetCard {
             MiniBars(week.map { it.toFloat() }, c.green, c.card3, modifier = Modifier.fillMaxWidth().height(72.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 weekDayIds.forEach {
-                    TfText(tr("weekday.short.$it"), color = c.fg3, size = 10f, family = Fonts.mono)
+                    TfText(tr("weekday.short.$it"), color = c.fg3, size = 11f, family = Fonts.mono)
                 }
             }
         }

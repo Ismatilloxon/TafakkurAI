@@ -63,6 +63,9 @@ final class NativeSurfaceCoordinator {
             lastWidgetContent = encoded
             lastWidgetExpiryMs = snapshot.validUntilMs
             WidgetCenter.shared.reloadAllTimelines()
+            let schedule = PrayerSchedule(language: snapshot.language, zone: TimeZone.current.identifier,
+                                          slots: snapshot.isUsable() ? snapshot.prayerSchedule ?? [] : [])
+            WatchPublisher.shared.publish(schedule, summaries: WatchSummaries(snapshot))
         }
         if reconcileTask == nil {
             reconcileTask = _Concurrency.Task { [weak self] in
@@ -122,8 +125,10 @@ private struct WidgetFingerprint: Encodable {
     let language: String
     let signedIn: Bool
     let cards: [SurfaceCard]
+    let prayerSchedule: [SurfacePrayerSlot]?
     init(snapshot: SurfaceSnapshot) {
         userID = snapshot.userId; date = snapshot.localDate; language = snapshot.language
         signedIn = snapshot.signedIn; cards = snapshot.cards
+        prayerSchedule = snapshot.prayerSchedule
     }
 }

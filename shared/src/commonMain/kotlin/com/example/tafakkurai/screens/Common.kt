@@ -10,25 +10,43 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.components.LocalFloatingTabInset
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared screen scaffolding for the screens/ package. App.kt hosts each screen
-// inside a status-bar-inset Box; tab roots scroll the whole screen, detail
-// screens pin a BackBar above a scrolling body.
+// Shared screen scaffolding for the screens/ package.
+//
+// App.kt hosts each screen inside a status-bar-inset Box; tab roots scroll the
+// whole screen, detail screens pin a BackBar above a scrolling body.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Standard horizontal content inset for cards/sections inside a screen body. */
-val HPAD = 16
+/** Horizontal inset for content a screen places itself, matching the grouped sections. */
+val HPAD = TfLayout.screenMargin.value.toInt()
+
+/**
+ * Space left below a tab root's content.
+ *
+ * Covers the tab bar, the home indicator and the assistant button, so the last row of a list is
+ * reachable rather than sitting under the bar.
+ */
+private const val TAB_ROOT_BOTTOM_PAD = 116
 
 /** Scrolling region that fills the height left under a header row (tab-root screens). */
 @Composable
-fun ColumnScope.ScrollScreen(bottomPad: Int = 116, gap: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+fun ColumnScope.ScrollScreen(
+    bottomPad: Int = TAB_ROOT_BOTTOM_PAD,
+    gap: Int = TfSpace.lg.value.toInt(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = bottomPad.dp),
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(top = TfSpace.sm, bottom = bottomPad.dp + LocalFloatingTabInset.current),
         verticalArrangement = Arrangement.spacedBy(gap.dp),
         content = content,
     )
@@ -36,54 +54,95 @@ fun ColumnScope.ScrollScreen(bottomPad: Int = 116, gap: Int = 16, content: @Comp
 
 /** Scrolling body that fills the height left under a pinned BackBar. */
 @Composable
-fun ColumnScope.ScrollBody(bottomPad: Int = 116, gap: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+fun ColumnScope.ScrollBody(
+    bottomPad: Int = TAB_ROOT_BOTTOM_PAD,
+    gap: Int = TfSpace.lg.value.toInt(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(top = 14.dp, bottom = bottomPad.dp),
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(top = TfSpace.lg, bottom = bottomPad.dp + LocalFloatingTabInset.current),
         verticalArrangement = Arrangement.spacedBy(gap.dp),
         content = content,
     )
 }
 
-/** A card already inset to the standard horizontal padding. */
+/** A content surface already inset to the standard screen margin. */
 @Composable
-fun InsetCard(pad: Int = 16, radius: Int = 16, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = HPAD.dp), pad = pad, radius = radius, onClick = onClick, content = content)
+fun InsetCard(
+    pad: Int = 16,
+    radius: Int = TfRadius.group.value.toInt(),
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = TfLayout.screenMargin),
+        pad = pad,
+        radius = radius,
+        onClick = onClick,
+        content = content,
+    )
 }
 
-/** Colored dot + mono overline — the per-aspect block heading on Today. */
+/**
+ * The per-aspect block heading on Today.
+ *
+ * Plain text in the section-header role. Each block used to carry a coloured dot for its life
+ * dimension, which put six unrelated hues down one scroll and said nothing the label did not
+ * already say; the dimension colours stay where they carry data, in the balance chart.
+ */
 @Composable
-fun AspectHeading(label: String, color: Color) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        Overline(label)
-    }
+fun AspectHeading(label: String) {
+    val c = LocalTf.current
+    TfText(
+        label,
+        T.sectionHeader,
+        c.labelSecondary,
+        Modifier
+            .fillMaxWidth()
+            .padding(
+                start = TfLayout.screenMargin,
+                end = TfLayout.screenMargin,
+                top = TfSpace.xs,
+                bottom = TfSpace.xxs,
+            )
+            .semantics { heading() },
+    )
 }
 
-/** A stat tile for a Row of equal-width metrics. */
+/**
+ * One figure in a row of equal-width metrics.
+ *
+ * The figure is set in the numeric face so a row of them lines up on the decimal, and the label
+ * sits under it in the footnote role. No card of its own: the row is the group.
+ */
 @Composable
 fun RowScope.StatTile(value: String, label: String, color: Color? = null) {
     val c = LocalTf.current
-    Card(Modifier.weight(1f), pad = 14) {
-        TfText(value, color = color ?: c.fg, size = 22f, weight = FontWeight.Bold, family = Fonts.mono)
-        TfText(label, color = c.fg2, size = 12f, modifier = Modifier.padding(top = 3.dp))
+    Column(
+        Modifier.weight(1f).padding(vertical = TfSpace.sm),
+        verticalArrangement = Arrangement.spacedBy(TfSpace.xxs),
+    ) {
+        TfText(value, T.numericLarge.copy(fontSize = T.title3.fontSize), color ?: c.label, maxLines = 1)
+        TfText(label, T.footnote, c.labelSecondary, maxLines = 2)
     }
 }
 
-/** Privacy footer reused on private/on-device screens. */
+/** Privacy note reused on private and on-device screens. */
 @Composable
 fun PrivacyFooter(text: String) {
     val c = LocalTf.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TfLayout.screenMargin + TfLayout.rowInset, vertical = TfSpace.xs),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
     ) {
-        TfIcon("lock", size = 13, color = c.fg3)
-        TfText(text, color = c.fg3, size = 12f, lineHeight = 1.4f)
+        TfIcon("lock", size = 13, color = c.labelTertiary)
+        TfText(text, T.footnote, c.labelSecondary)
     }
 }

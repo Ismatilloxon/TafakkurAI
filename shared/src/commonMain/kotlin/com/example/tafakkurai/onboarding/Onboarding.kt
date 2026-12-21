@@ -83,7 +83,7 @@ val ONB_SLIDES: List<Slide> = listOf(
         art = SlideArt.TILES,
         tiles = listOf(
             AspectTile("languages", "onb.tile.subjects.title", "onb.tile.subjects.subtitle"),
-            AspectTile("sparkles", "onb.tile.ai_lessons.title", "onb.tile.ai_lessons.subtitle"),
+            AspectTile("brain", "onb.tile.ai_lessons.title", "onb.tile.ai_lessons.subtitle"),
             AspectTile("checkCircle", "onb.tile.tests.title", "onb.tile.tests.subtitle"),
             AspectTile("bookmark", "onb.tile.flashcards.title", "onb.tile.flashcards.subtitle"),
         ),

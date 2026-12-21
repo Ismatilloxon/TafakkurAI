@@ -55,6 +55,18 @@ import com.example.tafakkurai.ui.components.TfLoadingState
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSearchField
 import com.example.tafakkurai.ui.components.TfSecondaryButton
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.example.tafakkurai.ui.TfLayout
+import com.example.tafakkurai.ui.TfShapes
+import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfArabicOrnament
+import androidx.compose.ui.graphics.RectangleShape
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfPlainRow
+import com.example.tafakkurai.ui.tfPressableSurface
+import com.example.tafakkurai.ui.T
 
 /** Searchable library of quizzes generated only from exact Qurʼan/Hifz scopes the user started. */
 @Composable
@@ -85,20 +97,17 @@ fun QuranQuizLibraryScreen(
                 item(key = "intro") {
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         TfText(
                             tr("quran.quiz.library.heading"),
-                            color = LocalTf.current.fg,
-                            size = 25f,
-                            weight = FontWeight.Bold,
-                            family = Fonts.display,
+                            T.title2,
+                            LocalTf.current.label,
                         )
                         TfText(
                             tr("quran.quiz.library.detail"),
-                            color = LocalTf.current.fg2,
-                            size = 13f,
-                            lineHeight = 1.5f,
+                            T.subheadline,
+                            LocalTf.current.labelSecondary,
                         )
                     }
                 }
@@ -120,12 +129,29 @@ fun QuranQuizLibraryScreen(
                         )
                     }
                 } else {
-                    items(
+                    itemsIndexed(
                         items = state.goals,
-                        key = QuranQuizGoalUiModel::surahNumber,
-                        contentType = { "surah-quiz" },
-                    ) { goal ->
-                        QuranQuizGoalRow(goal = goal, onClick = { onOpenQuiz(goal.surahNumber) })
+                        key = { _, goal -> goal.surahNumber },
+                        contentType = { _, _ -> "surah-quiz" },
+                    ) { index, goal ->
+                        // One continuous surface for the whole list, the way the platform
+                        // lists things you can open, instead of a card around each surah.
+                        TfPlainRow(
+                            modifier = Modifier
+                                .padding(horizontal = HPAD.dp)
+                                .clip(
+                                    when {
+                                        state.goals.size == 1 -> TfShapes.group
+                                        index == 0 -> TfShapes.groupTop
+                                        index == state.goals.lastIndex -> TfShapes.groupBottom
+                                        else -> RectangleShape
+                                    },
+                                ),
+                            last = index == state.goals.lastIndex,
+                            separatorInset = TfLayout.separatorInsetWithIcon,
+                        ) {
+                            QuranQuizGoalRow(goal = goal, onClick = { onOpenQuiz(goal.surahNumber) })
+                        }
                     }
                 }
                 item(key = "source") {
@@ -140,36 +166,48 @@ fun QuranQuizLibraryScreen(
 private fun QuranQuizGoalRow(goal: QuranQuizGoalUiModel, onClick: () -> Unit) {
     val c = LocalTf.current
     val a11y = tr("quran.quiz.open_a11y", goal.name)
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = HPAD.dp).semantics {
-            role = Role.Button
-            contentDescription = a11y
-        },
-        onClick = onClick,
+    TfCustomRow(
+        modifier = Modifier.tfPressableSurface(
+            onClick = onClick,
+            resting = c.surface,
+            contentDescription = a11y,
+        ),
+        minHeight = TfLayout.rowHeightSubtitle,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(42.dp).clip(CircleShape).background(c.purple.soft(0.15f)),
-                contentAlignment = Alignment.Center,
+        // The surah's number in the glyph slot: it is the one thing that identifies it
+        // unambiguously across translations and transliterations.
+        Box(
+            Modifier.size(29.dp).clip(TfShapes.control).background(c.accent),
+            contentAlignment = Alignment.Center,
+        ) {
+            TfText(goal.surahNumber.toString(), T.caption1, c.onAccent, maxLines = 1)
+        }
+        Spacer(Modifier.width(TfSpace.md))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.sm),
             ) {
-                TfText(goal.surahNumber.toString(), color = c.purple, size = 13f, weight = FontWeight.Bold)
+                TfText(goal.name, T.body, c.label, maxLines = 1)
+                TfArabicOrnament(goal.arabicName, sizeSp = 15f, color = c.labelTertiary)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    TfText(goal.name, color = c.fg, size = 15.5f, weight = FontWeight.SemiBold)
-                    TfText(goal.arabicName, color = c.gold, size = 16f, family = Fonts.serif)
-                }
-                TfText(tr(goal.sourceKey), color = c.fg3, size = 11.5f)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TfSpace.xs),
+            ) {
+                TfText(tr(goal.sourceKey), T.footnote, c.labelSecondary, maxLines = 1)
                 goal.latestAttempt?.let { attempt ->
+                    TfText("·", T.footnote, c.labelQuaternary)
                     TfText(
                         tr("quran.quiz.latest_score", attempt.correct, attempt.total),
-                        color = c.green,
-                        size = 11.5f,
+                        T.footnote,
+                        c.labelSecondary,
+                        maxLines = 1,
                     )
                 }
             }
-            TfIcon("chevronRight", size = 18, color = c.fg3)
         }
+        TfIcon("chevronRight", size = 14, color = c.labelTertiary)
     }
 }
 
@@ -221,7 +259,7 @@ private fun ColumnScope.QuranQuizQuestionContent(
     LazyColumn(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = HPAD.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "progress") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -241,7 +279,7 @@ private fun ColumnScope.QuranQuizQuestionContent(
                 TfText(
                     localized(question.prompt),
                     color = c.fg,
-                    size = 21f,
+                    size = 20f,
                     weight = FontWeight.SemiBold,
                     lineHeight = 1.4f,
                 )
@@ -263,7 +301,7 @@ private fun ColumnScope.QuranQuizQuestionContent(
                     TfText(
                         tr(if (correct) "quran.quiz.answer.correct" else "quran.quiz.answer.incorrect"),
                         color = if (correct) c.green else c.warn,
-                        size = 14f,
+                        size = 13f,
                         weight = FontWeight.Bold,
                     )
                     TfText(
@@ -271,7 +309,7 @@ private fun ColumnScope.QuranQuizQuestionContent(
                         color = c.fg2,
                         size = 13f,
                         lineHeight = 1.5f,
-                        modifier = Modifier.padding(top = 5.dp),
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
@@ -317,9 +355,9 @@ private fun QuranQuizChoice(
     val interaction = if (answered) Modifier else pressScale(onClick, 0.98f)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(if (isAnswer || isWrongSelection) accent.soft(0.12f) else c.card)
-            .border(1.dp, if (isAnswer || isWrongSelection) accent else c.line, RoundedCornerShape(14.dp))
+            .border(1.dp, if (isAnswer || isWrongSelection) accent else c.line, RoundedCornerShape(12.dp))
             .then(interaction)
             .semantics {
                 role = Role.RadioButton
@@ -328,9 +366,9 @@ private fun QuranQuizChoice(
                 contentDescription = text
                 stateDescription = state
             }
-            .padding(horizontal = 15.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(accent.soft(0.14f)),
@@ -338,7 +376,7 @@ private fun QuranQuizChoice(
         ) {
             TfText((index + 1).toString(), color = accent, size = 12f, weight = FontWeight.Bold)
         }
-        TfText(text, color = c.fg, size = 14.5f, modifier = Modifier.weight(1f))
+        TfText(text, color = c.fg, size = 15f, modifier = Modifier.weight(1f))
         if (isAnswer) TfIcon("checkCircle", size = 18, color = c.green)
     }
 }
@@ -357,7 +395,7 @@ private fun ColumnScope.QuranQuizResult(
         else -> "quran.quiz.result.review"
     }
     Column(
-        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
+        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -365,11 +403,11 @@ private fun ColumnScope.QuranQuizResult(
         TfText(
             tr("quran.quiz.result.title"),
             color = c.fg,
-            size = 27f,
+            size = 28f,
             weight = FontWeight.Bold,
             family = Fonts.display,
             align = TextAlign.Center,
-            modifier = Modifier.padding(top = 18.dp),
+            modifier = Modifier.padding(top = 16.dp),
         )
         TfText(
             tr("quran.quiz.result.score", attempt.correct, attempt.total),
@@ -377,12 +415,12 @@ private fun ColumnScope.QuranQuizResult(
             size = 34f,
             weight = FontWeight.Bold,
             family = Fonts.mono,
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
         TfText(
             tr(messageKey),
             color = c.fg2,
-            size = 14f,
+            size = 13f,
             lineHeight = 1.5f,
             align = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
@@ -395,7 +433,7 @@ private fun ColumnScope.QuranQuizResult(
         TfSecondaryButton(
             label = tr("quran.quiz.retry"),
             onClick = onRetry,
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
     }
 }
@@ -405,11 +443,11 @@ private fun SourceNotice(inset: Boolean = true) {
     val c = LocalTf.current
     val modifier = if (inset) Modifier.fillMaxWidth().padding(horizontal = HPAD.dp) else Modifier.fillMaxWidth()
     Card(modifier) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TfIcon("shieldCheck", size = 17, color = c.green)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                TfText(tr("quran.quiz.source.title"), color = c.fg, size = 13.5f, weight = FontWeight.SemiBold)
-                TfText(tr("quran.quiz.source.detail"), color = c.fg3, size = 11.5f, lineHeight = 1.45f)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                TfText(tr("quran.quiz.source.title"), color = c.fg, size = 13f, weight = FontWeight.SemiBold)
+                TfText(tr("quran.quiz.source.detail"), color = c.fg3, size = 11f, lineHeight = 1.45f)
             }
         }
     }

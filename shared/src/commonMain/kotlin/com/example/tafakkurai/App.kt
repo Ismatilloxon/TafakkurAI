@@ -28,6 +28,9 @@ import com.example.tafakkurai.prayer.deviceTimeZoneId
 import com.example.tafakkurai.integration.ActivityIntegrationCoordinator
 import com.example.tafakkurai.journal.presentation.JournalViewModel
 import com.example.tafakkurai.learning.presentation.IslamicStudyViewModel
+import com.example.tafakkurai.scripture.presentation.AyahDetailScreen
+import com.example.tafakkurai.scripture.presentation.HadithDetailScreen
+import com.example.tafakkurai.scripture.presentation.ScriptureViewModel
 import com.example.tafakkurai.learning.presentation.IslamicStudyLibraryScreen
 import com.example.tafakkurai.learning.presentation.IslamicStudyCategoryScreen
 import com.example.tafakkurai.learning.domain.StudyKind
@@ -62,6 +65,7 @@ import com.example.tafakkurai.sleep.ui.SleepStatsScreen
 import com.example.tafakkurai.social.domain.SocialRepository
 import com.example.tafakkurai.settings.presentation.SettingsViewModel
 import com.example.tafakkurai.ui.*
+import com.example.tafakkurai.ui.components.TabScaffold
 import com.example.tafakkurai.ui.components.LocalPlatformBackDispatcher
 import com.example.tafakkurai.ui.components.PlatformBackDispatcher
 import com.example.tafakkurai.ui.components.platformEdgeBackGesture
@@ -83,9 +87,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform.getKoin
-
-/** Tab roots that show the bottom tab bar. */
-private val TAB_ROOTS = listOf("today", "learn", "do", "thoughts", "more")
 
 /** Location retry budget: ~40 × 1.5s ≈ 1 minute for the user to answer the dialog. */
 private const val LOCATION_ATTEMPTS = 40
@@ -361,6 +362,13 @@ fun App() {
         getKoin().get<IslamicStudyViewModel>()
     }
 
+    // One rotation for the whole app. Hoisted rather than created per screen so the verse the
+    // Today card shows is the same one the detail screen opens and the same one both native
+    // widgets were handed — three view models would be three different verses.
+    val scriptureVm: ScriptureViewModel = viewModel(key = "scripture:$sessionEpoch") {
+        getKoin().get<ScriptureViewModel>()
+    }
+
     // Request user location on launch — prayer times are computed from it.
     // The OS permission dialog resolves asynchronously on both platforms, so keep
     // retrying until a fix lands; until then prayer and Fajr-aware sleep planning show their
@@ -495,7 +503,7 @@ fun App() {
         if (route != null) push(route)
     }
 
-    val isTabRoot = top in TAB_ROOTS
+    val isTabRoot = TABS.any { it.first == top }
     val showTab = tweaks.nav == "tabs" && isTabRoot
     // The ayah reader pins its own audio player to the bottom edge — keep the FAB off it.
     // A hifz session pins its grade bar there for the same reason, and is meant to be a
@@ -515,6 +523,7 @@ fun App() {
       // One full-size Box so the global loader + snackbar overlay sits above whichever stage
       // is showing — language picker, onboarding or the main shell.
       Box(Modifier.fillMaxSize()) {
+        var blockingOverlay by remember { mutableStateOf(false) }
         // Language comes before everything: the carousel, the login copy and every screen
         // after them are written in whatever is chosen here, so it cannot be asked later.
         if (deletionPending) {
@@ -557,9 +566,16 @@ fun App() {
         } else Box(Modifier.fillMaxSize().background(colors.bg1)) {
             val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             // Resize above the keyboard; the tab bar would otherwise ride on top of it.
-            Column(Modifier.fillMaxSize().imePadding()) {
+            TabScaffold(
+                active = top,
+                onChange = ::setTab,
+                showTabs = showTab && !imeVisible,
+                covered = sheetOpen || blockingOverlay,
+                showFab = showFab && !imeVisible,
+                onAssistant = { sheetOpen = true },
+            ) {
                 Box(
-                    Modifier.weight(1f).fillMaxWidth()
+                    Modifier.fillMaxSize()
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .platformEdgeBackGesture(
                             enabled = nav.size > 1,
@@ -598,6 +614,7 @@ fun App() {
                                 aiSettingsVm = aiSettingsVm,
                                 quranQuizVm = quranQuizVm,
                                 islamicStudyVm = islamicStudyVm,
+                                scriptureVm = scriptureVm,
                                 languages = languages,
                                 financeStore = financeStore,
                                 socialStore = socialStore,
@@ -627,10 +644,8 @@ fun App() {
                         }
                     }
                 }
-                if (showTab && !imeVisible) TTabBar(active = top, onChange = ::setTab)
             }
 
-            if (showFab && !imeVisible) CompanionFab(onClick = { sheetOpen = true }, raised = showTab)
             CompanionSheet(
                 open = sheetOpen,
                 onClose = { sheetOpen = false },
@@ -639,7 +654,7 @@ fun App() {
         }
 
         // Global loader + snackbar, mounted last so it draws above every screen.
-        GlobalFeedbackHost()
+        GlobalFeedbackHost(onBlockingChange = { blockingOverlay = it })
       }
     }
 }
@@ -658,6 +673,7 @@ private fun ScreenHost(
     aiSettingsVm: com.example.tafakkurai.ai.presentation.LocalAiSettingsViewModel,
     quranQuizVm: QuranQuizViewModel,
     islamicStudyVm: IslamicStudyViewModel,
+    scriptureVm: ScriptureViewModel,
     languages: LanguageStore,
     financeStore: FinanceRepository,
     socialStore: SocialRepository,
@@ -690,6 +706,8 @@ private fun ScreenHost(
             onProfile = { onPush("profile") },
             onOpenPrayer = { onPush("prayer") },
             onOpenQuran = { onPush("quran") },
+            scriptureViewModel = scriptureVm,
+            onOpenScripture = onPush,
         )
         "hub" -> HubScreen(onOpen = onOpenModule, onProfile = { onPush("profile") })
         "profile" -> ProfileScreen(
@@ -818,6 +836,20 @@ private fun ScreenHost(
                     IslamicStudyCategoryScreen(kind, categoryId, islamicStudyVm, onPop)
                 }
             }
+            // Where a verse or hadith widget lands: the exact reference it displayed, which
+            // the rotation may already have moved past.
+            route.startsWith("ayah:") -> AyahDetailScreen(
+                reference = route,
+                viewModel = scriptureVm,
+                onBack = onPop,
+                onOpenSurah = { onPush("surah:$it") },
+            )
+            route.startsWith("hadith:") -> HadithDetailScreen(
+                reference = route,
+                viewModel = scriptureVm,
+                onBack = onPop,
+                onOpenStudy = { onPush(it) },
+            )
             // Qurʼan reader — one route per surah so the back stack restores the right one.
             route.startsWith("surah:") -> {
                 val number = route.removePrefix("surah:").toIntOrNull()
@@ -925,8 +957,11 @@ private fun ScreenHost(
                     sleepViewModel = sleepVm,
                     onOpenModule = onOpenByModule,
                     onCoach = { onPush("coach") },
+                    onProfile = { onPush("profile") },
                     onOpenPrayer = { onPush("prayer") },
                     onOpenQuran = { onPush("quran") },
+                    scriptureViewModel = scriptureVm,
+                    onOpenScripture = onPush,
                 )
             }
         }

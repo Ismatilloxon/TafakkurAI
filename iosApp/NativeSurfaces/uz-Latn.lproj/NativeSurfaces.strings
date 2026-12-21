@@ -28,3 +28,8 @@
 "surface.finance.description" = "Qayd etilgan xarajatlar va maqsadlar jarayoni.";
 "surface.balance.title" = "Kunlik muvozanat";
 "surface.balance.description" = "Hayotning olti yoʻnalishidagi muvozanatingiz.";
+"surface.ayah.title" = "Shu lahza oyati";
+"surface.ayah.description" = "Kun davomida almashib turadigan Qurʼon oyati va uning tarjimasi.";
+"surface.hadith.title" = "Shu lahza hadisi";
+"surface.hadith.description" = "Kun davomida almashib turadigan Sahih al-Buxoriy yoki Sahih Muslim rivoyati.";
+"surface.hadith.scope" = "Koʻrsatilgan saboqning oʻquv xulosasi, toʻliq tarjima yoki fatvo emas.";

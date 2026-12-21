@@ -23,6 +23,10 @@ import com.example.tafakkurai.ui.*
 import com.example.tafakkurai.ui.components.TfActionButton
 import com.example.tafakkurai.ui.components.TfConfirmationDialog
 import com.example.tafakkurai.ui.components.TfTextField
+import com.example.tafakkurai.ui.components.TfCustomRow
+import com.example.tafakkurai.ui.components.TfIconButton
+import com.example.tafakkurai.ui.components.TfSection
+import com.example.tafakkurai.ui.components.TfSectionHeader
 
 /** Real local ledger: no sample portfolio, synthetic growth, or generated advice. */
 @Composable
@@ -59,11 +63,11 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
         ScrollBody {
             if (uiState.loadFailed) {
                 InsetCard {
-                    TfText(tr("finance.load_failed"), color = c.rose, size = 13.5f, lineHeight = 1.45f)
+                    TfText(tr("finance.load_failed"), color = c.rose, size = 13f, lineHeight = 1.45f)
                     TfActionButton(
                         label = tr("common.retry"),
                         onClick = stateHolder::refresh,
-                        modifier = Modifier.padding(top = 10.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
@@ -72,15 +76,15 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                 TfText(
                     formatMoney(snapshot.balanceMinor, snapshot.currencyCode),
                     color = if (snapshot.balanceMinor >= 0) c.fg else c.rose,
-                    size = 32f,
+                    size = 34f,
                     weight = FontWeight.Bold,
                     family = Fonts.mono,
-                    modifier = Modifier.padding(top = 5.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-                TfText(tr("finance.month_balance"), color = c.fg2, size = 12.5f)
+                TfText(tr("finance.month_balance"), color = c.fg2, size = 12f)
                 Row(
                     Modifier.fillMaxWidth().padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     MoneyMetric(
                         tr("finance.income"),
@@ -97,7 +101,7 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                 }
                 Overline(
                     tr("finance.currency"),
-                    modifier = Modifier.padding(top = 16.dp, bottom = 7.dp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                 )
                 Segmented(
                     tabs = SUPPORTED_FINANCE_CURRENCIES.map { it to it },
@@ -108,9 +112,9 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                 TfText(
                     tr("finance.currency_note"),
                     color = c.fg3,
-                    size = 11.5f,
+                    size = 11f,
                     lineHeight = 1.4f,
-                    modifier = Modifier.padding(top = 7.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
 
@@ -153,7 +157,7 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                     TfText(
                         tr(errorKey),
                         color = c.rose,
-                        size = 12.5f,
+                        size = 12f,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -174,70 +178,63 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                         }
                     },
                     enabled = amount.isNotBlank(),
-                    modifier = Modifier.padding(top = 14.dp),
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
 
-            SectionTitle(tr("finance.budgets"))
+            // Budgets as one grouped list. Each row is a category: its name, what has been
+            // spent against it, and the bar underneath. Deleting a budget is a destructive row
+            // action at the trailing edge, not a red word inside the card.
             if (snapshot.categorySpend.isEmpty()) {
-                InsetCard {
-                    TfText(tr("finance.budgets_empty"), color = c.fg2, size = 13.5f, lineHeight = 1.45f)
-                }
-            } else {
+                // Nothing to group yet: the heading and a sentence saying what will appear here,
+                // with no empty surface drawn around the absence.
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(TfSpace.xs),
                 ) {
-                    snapshot.categorySpend.forEach { category ->
+                    TfSectionHeader(tr("finance.budgets"))
+                    TfText(tr("finance.budgets_empty"), T.footnote, c.labelSecondary)
+                }
+            } else {
+                TfSection(header = tr("finance.budgets")) {
+                    items(snapshot.categorySpend) { category ->
                         val definition = FINANCE_CATEGORIES.firstOrNull { it.id == category.categoryId }
                         val budget = monthBudgets.firstOrNull { it.categoryId == category.categoryId }
-                        val color = c.named(definition?.colorKey ?: "gold")
-                        Card(Modifier.fillMaxWidth(), pad = 13) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TfText(
-                                    tr(definition?.titleKey ?: "finance.category.other"),
-                                    color = c.fg,
-                                    size = 14f,
-                                    weight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TfText(
-                                    if (category.budgetMinor == null) {
-                                        formatMoney(category.spentMinor, snapshot.currencyCode)
-                                    } else {
-                                        tr(
-                                            "finance.spent_of_budget",
-                                            formatMoney(category.spentMinor, snapshot.currencyCode),
-                                            formatMoney(category.budgetMinor, snapshot.currencyCode),
-                                        )
-                                    },
-                                    color = c.fg2,
-                                    size = 11.5f,
-                                    family = Fonts.mono,
-                                )
-                            }
-                            category.progress?.let { progress ->
-                                ProgressBar(
-                                    progress.coerceIn(0f, 1f),
-                                    if (progress > 1f) c.rose else color,
-                                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-                                )
-                            }
-                            if (budget != null) {
-                                Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                                        .then(pressScale({ pendingBudgetDelete = budget }, 0.95f)),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    TfIcon("trash", size = 15, color = c.rose)
-                                    TfText(
-                                        tr("finance.delete_budget"),
-                                        color = c.rose,
-                                        size = 12f,
-                                        modifier = Modifier.padding(start = 6.dp),
+                        val title = tr(definition?.titleKey ?: "finance.category.other")
+                        val amount = if (category.budgetMinor == null) {
+                            formatMoney(category.spentMinor, snapshot.currencyCode)
+                        } else {
+                            tr(
+                                "finance.spent_of_budget",
+                                formatMoney(category.spentMinor, snapshot.currencyCode),
+                                formatMoney(category.budgetMinor, snapshot.currencyCode),
+                            )
+                        }
+                        TfCustomRow(minHeight = TfLayout.rowHeightSubtitle) {
+                            Column(
+                                Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(TfSpace.xs),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TfText(title, T.body, c.label, Modifier.weight(1f))
+                                    TfText(amount, T.numeric, c.labelSecondary, maxLines = 1)
+                                }
+                                category.progress?.let { progress ->
+                                    ProgressBar(
+                                        progress.coerceIn(0f, 1f),
+                                        if (progress > 1f) c.destructive else c.accent,
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
+                            }
+                            if (budget != null) {
+                                Spacer(Modifier.width(TfSpace.sm))
+                                TfIconButton(
+                                    icon = "trash",
+                                    contentDescription = tr("finance.delete_budget"),
+                                    onClick = { pendingBudgetDelete = budget },
+                                    destructive = true,
+                                )
                             }
                         }
                     }
@@ -249,7 +246,7 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                     selected = budgetCategoryId,
                     onSelect = { budgetCategoryId = it },
                     categories = FINANCE_CATEGORIES.filter { it.id != "income" },
-                    modifier = Modifier.padding(top = 10.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 TfTextField(
                     value = budgetAmount,
@@ -258,7 +255,7 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                     modifier = Modifier.padding(top = 12.dp),
                 )
                 budgetErrorKey?.let { errorKey ->
-                    TfText(tr(errorKey), color = c.rose, size = 12.5f, modifier = Modifier.padding(top = 8.dp))
+                    TfText(tr(errorKey), color = c.rose, size = 12f, modifier = Modifier.padding(top = 8.dp))
                 }
                 TfActionButton(
                     label = tr("finance.save_budget"),
@@ -279,12 +276,12 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
             SectionTitle(tr("finance.goals"))
             if (goals.isEmpty()) {
                 InsetCard {
-                    TfText(tr("finance.goals_empty"), color = c.fg2, size = 13.5f, lineHeight = 1.45f)
+                    TfText(tr("finance.goals_empty"), color = c.fg2, size = 13f, lineHeight = 1.45f)
                 }
             } else {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = HPAD.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     goals.forEach { goal ->
                         FinanceGoalCard(
@@ -319,16 +316,16 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                     value = goalTitle,
                     onValueChange = { goalTitle = it.take(80); goalErrorKey = null },
                     placeholder = tr("finance.goal.title_hint"),
-                    modifier = Modifier.padding(top = 10.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 TfTextField(
                     value = goalTarget,
                     onValueChange = { goalTarget = it.take(16); goalErrorKey = null },
                     placeholder = tr("finance.goal.target_hint", snapshot.currencyCode),
-                    modifier = Modifier.padding(top = 10.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 goalErrorKey?.let { errorKey ->
-                    TfText(tr(errorKey), color = c.rose, size = 12.5f, modifier = Modifier.padding(top = 8.dp))
+                    TfText(tr(errorKey), color = c.rose, size = 12f, modifier = Modifier.padding(top = 8.dp))
                 }
                 TfActionButton(
                     label = tr("finance.goal.save"),
@@ -352,12 +349,12 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
             SectionTitle(tr("finance.history"))
             historyErrorKey?.let { errorKey ->
                 InsetCard {
-                    TfText(tr(errorKey), color = c.rose, size = 12.5f)
+                    TfText(tr(errorKey), color = c.rose, size = 12f)
                 }
             }
             if (monthEntries.isEmpty()) {
                 InsetCard {
-                    TfText(tr("finance.history_empty"), color = c.fg2, size = 13.5f)
+                    TfText(tr("finance.history_empty"), color = c.fg2, size = 13f)
                 }
             } else {
                 Column(
@@ -385,14 +382,14 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
                             TfText(
                                 tr("finance.more_entries", monthEntries.size - MAX_VISIBLE_ENTRIES),
                                 color = c.accent,
-                                size = 12.5f,
+                                size = 12f,
                                 weight = FontWeight.Medium,
                             )
                             TfIcon(
                                 "chevronDown",
                                 size = 15,
                                 color = c.accent,
-                                modifier = Modifier.padding(start = 5.dp),
+                                modifier = Modifier.padding(start = 4.dp),
                             )
                         }
                     }
@@ -470,9 +467,9 @@ fun FinanceScreen(store: FinanceRepository, onBack: () -> Unit) {
 @Composable
 private fun MoneyMetric(label: String, value: String, color: Color, modifier: Modifier) {
     val c = LocalTf.current
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(color.soft(0.12f)).padding(11.dp)) {
-        TfText(label, color = c.fg2, size = 11.5f)
-        TfText(value, color = color, size = 14f, weight = FontWeight.SemiBold, family = Fonts.mono)
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(color.soft(0.12f)).padding(12.dp)) {
+        TfText(label, color = c.fg2, size = 11f)
+        TfText(value, color = color, size = 13f, weight = FontWeight.SemiBold, family = Fonts.mono)
     }
 }
 
@@ -494,8 +491,8 @@ private fun FinanceGoalCard(
                 size = 40,
                 iconSize = 18,
             )
-            Column(Modifier.weight(1f).padding(start = 11.dp)) {
-                TfText(goal.title, color = c.fg, size = 14.5f, weight = FontWeight.SemiBold, maxLines = 2)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                TfText(goal.title, color = c.fg, size = 15f, weight = FontWeight.SemiBold, maxLines = 2)
                 TfText(
                     tr(
                         "finance.goal.saved_of_target",
@@ -503,7 +500,7 @@ private fun FinanceGoalCard(
                         formatMoney(goal.targetMinor, goal.currencyCode),
                     ),
                     color = c.fg2,
-                    size = 11.5f,
+                    size = 11f,
                     family = Fonts.mono,
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -512,7 +509,7 @@ private fun FinanceGoalCard(
                 TfText(
                     tr("finance.goal.complete"),
                     color = c.green,
-                    size = 11.5f,
+                    size = 11f,
                     weight = FontWeight.SemiBold,
                 )
             }
@@ -520,30 +517,30 @@ private fun FinanceGoalCard(
         ProgressBar(
             value = goal.progress,
             color = if (goal.isComplete) c.green else c.gold,
-            modifier = Modifier.fillMaxWidth().padding(top = 11.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
         if (!goal.isComplete) {
             TfTextField(
                 value = contribution,
                 onValueChange = onContributionChange,
                 placeholder = tr("finance.goal.contribution_hint", goal.currencyCode),
-                modifier = Modifier.padding(top = 11.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
             contributionErrorKey?.let { errorKey ->
-                TfText(tr(errorKey), color = c.rose, size = 12f, modifier = Modifier.padding(top = 7.dp))
+                TfText(tr(errorKey), color = c.rose, size = 12f, modifier = Modifier.padding(top = 8.dp))
             }
             TfActionButton(
                 label = tr("finance.goal.add_contribution"),
                 onClick = onContribute,
                 enabled = contribution.isNotBlank(),
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         } else if (contributionErrorKey != null) {
             TfText(
                 tr(contributionErrorKey),
                 color = c.rose,
                 size = 12f,
-                modifier = Modifier.padding(top = 7.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         Row(
@@ -556,7 +553,7 @@ private fun FinanceGoalCard(
                 tr("finance.goal.delete"),
                 color = c.rose,
                 size = 12f,
-                modifier = Modifier.padding(start = 6.dp),
+                modifier = Modifier.padding(start = 4.dp),
             )
         }
     }
@@ -581,12 +578,12 @@ private fun CategoryPicker(
                     .background(if (active) c.accent.soft(0.18f) else c.card3)
                     .border(0.5.dp, if (active) c.accent else c.sep, RoundedCornerShape(999.dp))
                     .then(pressScale({ onSelect(category.id) }, 0.95f))
-                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfIcon(category.icon, size = 14, color = if (active) c.accent else c.fg3)
-                TfText(tr(category.titleKey), color = if (active) c.accent else c.fg2, size = 12.5f)
+                TfText(tr(category.titleKey), color = if (active) c.accent else c.fg2, size = 12f)
             }
         }
     }
@@ -599,10 +596,10 @@ private fun FinanceEntryRow(entry: FinanceEntry, todayKey: String, onDelete: () 
     val category = FINANCE_CATEGORIES.firstOrNull { it.id == entry.categoryId }
     val income = entry.kind == FinanceEntryKind.INCOME
     Card(Modifier.fillMaxWidth(), pad = 13) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(category?.icon ?: "wallet", c.named(category?.colorKey ?: "gold"), size = 40, iconSize = 18)
             Column(Modifier.weight(1f)) {
-                TfText(tr(category?.titleKey ?: "finance.category.other"), color = c.fg, size = 14f, weight = FontWeight.Medium)
+                TfText(tr(category?.titleKey ?: "finance.category.other"), color = c.fg, size = 13f, weight = FontWeight.Medium)
                 TfText(
                     entry.note.ifBlank { strings.formatJournalDate(entry.entryDate, todayKey) },
                     color = c.fg2,
@@ -625,7 +622,7 @@ private fun FinanceEntryRow(entry: FinanceEntry, todayKey: String, onDelete: () 
             Row(
                 Modifier.heightIn(min = 44.dp).then(pressScale(onDelete, 0.92f)),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TfIcon("trash", size = 15, color = c.rose)
                 TfText(tr("finance.delete_entry"), color = c.rose, size = 12f)
