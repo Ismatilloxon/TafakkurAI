@@ -51,20 +51,50 @@ const (
 	// StrategyMax keeps the greater of two numeric keys. The correct strategy for
 	// absolute counters: an out-of-order replay can never lower a total.
 	StrategyMax Strategy = "max"
+
+	// StrategyStatusClock keeps two last-write-wins clocks inside the payload:
+	// statusChangedAt orders completedAt/deleted and updatedAt orders every other
+	// field. A concurrent content edit from a device that never saw a completion or
+	// soft deletion therefore cannot undo it (see migration 0023).
+	StrategyStatusClock Strategy = "status_clock"
 )
 
 // setPayloadExpr is the SQL fragment that computes the merged payload for a strategy.
 // `es` is the existing row, `excluded` the incoming one.
 //
-// This map is the entire per-strategy surface of the platform. Everything else —
-// validation, batching, idempotency, cursors — is strategy-agnostic.
+// Together with applyGuardExpr and deviceTimeExpr, this is the entire per-strategy
+// surface of the platform. Everything else — validation, batching, idempotency,
+// cursors — is strategy-agnostic.
 var setPayloadExpr = map[Strategy]string{
-	StrategyLWW:       "EXCLUDED.payload",
-	StrategyMerge:     "es.payload || EXCLUDED.payload",
-	StrategyUnion:     "sync_union(es.payload, EXCLUDED.payload)",
-	StrategyIncrement: "sync_increment(es.payload, EXCLUDED.payload)",
-	StrategyMax:       "sync_max(es.payload, EXCLUDED.payload)",
+	StrategyLWW:         "EXCLUDED.payload",
+	StrategyMerge:       "es.payload || EXCLUDED.payload",
+	StrategyUnion:       "sync_union(es.payload, EXCLUDED.payload)",
+	StrategyIncrement:   "sync_increment(es.payload, EXCLUDED.payload)",
+	StrategyMax:         "sync_max(es.payload, EXCLUDED.payload)",
+	StrategyStatusClock: "sync_status_clock(es.payload, EXCLUDED.payload)",
 }
+
+// applyGuardExpr decides whether an incoming event changes an existing row. The default
+// drops events whose device clock predates the stored row (whole-row last-write-wins).
+// A field-clocked row instead merges every non-delete event and is written only when the
+// merge changes something, so an older event still contributes the fields it owns.
+// Hard-delete tombstones keep whole-row ordering for every strategy.
+var applyGuardExpr = map[Strategy]string{
+	StrategyStatusClock: `CASE WHEN EXCLUDED.deleted OR es.deleted
+		THEN EXCLUDED.device_time >= es.device_time
+		ELSE sync_status_clock(es.payload, EXCLUDED.payload) IS DISTINCT FROM es.payload END`,
+}
+
+const defaultApplyGuard = "EXCLUDED.device_time >= es.device_time"
+
+// deviceTimeExpr is the stored row clock after a write. A merged row is as new as the
+// newest contribution; storing an older event's clock would let a stale whole-row write
+// win later.
+var deviceTimeExpr = map[Strategy]string{
+	StrategyStatusClock: "GREATEST(es.device_time, EXCLUDED.device_time)",
+}
+
+const defaultDeviceTime = "EXCLUDED.device_time"
 
 func (s Strategy) valid() bool {
 	_, ok := setPayloadExpr[s]
@@ -259,6 +289,9 @@ func (e *Event) validateActivityEvent() error {
 	// sleep or prayer row; requiring derivation from the instant would reject that fact.
 	if e.Feature == islamicStudyFeature {
 		return e.validateIslamicStudyActivity(activity)
+	}
+	if e.Feature == prayerFeature {
+		return e.validatePrayerActivity(activity)
 	}
 	return nil
 }

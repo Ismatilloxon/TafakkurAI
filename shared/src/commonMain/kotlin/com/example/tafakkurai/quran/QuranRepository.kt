@@ -156,7 +156,7 @@ class RemoteQuranRepository(
                 surahId = surahId,
                 number = n,
                 arabicText = script[n] ?: arabic[n] ?: BundledAyahText.arabicOf(surahId, n),
-                translation = text?.let { if (translation.toUzbekLatin) UzbekLatin.transliterate(it) else it },
+                translation = text?.let { displayTranslation(translation, it) },
                 audioUrl = QuranAudioSource.urlFor(reciter, surahId, n),
             )
         }

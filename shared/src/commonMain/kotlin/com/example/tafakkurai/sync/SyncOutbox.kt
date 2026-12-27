@@ -28,6 +28,9 @@ class SyncOutbox(private val db: TafakkurDb) {
      */
     fun pendingCount(userId: String): Long = q.pendingCount(userId).executeAsOne()
 
+    /** Owned events the server has not acknowledged yet, pending or inflight. */
+    fun undeliveredOwnedCount(): Long = q.undeliveredOwnedCount().executeAsOne()
+
     /**
      * Moves up to [limit] of the oldest pending events into flight and returns them.
      *

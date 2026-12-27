@@ -31,4 +31,19 @@ interface SocialRepository {
     fun setPostLiked(postId: String, liked: Boolean, source: String = "user"): Boolean
     fun setPostBookmarked(postId: String, bookmarked: Boolean, source: String = "user"): Boolean
     fun recordPublished(postId: String, source: String = "user"): Boolean
+
+    /**
+     * Appends the ActivityEvent for a thought interaction the backend accepted. [eventId] is
+     * the command's own id, so replaying the same accepted command records nothing new.
+     */
+    fun recordThoughtInteraction(
+        interaction: ThoughtInteraction,
+        postId: String,
+        entityId: String,
+        eventId: String? = null,
+        localDate: String? = null,
+        timezone: String? = null,
+        occurredAt: Long? = null,
+        source: String = "user",
+    ): Boolean
 }

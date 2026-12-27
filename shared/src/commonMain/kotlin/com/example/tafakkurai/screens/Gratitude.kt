@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import com.example.tafakkurai.gratitude.*
-import com.example.tafakkurai.i18n.Language
 import com.example.tafakkurai.i18n.LocalStrings
 import com.example.tafakkurai.i18n.tr
 import com.example.tafakkurai.prayer.deviceDateKey
@@ -46,7 +45,11 @@ import org.koin.mp.KoinPlatform.getKoin
 import com.example.tafakkurai.ui.components.TfArabicOrnament
 import com.example.tafakkurai.ui.BackBar
 import com.example.tafakkurai.ui.TfSpace
+import com.example.tafakkurai.ui.components.TfBarLayout
+import com.example.tafakkurai.ui.components.TfBarTitle
 import com.example.tafakkurai.ui.components.TfButtonSize
+import com.example.tafakkurai.ui.components.TfFitText
+import com.example.tafakkurai.ui.components.TfFlowRow
 import com.example.tafakkurai.ui.components.TfField
 import com.example.tafakkurai.ui.components.TfFieldKind
 import com.example.tafakkurai.ui.components.TfIconButton
@@ -70,24 +73,10 @@ private fun gratColor(token: String): Color {
 
 private const val GPAD = 16
 
-private fun pluralSuffix(language: Language, count: Int): String = when (language) {
-    Language.ENGLISH -> if (count == 1) "one" else "many"
-    Language.RUSSIAN -> {
-        val mod10 = count % 10
-        val mod100 = count % 100
-        when {
-            mod10 == 1 && mod100 != 11 -> "one"
-            mod10 in 2..4 && mod100 !in 12..14 -> "few"
-            else -> "many"
-        }
-    }
-    Language.UZBEK_LATIN, Language.UZBEK_CYRILLIC -> "many"
-}
-
 @Composable
 private fun gratCount(baseKey: String, count: Int): String {
     val strings = LocalStrings.current
-    return strings.format("$baseKey.${pluralSuffix(strings.language, count)}", count)
+    return strings.formatCount(baseKey, count)
 }
 
 @Composable
@@ -117,7 +106,7 @@ private fun gratRelativeText(entryDate: String, todayKey: String): String {
         diff < 365 -> "gratitude.relative.month" to (diff / 30).toInt()
         else -> "gratitude.relative.year" to (diff / 365).toInt()
     }
-    return strings.format("$baseKey.${pluralSuffix(strings.language, count)}", count)
+    return strings.formatCount(baseKey, count)
 }
 
 // ── small building blocks ────────────────────────────────────────────────────
@@ -679,19 +668,23 @@ private fun GratCompose(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        TfBarLayout(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
+            gap = TfSpace.sm,
+            leading = {
+                TfText(tr("common.cancel"), color = c.fg2, size = 16f, maxLines = 1, modifier = pressScale(onBack, 0.92f))
+            },
+            trailing = {
+                TfText(
+                    tr("common.save"), color = if (hasContent) accent else c.fg4, size = 16f, weight = FontWeight.Bold,
+                    maxLines = 1, modifier = pressScale({ save() }, 0.92f),
+                )
+            },
         ) {
-            TfText(tr("common.cancel"), color = c.fg2, size = 16f, modifier = pressScale(onBack, 0.92f))
-            TfText(
+            TfBarTitle(
                 tr(if (editing == null) "gratitude.composer.new" else "gratitude.composer.edit"),
-                color = c.fg, size = 16f, weight = FontWeight.SemiBold,
-            )
-            TfText(
-                tr("common.save"), color = if (hasContent) accent else c.fg4, size = 16f, weight = FontWeight.Bold,
-                modifier = pressScale({ save() }, 0.92f),
+                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = TfFonts.sans),
+                color = c.fg,
             )
         }
         Column(
@@ -809,9 +802,17 @@ private fun GratCompose(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         MoodFace(m, size = 40, active = on)
-                        TfText(
-                            moodLabel, color = if (on) c.fg else c.fg3, size = 11f,
-                            weight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                        TfFitText(
+                            moodLabel,
+                            style = TextStyle(
+                                fontSize = 11.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                                fontFamily = TfFonts.sans,
+                            ),
+                            color = if (on) c.fg else c.fg3,
+                            align = TextAlign.Center,
+                            maxLines = 2,
+                            minScale = 0.8f,
                         )
                     }
                 }
@@ -819,16 +820,18 @@ private fun GratCompose(
 
             // emotions
             GOverline(tr("gratitude.composer.emotions"), Modifier.padding(top = 20.dp, bottom = 12.dp))
-            GFlowRow(GRAT_EMOTIONS) { tag ->
-                val on = emotions.contains(tag)
-                Box(
-                    Modifier.clip(RoundedCornerShape(999.dp))
-                        .background(if (on) accent.soft(0.16f) else c.card2)
-                        .border(1.dp, if (on) accent else c.sep, RoundedCornerShape(999.dp))
-                        .then(pressScale({ if (on) emotions.remove(tag) else emotions.add(tag) }, 0.94f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = if (on) c.fg else c.fg2, size = 13f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+            TfFlowRow {
+                GRAT_EMOTIONS.forEach { tag ->
+                    val on = emotions.contains(tag)
+                    Box(
+                        Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(if (on) accent.soft(0.16f) else c.card2)
+                            .border(1.dp, if (on) accent else c.sep, RoundedCornerShape(999.dp))
+                            .then(pressScale({ if (on) emotions.remove(tag) else emotions.add(tag) }, 0.94f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = if (on) c.fg else c.fg2, size = 13f, weight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                    }
                 }
             }
 
@@ -903,16 +906,6 @@ private fun GField(
             placeholder = placeholder,
             kind = TfFieldKind.Sentence,
         )
-    }
-}
-
-/** Minimal wrapping row — avoids depending on the experimental FlowRow API. */
-@Composable
-private fun <T> GFlowRow(items: List<T>, perRow: Int = 3, item: @Composable (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { item(it) } }
-        }
     }
 }
 
@@ -1573,12 +1566,13 @@ private fun GratDetail(
             }
             if (entry.emotions.isNotEmpty()) {
                 Box(Modifier.padding(top = 16.dp)) {
-                    GFlowRow(entry.emotions, perRow = 4) { tag ->
-                        Box(
-                            Modifier.clip(RoundedCornerShape(999.dp)).background(c.card2)
-                                
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                        ) { TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = c.fg2, size = 12f) }
+                    TfFlowRow {
+                        entry.emotions.forEach { tag ->
+                            Box(
+                                Modifier.clip(RoundedCornerShape(999.dp)).background(c.card2)
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                            ) { TfText(tr("gratitude.emotion.${tag.lowercase()}"), color = c.fg2, size = 12f) }
+                        }
                     }
                 }
             }

@@ -14,12 +14,11 @@ class PromptBudgetTest {
     @Test
     fun a_whole_chat_prompt_fits_the_smallest_bundled_context_window() {
         Language.entries.forEach { language ->
-            val rules = AiPrompts.chatSystem(language, "", "", "")
             val budget = PromptBudget.chat(
                 language = language,
                 contextTokens = OnDeviceLanguageModel.CONSERVATIVE_CONTEXT_TOKENS,
                 maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
-                fixedCharacters = rules.length,
+                fixedCharacters = AiPrompts.chatFixedCharacters(language, ""),
             )
             val assembled = AiPrompts.chatSystem(
                 language = language,

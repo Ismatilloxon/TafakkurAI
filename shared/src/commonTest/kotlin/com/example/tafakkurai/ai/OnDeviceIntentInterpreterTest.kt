@@ -152,11 +152,31 @@ class OnDeviceIntentInterpreterTest {
     }
 
     @Test
-    fun maximum_chat_input_fits_the_bounded_prompt_and_oversized_input_never_reaches_generation() = runTest {
+    fun a_message_that_fits_the_window_is_classified_and_a_longer_one_is_parsed_instead() = runTest {
         val fixture = Fixture()
-        fixture.interpreter.interpret("x".repeat(4000))
-        fixture.model.requests.single().validate()
-        val tooLarge = fixture.interpreter.interpret("x".repeat(12000))
+        // The classifier shares the chat engine's context window, so what it accepts is what that
+        // window holds, not the privacy ceiling. A longer message is never cut to fit: shortening
+        // a command can turn it into a different command, and this decides whether data changes.
+        val budget = PromptBudget.intentQuestion(
+            language = Language.ENGLISH,
+            contextTokens = OnDeviceLanguageModel.CONSERVATIVE_CONTEXT_TOKENS,
+            maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
+            fixedCharacters = AiPrompts.intentSystem(
+                language = Language.ENGLISH,
+                today = "2026-10-13",
+                tomorrow = "2026-10-14",
+                clockFact = LocalTemporalFacts.parse("x").promptFact,
+                calendarFact = LocalCalendarFacts.parse("x", "2026-10-13").promptFact,
+                recurrenceFact = LocalRecurrenceFacts.parse("x").promptFact,
+            ).length,
+        )
+        assertTrue(budget < 4000, "a 2048-token window cannot hold a 4000-character message")
+        fixture.interpreter.interpret("x".repeat(budget))
+        val sent = fixture.model.requests.single()
+        sent.validate()
+        assertEquals(budget, sent.userPrompt.length)
+
+        val tooLarge = fixture.interpreter.interpret("x".repeat(budget + 1))
         assertEquals(OnDeviceModelStatus.REQUEST_TOO_LARGE, tooLarge.modelStatus)
         assertEquals(1, fixture.model.requests.size)
     }

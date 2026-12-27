@@ -242,6 +242,14 @@ internal object SyncSchema {
         val id = table.primaryKey.joinToString(" || char(31) || ") {
             "COALESCE(CAST(t.\"${it.name}\" AS TEXT), '')"
         }
+        // A table that records its owner never backfills another account's rows into this
+        // one, even if an account-replacement wipe was skipped. Blank = written before any
+        // account was bound, which this account may adopt.
+        val ownerFilter = if (table.columns.any { it.name == OWNER_COLUMN }) {
+            "WHERE COALESCE(t.\"$OWNER_COLUMN\", '') IN (${userId.sqlLiteral()}, '')"
+        } else {
+            ""
+        }
         driver.exec(
             """
             INSERT OR IGNORE INTO syncEvent (
@@ -260,9 +268,13 @@ internal object SyncSchema {
                 (SELECT timezone FROM syncSession WHERE id = 0),
                 'pending', 0, $NOW_MILLIS, $NOW_MILLIS
             FROM "${table.name}" t
+            $ownerFilter
             """.trimIndent(),
         )
     }
+
+    /** Column naming the account that owns a row, by convention (see `task.userId`). */
+    private const val OWNER_COLUMN = "userId"
 }
 
 // ---------------------------------------------------------------------------- raw SQL

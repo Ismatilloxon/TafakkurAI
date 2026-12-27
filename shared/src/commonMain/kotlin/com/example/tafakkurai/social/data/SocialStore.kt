@@ -15,6 +15,7 @@ import com.example.tafakkurai.social.domain.SocialConnection
 import com.example.tafakkurai.social.domain.SocialConnectionSummary
 import com.example.tafakkurai.social.domain.SocialPostPreference
 import com.example.tafakkurai.social.domain.SocialRepository
+import com.example.tafakkurai.social.domain.ThoughtInteraction
 import com.example.tafakkurai.social.domain.normalizeConnectionName
 import com.example.tafakkurai.social.domain.summarizeConnections
 import com.example.tafakkurai.sync.ActivityLog
@@ -234,6 +235,37 @@ class SocialStore(
             ) {
                 put("post_id", postId.take(512))
             }
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun recordThoughtInteraction(
+        interaction: ThoughtInteraction,
+        postId: String,
+        entityId: String,
+        eventId: String?,
+        localDate: String?,
+        timezone: String?,
+        occurredAt: Long?,
+        source: String,
+    ): Boolean {
+        val safePost = postId.trim().take(512)
+        val safeEntity = entityId.trim().take(512)
+        if (safePost.isEmpty() || safeEntity.isEmpty()) return false
+        return runCatching {
+            check(
+                activity.record(
+                    feature = FEATURE,
+                    type = interaction.type,
+                    entityId = safeEntity,
+                    source = source,
+                    eventId = eventId?.takeIf(UUID_PATTERN::matches),
+                    occurredAtOverride = occurredAt,
+                    localDateOverride = localDate,
+                    timezoneOverride = timezone,
+                    properties = buildJsonObject { put("post_id", safePost) },
+                ),
+            ) { "Could not append social ActivityEvent" }
             true
         }.getOrDefault(false)
     }

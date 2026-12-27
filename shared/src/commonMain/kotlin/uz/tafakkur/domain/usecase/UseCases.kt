@@ -102,6 +102,21 @@ class PublishThoughtUseCase(private val repo: FeedRepository) {
 class ToggleLikeUseCase(private val repo: FeedRepository) {
     suspend operator fun invoke(thoughtId: String) = repo.toggleLike(thoughtId)
 }
+class SetRepostUseCase(private val repo: FeedRepository) {
+    suspend operator fun invoke(thoughtId: String, reposted: Boolean, command: uz.tafakkur.domain.model.SocialCommand) =
+        repo.setRepost(thoughtId, reposted, command)
+}
+class GetThoughtCommentsUseCase(private val repo: FeedRepository) {
+    suspend operator fun invoke(thoughtId: String, cursor: String? = null, limit: Int? = null) =
+        repo.comments(thoughtId, cursor, limit)
+}
+class AddThoughtCommentUseCase(private val repo: FeedRepository) {
+    suspend operator fun invoke(thoughtId: String, text: String, command: uz.tafakkur.domain.model.SocialCommand) =
+        repo.addComment(thoughtId, text, command)
+}
+class DeleteThoughtCommentUseCase(private val repo: FeedRepository) {
+    suspend operator fun invoke(thoughtId: String, commentId: String) = repo.deleteComment(thoughtId, commentId)
+}
 
 // ---- Coach ----
 class SendCoachMessageUseCase(private val repo: CoachRepository) {

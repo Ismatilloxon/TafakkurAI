@@ -1,0 +1,70 @@
+{
+  "_note": "Order = store order. platforms: ios -> App Store sets, android -> Google Play set (max 8). capture = shared fallback under captures/ when captures/<locale>/<slug>.png is missing. {braces} = accent text. Play renders eyebrow + headline only (no sub).",
+  "panels": [
+    {"slug": "today",      "accent": "#E0C182", "platforms": ["ios", "android"]},
+    {"slug": "quran",      "accent": "#86CBA2", "platforms": ["ios", "android"]},
+    {"slug": "quran-today-ayah", "accent": "#E0C182", "platforms": ["ios"]},
+    {"slug": "lockscreen", "accent": "#AE90E2", "platforms": ["ios"], "capture": "shared/lockscreen.png"},
+    {"slug": "habits",     "accent": "#828FF7", "platforms": ["ios", "android"]},
+    {"slug": "balance",    "accent": "#68C3D6", "platforms": ["ios", "android"]},
+    {"slug": "progress",   "accent": "#E0C182", "platforms": ["ios", "android"]},
+    {"slug": "gratitude",  "accent": "#AE90E2", "platforms": ["ios", "android"]},
+    {"slug": "quiz",       "accent": "#86CBA2", "platforms": ["ios", "android"]},
+    {"slug": "coach",      "accent": "#828FF7", "platforms": ["ios"]},
+    {"slug": "widgets",    "accent": "#E0C182", "platforms": ["ios"]}
+  ],
+  "copy": {
+    "uz-Latn": {
+      "today":      {"eyebrow": "Bugun",            "headline": "Butun kuningiz {bitta ekranda}",      "sub": "Namoz vaqtlari, reja, odatlar va muvozanat bir joyda"},
+      "quran":      {"eyebrow": "Qurʼon maʼnolari", "headline": "Har kuni {Qurʼonga} yaqinroq",        "sub": "Oyatlarni maʼnosi bilan oʻrganing"},
+      "quran-today-ayah": {"eyebrow": "Shu lahza oyati", "headline": "Kuningiz {oyat bilan} boshlansin", "sub": "Arabcha matn va oʻzbekcha tarjima — manbasi bilan"},
+      "lockscreen": {"eyebrow": "Qulf ekrani",      "headline": "Namozni {hech qachon} unutmang",      "sub": "Oyat, namoz vaqti va hadis qulf ekranida"},
+      "habits":     {"eyebrow": "Odatlar",          "headline": "Yaxshi odat, {kundan-kunga}",         "sub": "Kunlik maqsadlar, ketma-ketlik va eslatmalar"},
+      "balance":    {"eyebrow": "Muvozanat",        "headline": "Hayotingiz {muvozanatda}",            "sub": "Hayotning 6 yoʻnalishi — haqiqiy amallaringiz asosida"},
+      "progress":   {"eyebrow": "Yutuqlar",         "headline": "Har bir amal {qadrlanadi}",           "sub": "Yutuqlar va ketma-ketlik sizni olgʻa undaydi"},
+      "gratitude":  {"eyebrow": "Shukronalik",      "headline": "Shukr qiling, {xotirjam boʻling}",    "sub": "Kunlik shukronalik kundaligi va kayfiyat"},
+      "quiz":       {"eyebrow": "Sura testlari",    "headline": "Oʻqiganingiz {esda qoladi}",          "sub": "Oʻqigan surangiz boʻyicha testlar"},
+      "coach":      {"eyebrow": "AI murabbiy",      "headline": "Shaxsiy murabbiy, {choʻntagingizda}", "sub": "Reja tuzadi va har bir amalni avval sizga koʻrsatadi"},
+      "widgets":    {"eyebrow": "Vidjetlar",        "headline": "Ilovani {ochmasdan}",                 "sub": "Namoz vaqti va kun oyati — vidjetlarda"}
+    },
+    "en": {
+      "today":      {"eyebrow": "Today",            "headline": "Your whole day, {on one screen}",     "sub": "Prayer times, plan, habits and balance in one place"},
+      "quran":      {"eyebrow": "Qur’an meanings",  "headline": "Closer to {the Qur’an}, every day",   "sub": "Learn every ayah with its meaning"},
+      "quran-today-ayah": {"eyebrow": "Verse of the moment", "headline": "Start your day {with a verse}", "sub": "Arabic text and translation, with its source"},
+      "lockscreen": {"eyebrow": "Lock Screen",      "headline": "Never {miss a prayer}",               "sub": "Ayah, prayer time and hadith on your Lock Screen"},
+      "habits":     {"eyebrow": "Habits",           "headline": "Good habits, {day by day}",           "sub": "Daily goals, streaks and reminders"},
+      "balance":    {"eyebrow": "Balance",          "headline": "Your life, {in balance}",             "sub": "Six areas of life, based on what you really do"},
+      "progress":   {"eyebrow": "Achievements",     "headline": "Every step {counts}",                 "sub": "Achievements and streaks that keep you going"},
+      "gratitude":  {"eyebrow": "Gratitude",        "headline": "Give thanks, {find calm}",            "sub": "A daily gratitude journal with mood check-ins"},
+      "quiz":       {"eyebrow": "Surah quizzes",    "headline": "Remember {what you read}",            "sub": "Quizzes on the surahs you studied"},
+      "coach":      {"eyebrow": "AI coach",         "headline": "A personal coach, {in your pocket}",  "sub": "Plans with you and shows every action first"},
+      "widgets":    {"eyebrow": "Widgets",          "headline": "Without {opening the app}",           "sub": "Prayer times and today’s ayah in widgets"}
+    },
+    "ru": {
+      "today":      {"eyebrow": "Сегодня",          "headline": "Весь день {на одном экране}",         "sub": "Время намаза, план, привычки и баланс в одном месте"},
+      "quran":      {"eyebrow": "Смыслы Корана",    "headline": "Каждый день ближе {к Корану}",        "sub": "Изучайте аяты вместе со смыслом"},
+      "quran-today-ayah": {"eyebrow": "Аят мгновения", "headline": "Начните день {с аята}", "sub": "Арабский текст и перевод — с указанием источника"},
+      "lockscreen": {"eyebrow": "Экран блокировки", "headline": "Не пропускайте {намаз}",              "sub": "Аят, время намаза и хадис на экране блокировки"},
+      "habits":     {"eyebrow": "Привычки",         "headline": "Добрые привычки {день за днём}",      "sub": "Ежедневные цели, серии и напоминания"},
+      "balance":    {"eyebrow": "Баланс",           "headline": "Жизнь {в балансе}",                   "sub": "Шесть сфер жизни — по вашим реальным делам"},
+      "progress":   {"eyebrow": "Достижения",       "headline": "Каждый шаг {на счету}",               "sub": "Достижения и серии помогают не сдаваться"},
+      "gratitude":  {"eyebrow": "Благодарность",    "headline": "Благодарность {дарит покой}",         "sub": "Ежедневный дневник благодарности и настроения"},
+      "quiz":       {"eyebrow": "Тесты по сурам",   "headline": "Прочитанное {остаётся в памяти}",     "sub": "Тесты по сурам, которые вы изучили"},
+      "coach":      {"eyebrow": "ИИ-наставник",     "headline": "Личный наставник {всегда рядом}",     "sub": "Помогает с планом и заранее показывает каждое действие"},
+      "widgets":    {"eyebrow": "Виджеты",          "headline": "Не {открывая приложение}",            "sub": "Время намаза и аят дня — в виджетах"}
+    },
+    "uz-Cyrl": {
+      "today":      {"eyebrow": "Бугун",            "headline": "Бутун кунингиз {битта экранда}",      "sub": "Намоз вақтлари, режа, одатлар ва мувозанат бир жойда"},
+      "quran":      {"eyebrow": "Қуръон маънолари", "headline": "Ҳар куни {Қуръонга} яқинроқ",         "sub": "Оятларни маъноси билан ўрганинг"},
+      "quran-today-ayah": {"eyebrow": "Шу лаҳза ояти", "headline": "Кунингиз {оят билан} бошлансин", "sub": "Арабча матн ва ўзбекча таржима — манбаси билан"},
+      "lockscreen": {"eyebrow": "Қулф экрани",      "headline": "Намозни {ҳеч қачон} унутманг",        "sub": "Оят, намоз вақти ва ҳадис қулф экранида"},
+      "habits":     {"eyebrow": "Одатлар",          "headline": "Яхши одат, {кундан-кунга}",           "sub": "Кунлик мақсадлар, кетма-кетлик ва эслатмалар"},
+      "balance":    {"eyebrow": "Мувозанат",        "headline": "Ҳаётингиз {мувозанатда}",             "sub": "Ҳаётнинг 6 йўналиши — ҳақиқий амалларингиз асосида"},
+      "progress":   {"eyebrow": "Ютуқлар",          "headline": "Ҳар бир амал {қадрланади}",           "sub": "Ютуқлар ва кетма-кетлик сизни олға ундайди"},
+      "gratitude":  {"eyebrow": "Шукроналик",       "headline": "Шукр қилинг, {хотиржам бўлинг}",      "sub": "Кунлик шукроналик кундалиги ва кайфият"},
+      "quiz":       {"eyebrow": "Сура тестлари",    "headline": "Ўқиганингиз {эсда қолади}",           "sub": "Ўқиган сурангиз бўйича тестлар"},
+      "coach":      {"eyebrow": "AI мураббий",      "headline": "Шахсий мураббий, {чўнтагингизда}",    "sub": "Режа тузади ва ҳар бир амални аввал сизга кўрсатади"},
+      "widgets":    {"eyebrow": "Виджетлар",        "headline": "Иловани {очмасдан}",                  "sub": "Намоз вақти ва кун ояти — виджетларда"}
+    }
+  }
+}

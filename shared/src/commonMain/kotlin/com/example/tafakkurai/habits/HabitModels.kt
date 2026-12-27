@@ -1,6 +1,7 @@
 package com.example.tafakkurai.habits
 
 import com.example.tafakkurai.spiritual.daysFromCivil
+import com.example.tafakkurai.spiritual.dateKeyOf as civilDateKeyOf
 import com.example.tafakkurai.spiritual.parseDateKey
 
 /**
@@ -316,28 +317,8 @@ private fun floorDiv(a: Long, b: Long): Long {
     return if (a % b != 0L && (a xor b) < 0) q - 1 else q
 }
 
-/**
- * "yyyy-MM-dd" for a day number — the inverse of [daysFromCivil].
- *
- * Howard Hinnant's civil_from_days, the same algorithm `DateKeys.kt` inverts. Written out
- * rather than looped because a loop over years is O(years) and this is called once per
- * cell of a 371-day heatmap.
- */
-fun dateKeyOf(dayNumber: Long): String {
-    val z = dayNumber + 719_468L
-    val era = (if (z >= 0) z else z - 146_096L) / 146_097L
-    val doe = z - era * 146_097L                                  // [0, 146096]
-    val yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365  // [0, 399]
-    val y = yoe + era * 400
-    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)             // [0, 365]
-    val mp = (5 * doy + 2) / 153                                  // [0, 11], Mar = 0
-    val d = doy - (153 * mp + 2) / 5 + 1                          // [1, 31]
-    val m = if (mp < 10) mp + 3 else mp - 9                       // [1, 12]
-    val year = if (m <= 2) y + 1 else y
-    return "$year-${pad2(m.toInt())}-${pad2(d.toInt())}"
-}
-
-private fun pad2(n: Int): String = if (n < 10) "0$n" else "$n"
+/** "yyyy-MM-dd" for a day number — the inverse of [daysFromCivil]; one shared implementation. */
+fun dateKeyOf(dayNumber: Long): String = civilDateKeyOf(dayNumber)
 
 /** Monday-first weekday (0=Mon … 6=Sun). 1970-01-01 was a Thursday, hence the +3. */
 fun weekdayIndexOf(dayNumber: Long): Int = ((dayNumber + 3).mod(7L)).toInt()

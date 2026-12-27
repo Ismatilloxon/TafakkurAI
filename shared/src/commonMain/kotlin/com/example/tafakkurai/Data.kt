@@ -39,6 +39,14 @@ data class SocialPost(
     val comments: Int,
     val tag: String,
     val likedByMe: Boolean = false,
+    /** The thought every interaction addresses: this post, or the original a repost shares. */
+    val targetId: String = id,
+    val reposts: Int = 0,
+    val repostedByMe: Boolean = false,
+    /** Who shared it, when this feed item is a repost; author fields then describe the original. */
+    val repostedBy: String? = null,
+    /** The viewer's own feed item: their thought, or their repost. */
+    val mine: Boolean = false,
 )
 
 /** One calculated prayer time. [min] is the local minute of day. */

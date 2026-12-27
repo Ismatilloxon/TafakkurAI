@@ -59,7 +59,7 @@ internal class SurfaceCommandHandler(private val koin: Koin, private val snapsho
             val store = get<TaskStore>()
             val task = store.byId(command.entityId)
             task != null && task.dueDate == command.localDate && (task.completed ||
-                (task.updatedAt.toString() == command.value && store.setCompleted(task.id, true)))
+                (task.statusChangedAt.toString() == command.value && store.setCompleted(task.id, true)))
         }
         "habit_complete" -> {
             val store = get<HabitStore>()

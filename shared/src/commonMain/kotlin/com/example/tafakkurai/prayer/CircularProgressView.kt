@@ -163,7 +163,7 @@ fun PrayerRingMarkers(
             ) {
                 TfIcon(p.icon, size = if (on) 16 else 14, color = tint)
                 TfText(
-                    p.short,
+                    localizedPrayerName(p.key),
                     color = if (on) c.fg else c.fg3,
                     size = 11f,
                     weight = if (on) FontWeight.SemiBold else FontWeight.Medium,
@@ -195,7 +195,7 @@ fun SalahProgressHero(
     val hasSchedule = ui.currentKey.isNotBlank() && ui.nextKey.isNotBlank()
     val mark = if (hasSchedule) markStore.stateOf(ui.currentKey) else PrayerMark.NONE
     val nextPrayer = if (hasSchedule) localizedPrayerName(ui.nextKey) else ""
-    val countdown = if (hasSchedule) localizedPrayerCountdown(ui.minutesToNext) else ""
+    val countdown = if (hasSchedule) localizedPrayerCountdownIn(ui.minutesToNext) else ""
 
     // Bumped on resume so the ring jumps to the fresh fraction instead of sweeping to catch up.
     var snapEpoch by remember { mutableStateOf(0) }
@@ -240,7 +240,7 @@ fun SalahProgressHero(
                         ui.nextAt, color = c.fg, size = 34f, weight = FontWeight.Bold,
                         family = Fonts.mono, letterSpacing = 1f,
                     )
-                    Pill(tr("prayer.hero.in", countdown), c.accent, c.accent.soft(0.16f))
+                    Pill(countdown, c.accent, c.accent.soft(0.16f))
 
                 // Tap cycles: Complete prayer → Completed (on time) → Jamaat → Complete prayer.
                 val btnColor = if (mark == PrayerMark.NONE) c.gold else c.green
@@ -248,11 +248,13 @@ fun SalahProgressHero(
                     PrayerMark.NONE -> "check"
                     PrayerMark.ONTIME -> "checkCircle"
                     PrayerMark.JAMAAT -> "users"
+                    PrayerMark.QADA -> "repeat"
                 }
                 val btnLabel = when (mark) {
                     PrayerMark.NONE -> tr("prayer.action.complete")
                     PrayerMark.ONTIME -> tr("prayer.state.ontime")
                     PrayerMark.JAMAAT -> tr("prayer.state.jamaat")
+                    PrayerMark.QADA -> tr("prayer.state.qada")
                 }
                 Box(
                     Modifier

@@ -5,11 +5,15 @@ import uz.tafakkur.domain.model.AuthProvider
 import uz.tafakkur.domain.model.AuthSession
 import uz.tafakkur.domain.model.CoachEvent
 import uz.tafakkur.domain.model.CoachHistory
+import uz.tafakkur.domain.model.CommentPage
+import uz.tafakkur.domain.model.CommentResult
 import uz.tafakkur.domain.model.CompleteLessonCommand
 import uz.tafakkur.domain.model.FeedPage
 import uz.tafakkur.domain.model.Gamification
 import uz.tafakkur.domain.model.GoogleLogin
 import uz.tafakkur.domain.model.Lesson
+import uz.tafakkur.domain.model.RepostResult
+import uz.tafakkur.domain.model.SocialCommand
 import uz.tafakkur.domain.model.LessonCompletion
 import uz.tafakkur.domain.model.LikeResult
 import uz.tafakkur.domain.model.Me
@@ -87,6 +91,12 @@ interface FeedRepository {
     suspend fun feed(cursor: String? = null, limit: Int? = null): FeedPage
     suspend fun publish(text: String): SocialPost
     suspend fun toggleLike(thoughtId: String): LikeResult
+    /** Sets, rather than toggles, the viewer's repost so a retry converges. */
+    suspend fun setRepost(thoughtId: String, reposted: Boolean, command: SocialCommand): RepostResult
+    suspend fun comments(thoughtId: String, cursor: String? = null, limit: Int? = null): CommentPage
+    suspend fun addComment(thoughtId: String, text: String, command: SocialCommand): CommentResult
+    /** Returns the thread's remaining comment count. */
+    suspend fun deleteComment(thoughtId: String, commentId: String): Int
 }
 
 interface CoachRepository {

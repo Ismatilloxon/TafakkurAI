@@ -59,6 +59,17 @@ object AiPrompts {
         }
     }
 
+    /**
+     * Everything a chat prompt costs before its evidence and conversation text: the rules, the
+     * section labels and the study index. A budget that counted only the rules overflowed the
+     * window by the length of the labels.
+     */
+    fun chatFixedCharacters(language: Language, studySourceIndex: String): Int =
+        chatSystem(language, PLACEHOLDER, PLACEHOLDER, studySourceIndex).length - 2 * PLACEHOLDER.length
+
+    /** Stands in for a section's text so the label and separators are measured, the text is not. */
+    private const val PLACEHOLDER = "·"
+
     private fun chatRules(language: Language): String = when (language) {
         Language.UZBEK_LATIN -> """
             Sen TafakkurAI'san — qurilmaning ichida ishlaydigan shaxsiy yordamchi.

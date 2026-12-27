@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.i18n.LocalStrings
 import com.example.tafakkurai.i18n.formatJournalDate
 import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.i18n.trCount
 import com.example.tafakkurai.prayer.deviceDateKey
 import com.example.tafakkurai.screens.HPAD
 import com.example.tafakkurai.screens.InsetCard
@@ -450,7 +451,7 @@ fun SleepRoutineScreen(
                             color = c.fg2, size = 13f, lineHeight = 1.45f,
                         )
                         if (phase == RoutinePhase.BEDTIME && vm.routineStreak > 0) {
-                            Pill(tr("sleep.routine.day_streak", vm.routineStreak), c.gold, c.gold.soft(0.16f))
+                            Pill(trCount("sleep.routine.day_streak", vm.routineStreak), c.gold, c.gold.soft(0.16f))
                         }
                     }
                 }

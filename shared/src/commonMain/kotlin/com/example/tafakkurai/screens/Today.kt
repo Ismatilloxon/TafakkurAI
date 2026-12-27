@@ -44,6 +44,7 @@ import com.example.tafakkurai.scripture.presentation.HadithCard
 import com.example.tafakkurai.scripture.presentation.ScriptureUnavailableCard
 import com.example.tafakkurai.scripture.presentation.ScriptureViewModel
 import com.example.tafakkurai.ui.components.TfCollapsingTitle
+import com.example.tafakkurai.ui.components.TfFitText
 import com.example.tafakkurai.ui.components.TfIconButton
 import com.example.tafakkurai.ui.components.TfPlainButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
@@ -53,6 +54,7 @@ import com.example.tafakkurai.i18n.formatHeaderDate
 import com.example.tafakkurai.i18n.formatJournalDate
 import com.example.tafakkurai.i18n.greetingKey
 import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.i18n.trCount
 import com.example.tafakkurai.prayer.currentSecondsOfDay
 import com.example.tafakkurai.prayer.deviceDate
 import com.example.tafakkurai.prayer.localizedPrayerName
@@ -231,22 +233,26 @@ fun TodayScreen(
             trailing = { TodayProfileButton(name, onProfile) },
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TfSpace.xxs)) {
-                TfText(tr("today.bismillah"), T.footnote, c.labelTertiary)
-                TfText(greetingTitle(name), T.title1, c.label, Modifier.semantics { heading() })
+                // The bar action sits above the large title, as on the platform, so a long name or
+                // a long translation of "Customize" never has to share the greeting's line.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TfText(tr("today.bismillah"), T.footnote, c.labelTertiary, Modifier.weight(1f), maxLines = 1)
+                    TfPlainButton(
+                        label = tr(if (customize) "common.done" else "today.customize"),
+                        onClick = {
+                            scrollBehavior.state.heightOffset = 0f
+                            customize = !customize
+                            activity.record(
+                                "today",
+                                if (customize) "dashboard_customization_opened" else "dashboard_customization_closed",
+                            )
+                        },
+                        emphasized = customize,
+                    )
+                }
+                TfFitText(greetingTitle(name), T.title1, c.label, Modifier.semantics { heading() }, minScale = 0.7f)
                 TfText(headerDate(), T.subheadline, c.labelSecondary)
             }
-            TfPlainButton(
-                label = tr(if (customize) "common.done" else "today.customize"),
-                onClick = {
-                    scrollBehavior.state.heightOffset = 0f
-                    customize = !customize
-                    activity.record(
-                        "today",
-                        if (customize) "dashboard_customization_opened" else "dashboard_customization_closed",
-                    )
-                },
-                emphasized = customize,
-            )
         }
 
         if (customize) {
@@ -532,7 +538,7 @@ private fun TodayBlock(
                     }
                     if (untracked > 0) {
                         TfText(
-                            tr("today.balance.untracked", untracked),
+                            trCount("today.balance.untracked", untracked),
                             color = c.fg3, size = 11f, lineHeight = 1.45f,
                         )
                     }
@@ -787,7 +793,8 @@ private fun ConnectedTodayPlan(onOpenModule: (String) -> Unit) {
                     id = "prayer:${prayer.key}:$date",
                     item = DayPlanItem(
                         type = "salah",
-                        name = prayer.name,
+                        // The schedule's own name is the calculator's English label.
+                        name = strings["prayer.name.${prayer.key}"],
                         time = prayer.time,
                         cat = "spiritual",
                         done = mark != PrayerMark.NONE,
@@ -835,12 +842,17 @@ private fun ConnectedTodayPlan(onOpenModule: (String) -> Unit) {
         }
 
         val eventRows = projectedActivities
-            // Prayer and habits already come from their richer source-of-truth rows above.
+            // Today's prayers and habits already come from their richer source-of-truth rows
+            // above. A qazo made up today is not one of those five, so it keeps its own row.
             .filterNot {
-                it.route == "prayer" || it.route == "habits" || it.planKey.startsWith("task:")
+                (it.route == "prayer" && it.titleKey != QADA_PLAN_TITLE) ||
+                    it.route == "habits" || it.planKey.startsWith("task:")
             }
             .map { event ->
-                val title = event.titleArgument?.let { strings.format(event.titleKey, it) }
+                val argument = event.titleArgument?.let { arg ->
+                    if (event.route == "prayer") strings["prayer.name.$arg"] else arg
+                }
+                val title = argument?.let { strings.format(event.titleKey, it) }
                     ?: strings[event.titleKey]
                 ConnectedPlanRow(
                     id = event.id,
@@ -1132,3 +1144,6 @@ private fun TodayHadithBlock(viewModel: ScriptureViewModel, onOpenScripture: (St
         modifier = Modifier.padding(horizontal = TfLayout.screenMargin),
     )
 }
+
+/** Plan title of a qazo made up today; see `sync/ActivityProjection.kt`. */
+private const val QADA_PLAN_TITLE = "today.plan.prayer_qada"

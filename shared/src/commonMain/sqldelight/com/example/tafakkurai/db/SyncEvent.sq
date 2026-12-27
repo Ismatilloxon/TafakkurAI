@@ -107,6 +107,19 @@ SELECT userId FROM syncSession WHERE id = 0;
 pendingCount:
 SELECT count(*) FROM syncEvent WHERE userId = ? AND status = 'pending';
 
+-- Work the backend has not acknowledged, in any state and for any bound account. A local
+-- wipe is safe only at zero. Anonymous rows are excluded: they are never uploaded into an
+-- account by design, so they could otherwise block every future wipe.
+undeliveredOwnedCount:
+SELECT count(*) FROM syncEvent WHERE userId <> '';
+
+-- Delivery state of one source row. No row means the server acknowledged its latest
+-- change; retryCount > 0 means at least one delivery attempt failed and will be retried.
+deliveryState:
+SELECT count(*) AS queued, COALESCE(MAX(retryCount), 0) AS retries
+FROM syncEvent
+WHERE userId = ? AND entity = ? AND entityId = ?;
+
 -- Claim the oldest pending events for this account. Marking them inflight (rather
 -- than reading them in place) means a local change arriving mid-upload creates a NEW
 -- pending row instead of mutating the one being sent.
@@ -174,9 +187,20 @@ WHERE status = 'inflight' AND id = ?
   AND payload IS NULL
   AND dedupeKey IN (SELECT dedupeKey FROM syncEvent WHERE status = 'pending');
 
+-- A row-state event (payload IS NULL) gets a fresh id: its earlier attempt may have been
+-- applied with the response lost, and a later local edit coalesces onto this pending row,
+-- so re-sending the old id with new content would be rejected forever as a reused id.
+-- Row state stays idempotent through the server's per-row merge, not through the id.
+-- Immutable activity facts (inline payload) keep their id: it is their identity.
 requeue:
 UPDATE syncEvent
-SET status = 'pending', retryCount = MIN(retryCount + 1, 63), lastError = ?, updatedAt = ?
+SET status = 'pending', retryCount = MIN(retryCount + 1, 63), lastError = ?, updatedAt = ?,
+    id = CASE WHEN payload IS NULL THEN
+        lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
+        substr(lower(hex(randomblob(2))), 2) || '-' ||
+        substr('89ab', abs(random()) % 4 + 1, 1) ||
+        substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6)))
+    ELSE id END
 WHERE id = ? AND status = 'inflight';
 
 -- Crash recovery, run once at startup: anything left inflight was never acked.
@@ -186,8 +210,17 @@ WHERE status = 'inflight'
   AND payload IS NULL
   AND dedupeKey IN (SELECT dedupeKey FROM syncEvent WHERE status = 'pending');
 
+-- Same id rule as requeue: an interrupted upload may already have been applied.
 recoverInflight:
-UPDATE syncEvent SET status = 'pending', updatedAt = ? WHERE status = 'inflight';
+UPDATE syncEvent
+SET status = 'pending', updatedAt = ?,
+    id = CASE WHEN payload IS NULL THEN
+        lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
+        substr(lower(hex(randomblob(2))), 2) || '-' ||
+        substr('89ab', abs(random()) % 4 + 1, 1) ||
+        substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6)))
+    ELSE id END
+WHERE status = 'inflight';
 
 deleteForUser:
 DELETE FROM syncEvent WHERE userId = ?;

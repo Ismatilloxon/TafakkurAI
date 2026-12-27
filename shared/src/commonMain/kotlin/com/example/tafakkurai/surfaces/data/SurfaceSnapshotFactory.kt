@@ -77,7 +77,7 @@ internal class SurfaceSnapshotFactory(private val koin: Koin) {
 
         val plan = activity.todayPlan(date)
         val taskRows = tasks.onDate(date).map { task -> SurfaceItem(task.id, task.title, task.dueTime, "do", task.completed,
-            if (task.completed) null else action("task_complete", task.id, task.updatedAt.toString())) }
+            if (task.completed) null else action("task_complete", task.id, task.statusChangedAt.toString())) }
         val planRows = taskRows + plan.filter { it.route != "do" && !it.planKey.startsWith("task:") }.map { row ->
             SurfaceItem(row.planKey, row.titleArgument?.let { s.format(row.titleKey, it) } ?: s[row.titleKey],
                 route = validatedSurfaceRoute(row.route) ?: "today", completed = row.completed)

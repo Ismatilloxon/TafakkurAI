@@ -35,6 +35,14 @@ data class BalanceInput(
     /** Prayers marked today, out of five. Jamaat counts for more than alone. */
     val prayersOnTime: Int = 0,
     val prayersInJamaat: Int = 0,
+    /**
+     * The last [RECENT_PRAYER_DAYS] elapsed days that had prayer tracking: how many days that is,
+     * how many prayers are still qazo, and how many qazo were made up. Zero days means there is no
+     * prayer history yet, and the radar then judges prayer on today alone.
+     */
+    val recentPrayerDays: Int = 0,
+    val recentPrayersMissed: Int = 0,
+    val recentPrayersMadeUp: Int = 0,
     /** Today's dhikr count against the user's own target, already 0..1. */
     val dhikrProgress: Float = 0f,
     val dhikrStreak: Int = 0,
@@ -83,8 +91,14 @@ fun computeBalance(input: BalanceInput): List<BalanceScore> {
     val financial = input.financialActivitiesToday?.let { saturate(it, full = DAILY_ACTIVITY_TARGET) }
     val socialActivity = input.socialActivitiesToday?.let { saturate(it, full = DAILY_ACTIVITY_TARGET) } ?: 0f
 
+    // Qazo weighs on the spiritual axis through recent consistency. Without history the whole
+    // prayer weight stays on today, exactly as before, so a new user is not marked down.
+    val consistency = prayerConsistency(input.recentPrayerDays, input.recentPrayersMissed, input.recentPrayersMadeUp)
     val spiritual = weighted(
-        prayer to 0.40f,
+        *listOfNotNull(
+            prayer to (if (consistency == null) 0.40f else 0.26f),
+            consistency?.let { it to 0.14f },
+        ).toTypedArray(),
         input.dhikrProgress.coerceIn(0f, 1f) to 0.18f,
         input.adhkarProgress.coerceIn(0f, 1f) to 0.18f,
         quran to 0.14f,
@@ -148,6 +162,18 @@ private fun prayerScore(onTime: Int, inJamaat: Int): Float {
 }
 
 /**
+ * Share of recent obligatory prayers that were not left as qazo. A qazo that was made up earns
+ * back most, not all, of its place; an outstanding one earns nothing. Null without history.
+ */
+internal fun prayerConsistency(days: Int, missed: Int, madeUp: Int): Float? {
+    if (days <= 0) return null
+    val owed = days * 5f
+    val outstanding = missed.coerceIn(0, days * 5)
+    val recovered = madeUp.coerceIn(0, days * 5 - outstanding)
+    return ((owed - outstanding - recovered * (1f - MADE_UP_CREDIT)) / owed).coerceIn(0f, 1f)
+}
+
+/**
  * Diminishing returns: half of [full] already reads about 71, and going past [full] cannot
  * push an axis above 100.
  */
@@ -172,6 +198,7 @@ private fun evidenceBoost(base: Float, evidence: Float, influence: Float): Float
 private fun spiritualDetail(input: BalanceInput): String {
     val prayers = input.prayersOnTime + input.prayersInJamaat
     return "$prayers of 5 prayers marked today · dhikr ${(input.dhikrProgress * 100).toInt()}%" +
+        (if (input.recentPrayerDays > 0) " · ${input.recentPrayersMissed} qazo in the last ${input.recentPrayerDays} days" else "") +
         " · adhkar ${(input.adhkarProgress * 100).toInt()}% · ${input.ayahsRead} ayahs read" +
         (input.spiritualActivitiesToday?.takeIf { it > 0 }
             ?.let { " · $it connected spiritual activities today" }
@@ -188,6 +215,12 @@ private fun gratitudeDetail(input: BalanceInput): String = when {
     else -> "${input.gratitudeDaysThisWeek} of the last 7 days journalled" +
         if (input.gratitudeStreak > 1) " · ${input.gratitudeStreak}-day streak" else ""
 }
+
+/** Elapsed days of prayer history the spiritual axis looks back over. */
+const val RECENT_PRAYER_DAYS = 7
+
+/** A qazo made up later earns back this share of an on-time prayer's place. */
+private const val MADE_UP_CREDIT = 0.6f
 
 /** Reading this many ayahs reads as a full Qurʼan dimension. */
 private const val QURAN_AYAH_TARGET = 300

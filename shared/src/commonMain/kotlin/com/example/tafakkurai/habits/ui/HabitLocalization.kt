@@ -5,6 +5,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import com.example.tafakkurai.habits.MONTH_SHORT_KEYS
 import com.example.tafakkurai.habits.dayNumberOfKey
 import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.i18n.trCount
 import com.example.tafakkurai.spiritual.parseDateKey
 
 @Composable
@@ -30,6 +31,10 @@ internal fun localizedHabitMonth(year: Int, month: Int): String =
 
 @Composable
 @ReadOnlyComposable
-internal fun habitDays(count: Int): String =
-    tr(if (count == 1) "habits.unit.day.one" else "habits.unit.day.other", count)
+internal fun habitDays(count: Int): String = trCount("habits.unit.day", count)
+
+/** The unit beside a day count shown as a separate number ("3" + "дня"); agrees with [count]. */
+@Composable
+@ReadOnlyComposable
+internal fun habitDaysUnit(count: Int): String = trCount("habits.unit.days", count)
 

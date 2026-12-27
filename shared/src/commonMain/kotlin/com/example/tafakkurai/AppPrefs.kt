@@ -50,4 +50,7 @@ object AppPrefs {
     /** Device-level, versioned order of the visible Today dashboard blocks. */
     const val TODAY_DASHBOARD_ORDER = "today.dashboard.order"
 
+    /** Device-level: the launch screen's last line, so the next launch picks another activity. */
+    const val LAUNCH_LAST_MOTIVATION = "launch.lastMotivation"
+
 }

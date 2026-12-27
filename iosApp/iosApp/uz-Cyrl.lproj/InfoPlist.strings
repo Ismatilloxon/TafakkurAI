@@ -4,5 +4,6 @@
 "NSLocationWhenInUseUsageDescription" = "TafakkurAI шаҳарингиздаги намоз вақтларини ҳисоблаш учун жойлашувингиздан фойдаланади.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI шаҳарингиздаги намоз вақтларини ҳисоблаш учун жойлашувингиздан фойдаланади.";
 "NSPhotoLibraryUsageDescription" = "Профил расмини ўрнатишингиз учун TafakkurAI суратларингизга кириш сўрайди.";
+"NSCameraUsageDescription" = "Карточка яратиш учун саҳифани суратга олганингизда TafakkurAI камерадан фойдаланади.";
 "NSLocalNetworkUsageDescription" = "TafakkurAI маҳаллий тармоғингиздаги дастурлаш серверига уланади.";
 "NSHealthShareUsageDescription" = "Apple Health’ни улашни танласангиз, TafakkurAI уйқу тарихи, тикланиш ва шахсий режангизни кўрсатиш учун уйқу ёзувларини ўқийди.";

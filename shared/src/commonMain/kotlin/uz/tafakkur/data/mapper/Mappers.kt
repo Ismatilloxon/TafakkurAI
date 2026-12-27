@@ -66,7 +66,7 @@ fun PrayerTimesResponseDto.toDomain() = PrayerTimes(
     next = next.toDomain(),
 )
 
-fun SocialPostDto.toDomain() = SocialPost(
+fun SocialPostDto.toDomain(): SocialPost = SocialPost(
     id = id,
     text = text,
     authorId = authorId,
@@ -76,8 +76,28 @@ fun SocialPostDto.toDomain() = SocialPost(
     likeCount = likeCount,
     likedByMe = likedByMe,
     createdAt = createdAt,
+    commentCount = commentCount,
+    repostCount = repostCount,
+    repostedByMe = repostedByMe,
+    mine = mine,
+    repostOf = repostOf?.toDomain(),
 )
 fun FeedPageDto.toDomain() = FeedPage(posts.map { it.toDomain() }, nextCursor)
+
+fun uz.tafakkur.data.dto.CommentDto.toDomain() = uz.tafakkur.domain.model.ThoughtComment(
+    id = id,
+    thoughtId = thoughtId,
+    text = text,
+    authorId = authorId,
+    authorName = authorName,
+    authorHandle = authorHandle,
+    authorPhotoUrl = authorPhotoUrl,
+    createdAt = createdAt,
+    mine = mine,
+    canDelete = canDelete,
+)
+fun uz.tafakkur.data.dto.CommentPageDto.toDomain() =
+    uz.tafakkur.domain.model.CommentPage(comments.map { it.toDomain() }, nextCursor)
 
 fun CoachMessageDto.toDomain() = CoachMessage(id, role, content, createdAt)
 fun CoachHistoryDto.toDomain() = CoachHistory(conversationId, messages.map { it.toDomain() }, nextCursor)

@@ -8,6 +8,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
 import kotlin.test.*
+import uz.tafakkur.core.feedback.SnackbarController
+import uz.tafakkur.core.feedback.SnackbarMessage
+import uz.tafakkur.core.feedback.SnackbarType
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -33,6 +36,30 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(1, navigations)
         assertFalse(vm.state.signOutFailed)
+    }
+
+    @Test
+    fun keptUnsyncedWorkIsAnnouncedAndStillSignsOut() = runTest {
+        val shown = mutableListOf<Pair<SnackbarType, String?>>()
+        val notices = object : SnackbarController {
+            override val current = MutableStateFlow<SnackbarMessage?>(null)
+            override fun show(type: SnackbarType, textKey: String?, text: String?, durationMs: Long) {
+                shown += type to textKey
+            }
+            override fun dismiss(id: Long) = Unit
+        }
+        var navigations = 0
+        val vm = viewModel(signOutResult = SignOutResult.KEPT_UNSYNCED, notices = notices) {}
+        vm.signOut { navigations++ }
+        advanceUntilIdle()
+        assertEquals(1, navigations)
+        assertEquals(listOf<Pair<SnackbarType, String?>>(SnackbarType.WARNING to "settings.signout.unsynced_kept"), shown)
+
+        val cleared = viewModel(notices = notices) {}
+        cleared.signOut { navigations++ }
+        advanceUntilIdle()
+        assertEquals(2, navigations)
+        assertEquals(1, shown.size, "a confirmed wipe must not warn")
     }
 
     @Test
@@ -94,6 +121,8 @@ class SettingsViewModelTest {
         deletion: SettingsDeletionGateway? = null,
         onSync: () -> Unit = {},
         onPrivacy: (Boolean) -> Unit = {},
+        signOutResult: SignOutResult = SignOutResult.CLEARED,
+        notices: SnackbarController? = null,
         signOut: suspend () -> Unit,
     ): SettingsViewModel {
         val repository = object : SettingsRepository {
@@ -105,12 +134,15 @@ class SettingsViewModelTest {
             override fun syncNow() = onSync()
         }
         val account = object : SettingsAccountGateway {
-            override suspend fun signOut() = signOut.invoke()
+            override suspend fun signOut(): SignOutResult {
+                signOut.invoke()
+                return signOutResult
+            }
         }
         return SettingsViewModel(
             GetSettingsUseCase(repository), SetCloudConversationUseCase(repository),
             ObserveSettingsSyncUseCase(sync), SyncSettingsNowUseCase(sync),
-            SignOutSettingsUseCase(account), deletion,
+            SignOutSettingsUseCase(account), deletion, notices,
         )
     }
 }

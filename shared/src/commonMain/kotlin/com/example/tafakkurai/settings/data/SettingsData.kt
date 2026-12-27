@@ -7,7 +7,9 @@ import com.example.tafakkurai.settings.domain.SettingsPreferences
 import com.example.tafakkurai.settings.domain.SettingsRepository
 import com.example.tafakkurai.settings.domain.SettingsSyncGateway
 import com.example.tafakkurai.settings.domain.SettingsSyncStatus
+import com.example.tafakkurai.settings.domain.SignOutResult
 import com.example.tafakkurai.spiritual.PrefPersistence
+import com.example.tafakkurai.sync.SignOutOutcome
 import com.example.tafakkurai.sync.SyncEngine
 import com.example.tafakkurai.sync.SyncOutcome
 import com.example.tafakkurai.sync.SyncScheduler
@@ -68,8 +70,10 @@ class SchedulerSettingsSyncGateway(
 
 /**
  * Shared-device sign-out implementation. It uploads best-effort while credentials still exist,
- * wipes every local account table, detaches capture, revokes/clears tokens, and finally restores
- * only device-level language/install preferences. Feature data is never restored.
+ * wipes every local account table once the backend has acknowledged every change, detaches
+ * capture, revokes/clears tokens, and finally restores only device-level language/install
+ * preferences. Feature data is never restored. If any change is still unacknowledged the wipe
+ * is skipped and the rows stay quarantined for their recorded owner ([SignOutResult.KEPT_UNSYNCED]).
  */
 class PrivateAccountGateway(
     private val logout: LogoutUseCase,
@@ -97,7 +101,7 @@ class PrivateAccountGateway(
         memoryResetter.reloadFromEmptyDatabase()
     }
 
-    override suspend fun signOut() {
+    override suspend fun signOut(): SignOutResult {
         val language = preferences.get(AppPrefs.LANGUAGE)
         val installMarker = preferences.get(AppPrefs.INSTALL_MARKER) ?: "1"
         val onboardingSeen = preferences.get(AppPrefs.ONBOARDING_SEEN)
@@ -105,6 +109,7 @@ class PrivateAccountGateway(
             preferences.get(key)?.let { key to it }
         }
         var wipeFailure: Throwable? = null
+        var result = SignOutResult.CLEARED
 
         try {
             if (com.example.tafakkurai.LocalOnlyMode.enabled) {
@@ -115,7 +120,8 @@ class PrivateAccountGateway(
                 syncEngine.detach(clearAccountQueue = true)
                 tokens.clear()
             } else {
-                syncEngine.signOut(wipeLocal = true, revokeRemoteSession = { logout() })
+                val outcome = syncEngine.signOut(wipeLocal = true, revokeRemoteSession = { logout() })
+                if (outcome is SignOutOutcome.RetainedUndelivered) result = SignOutResult.KEPT_UNSYNCED
             }
         } catch (failure: Throwable) {
             wipeFailure = failure
@@ -136,10 +142,13 @@ class PrivateAccountGateway(
             onboardingSeen?.let { preferences.put(AppPrefs.ONBOARDING_SEEN, it) }
             devicePreferences.forEach { (key, value) -> preferences.put(key, value) }
             preferences.remove(AppPrefs.DISPLAY_NAME)
-            preferences.remove(AppPrefs.USER_ID)
+            // Retained rows stay owned: the recorded account id lets the same account resume
+            // them on sign-in, and makes any other account ask before replacing them.
+            if (result == SignOutResult.CLEARED) preferences.remove(AppPrefs.USER_ID)
         }
 
         wipeFailure?.let { throw it }
+        return result
     }
 
     private companion object {

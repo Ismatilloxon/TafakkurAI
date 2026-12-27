@@ -94,7 +94,7 @@ class LocalGroundedResponder(
             language = locale,
             contextTokens = model.contextTokens(locale.code),
             maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
-            fixedCharacters = AiPrompts.chatSystem(locale, "", "", "").length + studySourceIndex.length,
+            fixedCharacters = AiPrompts.chatFixedCharacters(locale, studySourceIndex),
         )
         val conversation = recentConversation(question, budget.conversation)
         val request = OnDeviceGenerationRequest(

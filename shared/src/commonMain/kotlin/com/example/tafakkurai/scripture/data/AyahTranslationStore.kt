@@ -3,7 +3,7 @@ package com.example.tafakkurai.scripture.data
 import com.example.tafakkurai.db.TafakkurDb
 import com.example.tafakkurai.flashcards.epochMillis
 import com.example.tafakkurai.quran.TranslationEdition
-import com.example.tafakkurai.quran.UzbekLatin
+import com.example.tafakkurai.quran.displayTranslation
 import com.example.tafakkurai.quran.ayahCountOf
 import com.example.tafakkurai.quran.withoutLeadingBasmala
 import io.ktor.client.HttpClient
@@ -50,7 +50,7 @@ class AyahTranslationStore(
             .executeAsOneOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: return null
-        return if (edition.toUzbekLatin) UzbekLatin.transliterate(text) else text
+        return displayTranslation(edition, text)
     }
 
     /** Every ayah this edition can be shown with offline, as rotation references. */

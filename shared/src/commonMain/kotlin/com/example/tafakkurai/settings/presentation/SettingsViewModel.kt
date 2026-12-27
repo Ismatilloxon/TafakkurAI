@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.tafakkurai.settings.domain.SignOutResult
+import uz.tafakkur.core.feedback.SnackbarController
+import uz.tafakkur.core.feedback.SnackbarType
 
 data class SettingsUiState(
     val cloudConversationEnabled: Boolean = false,
@@ -30,6 +33,7 @@ class SettingsViewModel(
     private val syncNow: SyncSettingsNowUseCase,
     private val signOut: SignOutSettingsUseCase,
     private val deletion: SettingsDeletionGateway? = null,
+    private val notices: SnackbarController? = null,
 ) : ViewModel() {
     var state by mutableStateOf(
         SettingsUiState(cloudConversationEnabled = getSettings().cloudConversationEnabled),
@@ -52,7 +56,13 @@ class SettingsViewModel(
         state = state.copy(signingOut = true, signOutFailed = false)
         viewModelScope.launch {
             runCatching { signOut() }
-                .onSuccess { onSuccess() }
+                .onSuccess { result ->
+                    // App-wide snackbar: it must survive the navigation to the sign-in screen.
+                    if (result == SignOutResult.KEPT_UNSYNCED) {
+                        notices?.show(SnackbarType.WARNING, textKey = "settings.signout.unsynced_kept")
+                    }
+                    onSuccess()
+                }
                 .onFailure { state = state.copy(signingOut = false, signOutFailed = true) }
         }
     }

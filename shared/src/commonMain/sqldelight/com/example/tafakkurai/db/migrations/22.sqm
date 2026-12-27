@@ -1,0 +1,9 @@
+-- Tasks: owner provenance and an independent lifecycle clock.
+--
+-- updatedAt now orders content edits only; statusChangedAt orders completion and soft
+-- deletion. The backend's 'status_clock' policy merges the two independently, so a
+-- concurrent rename on another device can no longer undo an offline completion.
+-- Existing rows last changed their status no later than their last write.
+ALTER TABLE task ADD COLUMN userId TEXT NOT NULL DEFAULT '';
+ALTER TABLE task ADD COLUMN statusChangedAt INTEGER NOT NULL DEFAULT 0;
+UPDATE task SET statusChangedAt = updatedAt;

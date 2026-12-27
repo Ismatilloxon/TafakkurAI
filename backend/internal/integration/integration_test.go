@@ -6,8 +6,14 @@ package integration
 
 import (
 	"context"
+	"net/url"
+	"os"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -25,6 +31,12 @@ import (
 func setup(t *testing.T) (*pgxpool.Pool, func()) {
 	t.Helper()
 	ctx := context.Background()
+
+	// Without Docker, point TAFAKKUR_TEST_ADMIN_DATABASE_URL at a local server whose
+	// role may CREATE DATABASE. Each setup still gets its own empty database.
+	if admin := os.Getenv("TAFAKKUR_TEST_ADMIN_DATABASE_URL"); admin != "" {
+		return setupLocal(t, admin)
+	}
 
 	pgC, err := postgres.Run(ctx, "postgres:16-alpine",
 		postgres.WithDatabase("tafakkur"),
@@ -53,6 +65,36 @@ func setup(t *testing.T) (*pgxpool.Pool, func()) {
 	return pool, func() {
 		pool.Close()
 		_ = pgC.Terminate(ctx)
+	}
+}
+
+func setupLocal(t *testing.T, adminDSN string) (*pgxpool.Pool, func()) {
+	t.Helper()
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, adminDSN)
+	if err != nil {
+		t.Fatalf("connect admin: %v", err)
+	}
+	name := "tafakkur_it_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatalf("create database: %v", err)
+	}
+	dsn, err := url.Parse(adminDSN)
+	if err != nil {
+		t.Fatalf("parse admin dsn: %v", err)
+	}
+	dsn.Path = "/" + name
+	pool, err := platform.NewPool(ctx, dsn.String())
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	if err := platform.RunMigrations(ctx, pool, "../../migrations"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	return pool, func() {
+		pool.Close()
+		_, _ = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+		_ = admin.Close(ctx)
 	}
 }
 
@@ -110,7 +152,7 @@ func TestAuthUpsertProfileFeedCoach(t *testing.T) {
 		t.Fatalf("author name = %q, want %q", post.AuthorName, "Aisha R.")
 	}
 
-	page, err := feedSvc.Feed(ctx, acc.User.ID, "", 10)
+	page, err := feedSvc.Feed(ctx, acc.User.ID, "", 10, false)
 	if err != nil {
 		t.Fatalf("feed: %v", err)
 	}

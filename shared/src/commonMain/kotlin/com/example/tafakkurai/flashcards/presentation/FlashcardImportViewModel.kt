@@ -13,6 +13,7 @@ import com.example.tafakkurai.flashcards.importing.FlashcardSourceReader
 import com.example.tafakkurai.flashcards.importing.ImportDraft
 import com.example.tafakkurai.flashcards.importing.ImportSource
 import com.example.tafakkurai.flashcards.importing.PdfOpenResult
+import com.example.tafakkurai.flashcards.importing.PhotoPickResult
 import com.example.tafakkurai.flashcards.importing.SpreadsheetIssue
 import com.example.tafakkurai.flashcards.importing.SpreadsheetMapping
 import com.example.tafakkurai.flashcards.importing.SpreadsheetPreview
@@ -68,6 +69,9 @@ data class DraftRow(val key: Int, val front: String, val back: String, val note:
     val complete: Boolean get() = front.isNotBlank() && back.isNotBlank()
 }
 
+/** Error key for refused camera access; the banner then offers system Settings. */
+const val CAMERA_DENIED_KEY = "flashcards.import.camera.denied"
+
 data class FlashcardImportState(
     val source: ImportSource? = null,
     val busy: Boolean = false,
@@ -82,6 +86,9 @@ data class FlashcardImportState(
     val created: Int? = null,
     val skipped: Int = 0,
 ) {
+    /** Camera access was refused; only system Settings can change that. */
+    val errorOpensSettings: Boolean get() = errorKey == CAMERA_DENIED_KEY
+
     val selectedComplete: Int get() = drafts.count { it.selected && it.complete }
     val selectedIncomplete: Int get() = drafts.count { it.selected && !it.complete }
     val edited: Boolean get() = drafts.isNotEmpty() || sheet.sheets.isNotEmpty() || pdf.bytes != null || image.scanned
@@ -91,6 +98,7 @@ sealed interface FlashcardImportEvent {
     data class Begin(val source: ImportSource) : FlashcardImportEvent
     data class Picked(val result: DocumentPickResult) : FlashcardImportEvent
     data class PickedImage(val bytes: ByteArray?) : FlashcardImportEvent
+    data class PhotoPicked(val result: PhotoPickResult) : FlashcardImportEvent
     data class ChooseSheet(val index: Int) : FlashcardImportEvent
     data class CycleRole(val column: Int) : FlashcardImportEvent
     data class Header(val on: Boolean) : FlashcardImportEvent
@@ -130,6 +138,7 @@ class FlashcardImportViewModel(
             }
             is FlashcardImportEvent.Picked -> picked(event.result)
             is FlashcardImportEvent.PickedImage -> event.bytes?.let { scanImage("", it) }
+            is FlashcardImportEvent.PhotoPicked -> photoPicked(event.result)
             is FlashcardImportEvent.ChooseSheet -> state.sheet.sheets.getOrNull(event.index)?.let { sheet ->
                 val header = SpreadsheetMapping.looksLikeHeader(sheet)
                 updateSheet(state.sheet.copy(sheetIndex = event.index, hasHeader = header, roles = SpreadsheetMapping.defaultRoles(sheet, header)))
@@ -194,6 +203,17 @@ class FlashcardImportViewModel(
                 ImportSource.IMAGE -> scanImage(result.name, result.bytes)
                 null -> Unit
             }
+        }
+    }
+
+    private fun photoPicked(result: PhotoPickResult) {
+        when (result) {
+            PhotoPickResult.Cancelled -> Unit
+            PhotoPickResult.Failed -> fail("flashcards.import.error.read")
+            is PhotoPickResult.TooLarge -> fail("flashcards.import.error.too_large", result.name)
+            is PhotoPickResult.Picked -> scanImage(result.name, result.bytes)
+            PhotoPickResult.CameraDenied -> fail(CAMERA_DENIED_KEY)
+            PhotoPickResult.CameraUnavailable -> fail("flashcards.import.camera.unavailable")
         }
     }
 

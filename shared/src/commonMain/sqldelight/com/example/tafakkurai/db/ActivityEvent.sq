@@ -49,3 +49,14 @@ ORDER BY occurredAt ASC, id ASC;
 
 adoptAnonymousUser:
 UPDATE activityEvent SET userId = ? WHERE userId = '';
+
+-- Earliest civil day a feature recorded anything. A cleared mark deletes its source row but
+-- the immutable fact remains, so history start survives an undo.
+earliestFeatureDate:
+SELECT MIN(localDate) AS earliest FROM activityEvent WHERE feature = :feature;
+
+-- Civil days that already carry a fact of this type, from a day onward (served by
+-- activityEvent_feature). Lets a derived daily fact be recorded at most once per day.
+selectFeatureTypeDates:
+SELECT DISTINCT localDate FROM activityEvent
+WHERE feature = :feature AND type = :type AND localDate >= :fromDate;

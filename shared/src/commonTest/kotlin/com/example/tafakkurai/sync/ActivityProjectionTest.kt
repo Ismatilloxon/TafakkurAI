@@ -177,6 +177,39 @@ class ActivityProjectionTest {
     }
 
     @Test
+    fun severalLessonsInOneDayAreOneContinueLearningRow() {
+        // Two different lessons (entity ids 10 and 30), each started and then completed.
+        val firstStarted = event("learn", "lesson_started", 10)
+        val firstCompleted = event("learn", "lesson_completed", 20).copy(entityId = firstStarted.entityId)
+        val secondStarted = event("learn", "lesson_started", 30)
+        val secondCompleted = event("learn", "lesson_completed", 40).copy(entityId = secondStarted.entityId)
+        val stream = listOf(firstStarted, firstCompleted, secondStarted, secondCompleted)
+
+        val row = projectTodayActivities(stream, DATE).single()
+
+        assertEquals("today.plan.learning", row.titleKey)
+        assertEquals("learning:lessons:$DATE", row.planKey)
+        assertEquals("educational", row.aspect)
+        assertTrue(row.completed)
+        // Replays and out-of-order delivery collapse to the same single row.
+        assertEquals(listOf(row), projectTodayActivities((stream + stream).reversed(), DATE))
+        // The day's latest fact decides the state: a newly started lesson reads as still to do.
+        val thirdStarted = event("learn", "lesson_started", 50)
+        assertFalse(projectTodayActivities(stream + thirdStarted, DATE).single().completed)
+    }
+
+    @Test
+    fun genericQuizzesShareOneRowButSurahQuizzesKeepTheirOwn() {
+        val generic = listOf(event("learn", "quiz_completed", 10), event("learn", "quiz_completed", 20))
+        val surah = event("learn", "quiz_completed", 30, buildJsonObject { put("surah", 36) })
+
+        val rows = projectTodayActivities(generic + surah, DATE)
+
+        assertEquals(listOf("today.plan.quiz", "today.plan.quiz_surah"), rows.map { it.titleKey })
+        assertEquals(listOf("learning:quiz:$DATE", "learning:quiz:36:$DATE"), rows.map { it.planKey })
+    }
+
+    @Test
     fun importedFlashcardsBecomePendingLearningPlan() {
         val imported = event(
             "flashcards", "cards_imported", 40,
@@ -236,12 +269,68 @@ class ActivityProjectionTest {
     }
 
     @Test
+    fun thoughtCommentsAndRepostsCoalesceIntoOneConversationRow() {
+        val commentA = event("social", "thought_commented", 10, buildJsonObject { put("post_id", "post-a") })
+        val commentB = event("social", "thought_commented", 20, buildJsonObject { put("post_id", "post-b") })
+        val repostA = event("social", "thought_reposted", 30, buildJsonObject { put("post_id", "post-a") })
+
+        val row = projectTodayActivities(listOf(commentA, commentB, repostA), DATE).single()
+
+        assertTrue(row.completed)
+        assertEquals("social", row.aspect)
+        assertEquals("thoughts", row.route)
+        assertEquals("today.plan.thought_conversation", row.titleKey)
+        assertEquals("social:conversation:$DATE", row.planKey)
+    }
+
+    @Test
+    fun undoingRepostKeepsCommentsOnOtherThoughts() {
+        val comment = event("social", "thought_commented", 10, buildJsonObject { put("post_id", "post-a") })
+        val repost = event("social", "thought_reposted", 20, buildJsonObject { put("post_id", "post-b") })
+        val undo = event("social", "thought_unreposted", 30, buildJsonObject { put("post_id", "post-b") })
+
+        assertTrue(projectTodayActivities(listOf(repost, undo), DATE).isEmpty())
+        val remaining = projectTodayActivities(listOf(comment, repost, undo), DATE).single()
+        assertTrue(remaining.completed)
+        assertEquals("social:conversation:$DATE", remaining.planKey)
+    }
+
+    @Test
     fun leavingCircleRemovesItsSameDayCompletion() {
         val joined = event("social", "circle_joined", 10).copy(entityId = "learning")
         val left = event("social", "circle_left", 20).copy(entityId = "learning")
 
         assertTrue(projectTodayActivities(listOf(joined), DATE).single().completed)
         assertTrue(projectTodayActivities(listOf(joined, left), DATE).isEmpty())
+    }
+
+    @Test
+    fun makingUpYesterdaysQazoIsTodaysWorshipButACorrectionIsNot() {
+        fun mark(at: Long, date: String, state: String) = event(
+            "prayer", "prayer_mark_changed", at,
+            buildJsonObject { put("date", date); put("prayer", "fajr"); put("state", state) },
+        )
+
+        val madeUp = projectTodayActivities(listOf(mark(10, "2026-08-27", "qada")), DATE).single()
+        assertEquals("prayer:fajr:2026-08-27", madeUp.planKey)
+        assertEquals("today.plan.prayer_qada", madeUp.titleKey)
+        assertEquals("fajr", madeUp.titleArgument)
+        assertTrue(madeUp.completed)
+
+        assertTrue(projectTodayActivities(listOf(mark(20, "2026-08-27", "ontime")), DATE).isEmpty())
+
+        // Yesterday's Fajr and today's Fajr are separate plan rows.
+        val both = projectTodayActivities(listOf(mark(30, "2026-08-27", "qada"), mark(40, DATE, "ontime")), DATE)
+        assertEquals(setOf("prayer:fajr:2026-08-27", "prayer:fajr:$DATE"), both.map { it.planKey }.toSet())
+    }
+
+    @Test
+    fun aClosedPrayerDaySummaryIsNotAPlanItem() {
+        val summary = event(
+            "prayer", "prayer_day_closed", 10,
+            buildJsonObject { put("date", "2026-08-27"); put("missed_count", 2) },
+        )
+        assertTrue(projectTodayActivities(listOf(summary), DATE).isEmpty())
     }
 
     private fun event(

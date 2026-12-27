@@ -4,5 +4,6 @@
 "NSLocationWhenInUseUsageDescription" = "TafakkurAI shahringizdagi namoz vaqtlarini hisoblash uchun joylashuvingizdan foydalanadi.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI shahringizdagi namoz vaqtlarini hisoblash uchun joylashuvingizdan foydalanadi.";
 "NSPhotoLibraryUsageDescription" = "Profil rasmini oʻrnatishingiz uchun TafakkurAI suratlaringizga kirish soʻraydi.";
+"NSCameraUsageDescription" = "Kartochka yaratish uchun sahifani suratga olganingizda TafakkurAI kameradan foydalanadi.";
 "NSLocalNetworkUsageDescription" = "TafakkurAI mahalliy tarmogʻingizdagi dasturlash serveriga ulanadi.";
 "NSHealthShareUsageDescription" = "Apple Health’ni ulashni tanlasangiz, TafakkurAI uyqu tarixi, tiklanish va shaxsiy rejangizni koʻrsatish uchun uyqu yozuvlarini oʻqiydi.";

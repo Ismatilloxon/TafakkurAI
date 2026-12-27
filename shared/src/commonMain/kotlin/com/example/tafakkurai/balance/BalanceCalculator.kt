@@ -6,7 +6,10 @@ import com.example.tafakkurai.dhikr.DhikrStore
 import com.example.tafakkurai.gratitude.GratitudeStore
 import com.example.tafakkurai.prayer.deviceDateKey
 import com.example.tafakkurai.prayer.PrayerMark
+import com.example.tafakkurai.prayer.PRAYER_KEYS
 import com.example.tafakkurai.prayer.PrayerMarkStore
+import com.example.tafakkurai.prayer.qaza.QazaCalendar
+import com.example.tafakkurai.spiritual.shiftDateKey
 import com.example.tafakkurai.quran.QuranProgressStore
 import com.example.tafakkurai.sync.ActivityLog
 import com.example.tafakkurai.sync.RecordedActivity
@@ -38,6 +41,10 @@ class BalanceCalculator(
         val marks = PRAYER_KEYS.map { prayers.stateOf(it) }
         val stats = gratitude.stats()
         val date = localDate()
+        val recentPrayers = shiftDateKey(date, -RECENT_PRAYER_DAYS)?.let { from ->
+            val to = shiftDateKey(date, -1) ?: return@let null
+            QazaCalendar.summary(from, to, date, prayers.trackingStart(), prayers.records(from, to))
+        }
         val plan = activity?.todayPlan(date).orEmpty()
         val connected = plan.filter { it.completed }
         // Starting an intentional study session is recorded evidence. Count each spiritual
@@ -55,6 +62,9 @@ class BalanceCalculator(
         return BalanceInput(
             prayersOnTime = marks.count { it == PrayerMark.ONTIME },
             prayersInJamaat = marks.count { it == PrayerMark.JAMAAT },
+            recentPrayerDays = recentPrayers?.trackedDays ?: 0,
+            recentPrayersMissed = recentPrayers?.missed ?: 0,
+            recentPrayersMadeUp = recentPrayers?.madeUp ?: 0,
             dhikrProgress = dhikr.progress,
             dhikrStreak = dhikr.streak,
             adhkarProgress = AdhkarCategory.entries
@@ -75,10 +85,6 @@ class BalanceCalculator(
             financialActivitiesToday = connected.count { it.aspect == "financial" }.takeIf { it > 0 },
             productivityActivitiesToday = connected.count { it.aspect == "productivity" }.takeIf { it > 0 },
         )
-    }
-
-    private companion object {
-        val PRAYER_KEYS = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
     }
 }
 

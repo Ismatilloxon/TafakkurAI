@@ -27,9 +27,22 @@ interface SettingsSyncGateway {
     fun syncNow()
 }
 
+/** What sign-out did with this device's copy of the account data. */
+enum class SignOutResult {
+    /** Everything was confirmed by the backend, so the device copy was removed. */
+    CLEARED,
+
+    /**
+     * Some changes were never confirmed by the backend, so they were kept on this device for
+     * this account only. Signing in to the same account uploads them; another account must
+     * first confirm replacing them.
+     */
+    KEPT_UNSYNCED,
+}
+
 /** Performs the privacy-sensitive account teardown as one operation. */
 interface SettingsAccountGateway {
-    suspend fun signOut()
+    suspend fun signOut(): SignOutResult
 }
 
 class GetSettingsUseCase(private val repository: SettingsRepository) {
@@ -53,5 +66,5 @@ class SyncSettingsNowUseCase(private val gateway: SettingsSyncGateway) {
 }
 
 class SignOutSettingsUseCase(private val gateway: SettingsAccountGateway) {
-    suspend operator fun invoke() = gateway.signOut()
+    suspend operator fun invoke(): SignOutResult = gateway.signOut()
 }

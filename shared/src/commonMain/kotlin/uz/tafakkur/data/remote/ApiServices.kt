@@ -199,6 +199,8 @@ class PrayerApi(private val client: HttpClient) {
 class FeedApi(private val client: HttpClient) {
     suspend fun feed(cursor: String?, limit: Int?): uz.tafakkur.data.dto.FeedPageDto =
         client.get("v1/thoughts") {
+            // This client renders repost items; older clients omit it and never see them.
+            parameter("include", "reposts")
             cursor?.let { parameter("cursor", it) }
             limit?.let { parameter("limit", it) }
         }.body()
@@ -208,6 +210,21 @@ class FeedApi(private val client: HttpClient) {
 
     suspend fun toggleLike(id: String): LikeResponseDto =
         client.post("v1/thoughts/$id/like").body()
+
+    suspend fun setRepost(id: String, req: uz.tafakkur.data.dto.RepostRequestDto): uz.tafakkur.data.dto.RepostResponseDto =
+        client.post("v1/thoughts/$id/repost") { setBody(req) }.body()
+
+    suspend fun comments(id: String, cursor: String?, limit: Int?): uz.tafakkur.data.dto.CommentPageDto =
+        client.get("v1/thoughts/$id/comments") {
+            cursor?.let { parameter("cursor", it) }
+            limit?.let { parameter("limit", it) }
+        }.body()
+
+    suspend fun addComment(id: String, req: uz.tafakkur.data.dto.CommentRequestDto): uz.tafakkur.data.dto.CommentResponseDto =
+        client.post("v1/thoughts/$id/comments") { setBody(req) }.body()
+
+    suspend fun deleteComment(id: String, commentId: String): uz.tafakkur.data.dto.CommentCountDto =
+        client.delete("v1/thoughts/$id/comments/$commentId").body()
 }
 
 class LearnApi(private val client: HttpClient) {

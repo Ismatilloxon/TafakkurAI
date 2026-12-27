@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.habits.*
 import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.i18n.trCount
 import com.example.tafakkurai.spiritual.daysFromCivil
 import com.example.tafakkurai.spiritual.parseDateKey
 import com.example.tafakkurai.ui.*
@@ -136,8 +137,8 @@ private fun DetailOverview(
     val todayNum = dayNumberOfKey(today) ?: return
 
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        HabitStatTile("flame", tr("habits.stats.current_streak"), "${stats.current}", tint, Modifier.weight(1f), unit = tr("habits.unit.days"))
-        HabitStatTile("star", tr("habits.stats.longest"), "${stats.longest}", c.gold, Modifier.weight(1f), unit = tr("habits.unit.days"))
+        HabitStatTile("flame", tr("habits.stats.current_streak"), "${stats.current}", tint, Modifier.weight(1f), unit = habitDaysUnit(stats.current))
+        HabitStatTile("star", tr("habits.stats.longest"), "${stats.longest}", c.gold, Modifier.weight(1f), unit = habitDaysUnit(stats.longest))
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         HabitStatTile("target", tr("habits.stats.completion"), "${(stats.rate * 100).roundToInt()}", c.green, Modifier.weight(1f), unit = "%")
@@ -199,7 +200,7 @@ private fun DetailOverview(
                     contentAlignment = Alignment.Center,
                 ) { TfIcon(if (reached) "flame" else "lock", size = 15, color = if (reached) tint else c.fg3) }
                 TfText(
-                    tr("habits.streak_days", days), color = if (reached) c.fg else c.fg3, size = 13f,
+                    trCount("habits.streak_days", days), color = if (reached) c.fg else c.fg3, size = 13f,
                     modifier = Modifier.weight(1f),
                 )
                 TfText(
@@ -410,8 +411,8 @@ fun HabitStatisticsScreen(store: HabitStore, onBack: () -> Unit) {
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HabitStatTile("flame", tr("habits.stats.current_streak"), "$current", c.gold, Modifier.weight(1f), unit = tr("habits.unit.days"))
-                HabitStatTile("star", tr("habits.stats.longest_streak"), "$longest", c.gold, Modifier.weight(1f), unit = tr("habits.unit.days"))
+                HabitStatTile("flame", tr("habits.stats.current_streak"), "$current", c.gold, Modifier.weight(1f), unit = habitDaysUnit(current))
+                HabitStatTile("star", tr("habits.stats.longest_streak"), "$longest", c.gold, Modifier.weight(1f), unit = habitDaysUnit(longest))
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HabitStatTile("repeat", tr("habits.status.skipped"), "$skipped", c.cyan, Modifier.weight(1f))
@@ -536,7 +537,7 @@ fun HabitCalendarScreen(store: HabitStore, onBack: () -> Unit, onDay: (String) -
         val end = if (last > today) today else last
         HabitMath.rollDays(store.habits, index, first, end)
     }
-    val (streak, _) = remember(revision) { HabitMath.accountStreak(yearRolls) }
+    val (streak, yearLongest) = remember(revision) { HabitMath.accountStreak(yearRolls) }
 
     Column(Modifier.fillMaxSize()) {
         BackBar(tr("habits.nav.calendar"), onBack)
@@ -610,8 +611,8 @@ fun HabitCalendarScreen(store: HabitStore, onBack: () -> Unit, onDay: (String) -
                         c.green, Modifier.weight(1f), unit = "/ ${yearRolls.size}",
                     )
                     HabitStatTile(
-                        "flame", tr("habits.stats.longest_streak"), "${HabitMath.accountStreak(yearRolls).second}",
-                        c.gold, Modifier.weight(1f), unit = tr("habits.unit.days"),
+                        "flame", tr("habits.stats.longest_streak"), "${yearLongest}",
+                        c.gold, Modifier.weight(1f), unit = habitDaysUnit(yearLongest),
                     )
                 }
             }

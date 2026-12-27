@@ -3,6 +3,7 @@ package com.example.tafakkurai.scripture.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tafakkurai.i18n.LanguageStore
@@ -14,6 +15,7 @@ import com.example.tafakkurai.scripture.domain.HadithReading
 import com.example.tafakkurai.scripture.domain.ScriptureKind
 import com.example.tafakkurai.surfaces.NativeSurfaceBridge
 import com.example.tafakkurai.sync.Connectivity
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
@@ -55,7 +57,19 @@ class ScriptureViewModel(
 
     private val strings: Strings get() = Strings.of(languages.current)
 
-    init { start() }
+    init {
+        start()
+        // A language switch changes the hadith meaning and the ayah's edition. Without this
+        // the cards keep the language they were first drawn in until the app restarts.
+        viewModelScope.launch {
+            snapshotFlow { languages.current }.drop(1).collect { onLanguageChanged() }
+        }
+    }
+
+    private fun onLanguageChanged() {
+        reload()
+        repository.currentReference(ScriptureKind.AYAH)?.let(::fillTranslation)
+    }
 
     /**
      * Advances both rotations once, which is what "a different verse every time the app is

@@ -64,3 +64,14 @@ fun normalizeConnectionName(value: String): String? = value.trim()
 const val MAX_NAME_LENGTH = 80
 const val MAX_CHECK_IN_NOTE_LENGTH = 500
 const val MAX_SOCIAL_POST_LENGTH = 500
+
+/** Thought interactions that are ActivityEvents; [type] is the stable event type. */
+enum class ThoughtInteraction(val type: String) {
+    COMMENTED("thought_commented"),
+    COMMENT_DELETED("thought_comment_deleted"),
+    REPOSTED("thought_reposted"),
+    UNREPOSTED("thought_unreposted"),
+}
+
+/** Mirrors the backend's thought_comments CHECK; Kotlin counts UTF-16 units, which is stricter. */
+const val MAX_THOUGHT_COMMENT_LENGTH = 300

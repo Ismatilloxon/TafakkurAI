@@ -11,12 +11,14 @@ import uz.tafakkur.data.dto.HifzGradeRequestDto
 import uz.tafakkur.data.dto.CoachDeltaDto
 import uz.tafakkur.data.dto.CoachDoneDto
 import uz.tafakkur.data.dto.CoachErrorDto
+import uz.tafakkur.data.dto.CommentRequestDto
 import uz.tafakkur.data.dto.CompleteLessonRequestDto
 import uz.tafakkur.data.dto.CreateEntryRequestDto
 import uz.tafakkur.data.dto.MessageRequestDto
 import uz.tafakkur.data.dto.PrayerSettingsDto
 import uz.tafakkur.data.dto.PublishRequestDto
 import uz.tafakkur.data.dto.ReplaceInterestsDto
+import uz.tafakkur.data.dto.RepostRequestDto
 import uz.tafakkur.data.dto.SessionRequestDto
 import uz.tafakkur.data.dto.TrackPrayerRequestDto
 import uz.tafakkur.data.dto.UpdateProfileDto
@@ -33,6 +35,8 @@ import uz.tafakkur.domain.model.AuthProvider
 import uz.tafakkur.domain.model.AuthSession
 import uz.tafakkur.domain.model.CoachEvent
 import uz.tafakkur.domain.model.CoachHistory
+import uz.tafakkur.domain.model.CommentPage
+import uz.tafakkur.domain.model.CommentResult
 import uz.tafakkur.domain.model.CompleteLessonCommand
 import uz.tafakkur.domain.model.FeedPage
 import uz.tafakkur.domain.model.Gamification
@@ -43,6 +47,8 @@ import uz.tafakkur.domain.model.LikeResult
 import uz.tafakkur.domain.model.Me
 import uz.tafakkur.domain.model.PrayerTimes
 import uz.tafakkur.domain.model.PhoneVerificationUnavailable
+import uz.tafakkur.domain.model.RepostResult
+import uz.tafakkur.domain.model.SocialCommand
 import uz.tafakkur.domain.model.SocialPost
 import uz.tafakkur.domain.model.Subject
 import uz.tafakkur.domain.model.TelegramBot
@@ -314,6 +320,38 @@ class FeedRepositoryImpl(
         executor.call(CallInfo("POST", "v1/thoughts/$thoughtId/like"), showLoader = false) {
             val r = api.toggleLike(thoughtId)
             LikeResult(r.liked, r.likeCount)
+        }
+
+    // Optimistic, as a like is: no loader; a failure surfaces so the UI can revert.
+    override suspend fun setRepost(thoughtId: String, reposted: Boolean, command: SocialCommand): RepostResult =
+        executor.call(CallInfo("POST", "v1/thoughts/$thoughtId/repost"), showLoader = false) {
+            val r = api.setRepost(
+                thoughtId,
+                RepostRequestDto(command.eventId, command.localDate, command.timezone, command.occurredAt, reposted),
+            )
+            RepostResult(r.reposted, r.repostCount)
+        }
+
+    // The thread screen shows its own inline loading and error states.
+    override suspend fun comments(thoughtId: String, cursor: String?, limit: Int?): CommentPage =
+        executor.call(
+            CallInfo("GET", "v1/thoughts/$thoughtId/comments"),
+            showLoader = false,
+            reportErrors = false,
+        ) { api.comments(thoughtId, cursor, limit).toDomain() }
+
+    override suspend fun addComment(thoughtId: String, text: String, command: SocialCommand): CommentResult =
+        executor.call(CallInfo("POST", "v1/thoughts/$thoughtId/comments"), showLoader = false, reportErrors = false) {
+            val r = api.addComment(
+                thoughtId,
+                CommentRequestDto(command.eventId, command.localDate, command.timezone, command.occurredAt, text),
+            )
+            CommentResult(r.comment.toDomain(), r.commentCount)
+        }
+
+    override suspend fun deleteComment(thoughtId: String, commentId: String): Int =
+        executor.call(CallInfo("DELETE", "v1/thoughts/$thoughtId/comments/$commentId"), showLoader = false, reportErrors = false) {
+            api.deleteComment(thoughtId, commentId).commentCount
         }
 }
 

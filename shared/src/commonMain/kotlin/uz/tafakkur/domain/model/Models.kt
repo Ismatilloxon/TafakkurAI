@@ -86,11 +86,49 @@ data class SocialPost(
     val likeCount: Int,
     val likedByMe: Boolean,
     val createdAt: String,
+    val commentCount: Int = 0,
+    val repostCount: Int = 0,
+    val repostedByMe: Boolean = false,
+    /** The viewer's own item: their thought, or their repost of someone else's. */
+    val mine: Boolean = false,
+    /** On a repost item, the original it shares; every interaction addresses it. */
+    val repostOf: SocialPost? = null,
 )
 
 data class FeedPage(val posts: List<SocialPost>, val nextCursor: String?)
 
 data class LikeResult(val liked: Boolean, val likeCount: Int)
+
+/**
+ * Identity and civil-day attribution of one social command. [eventId] is chosen once per
+ * user intention and reused on retry, so the backend can treat a retry as a replay.
+ */
+data class SocialCommand(
+    val eventId: String,
+    val localDate: String,
+    val timezone: String,
+    val occurredAt: Long,
+)
+
+data class RepostResult(val reposted: Boolean, val repostCount: Int)
+
+data class ThoughtComment(
+    val id: String,
+    val thoughtId: String,
+    val text: String,
+    val authorId: String,
+    val authorName: String,
+    val authorHandle: String,
+    val authorPhotoUrl: String?,
+    val createdAt: String,
+    val mine: Boolean,
+    /** The commenter, or the author of the thought, may remove it. */
+    val canDelete: Boolean,
+)
+
+data class CommentPage(val comments: List<ThoughtComment>, val nextCursor: String?)
+
+data class CommentResult(val comment: ThoughtComment, val commentCount: Int)
 
 data class CoachMessage(val id: String, val role: String, val content: String, val createdAt: String)
 data class CoachHistory(val conversationId: String, val messages: List<CoachMessage>, val nextCursor: String?)

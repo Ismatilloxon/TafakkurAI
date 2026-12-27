@@ -56,3 +56,39 @@ fun streakLength(activeDays: Collection<String>, todayKey: String): Int {
     }
     return length
 }
+
+/** Inverse of [daysFromCivil]: the proleptic Gregorian (year, month, day) for a day number. */
+fun civilFromDays(dayNumber: Long): Triple<Int, Int, Int> {
+    val z = dayNumber + 719468L
+    val era = (if (z >= 0) z else z - 146096) / 146097
+    val doe = z - era * 146097                                         // [0, 146096]
+    val yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365    // [0, 399]
+    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)                  // [0, 365]
+    val mp = (5 * doy + 2) / 153                                       // [0, 11]
+    val day = (doy - (153 * mp + 2) / 5 + 1).toInt()                   // [1, 31]
+    val month = (if (mp < 10) mp + 3 else mp - 9).toInt()              // [1, 12]
+    val year = (yoe + era * 400 + if (month <= 2) 1 else 0).toInt()
+    return Triple(year, month, day)
+}
+
+/** "yyyy-MM-dd" for a day number. */
+fun dateKeyOf(dayNumber: Long): String {
+    val (y, m, d) = civilFromDays(dayNumber)
+    return dateKeyOf(y, m, d)
+}
+
+/** "yyyy-MM-dd" for a civil date. */
+fun dateKeyOf(year: Int, month: Int, day: Int): String {
+    fun p(n: Int) = if (n < 10) "0$n" else "$n"
+    return "${year.toString().padStart(4, '0')}-${p(month)}-${p(day)}"
+}
+
+/** [key] moved by [days] (negative = earlier), or null when [key] does not parse. */
+fun shiftDateKey(key: String, days: Int): String? = dayNumberOf(key)?.let { dateKeyOf(it + days) }
+
+/** Number of days in a Gregorian month. */
+fun daysInMonth(year: Int, month: Int): Int = when (month) {
+    1, 3, 5, 7, 8, 10, 12 -> 31
+    4, 6, 9, 11 -> 30
+    else -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
+}

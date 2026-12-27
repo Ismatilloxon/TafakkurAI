@@ -72,6 +72,30 @@ class LearnViewModel(
     var completionErrorKey by mutableStateOf<String?>(null)
         private set
 
+    /** The subject the open lesson belongs to, so the lesson can name where it sits. */
+    val selectedLessonSubject: Subject?
+        get() = selectedLesson?.let { lesson -> subjects.firstOrNull { it.id == lesson.subjectId } }
+
+    /** 1-based place of the open lesson within its subject, or null before the list is known. */
+    val selectedLessonPosition: Int?
+        get() {
+            val lesson = selectedLesson ?: return null
+            val index = orderedSubjectLessons(lesson.subjectId).indexOfFirst { it.id == lesson.id }
+            return if (index >= 0) index + 1 else null
+        }
+
+    val selectedSubjectLessonCount: Int
+        get() = selectedLesson?.let { orderedSubjectLessons(it.subjectId).size } ?: 0
+
+    /** The lesson after the open one in the same subject; null on the last lesson. */
+    val nextLesson: DomainLesson?
+        get() {
+            val lesson = selectedLesson ?: return null
+            val ordered = orderedSubjectLessons(lesson.subjectId)
+            val index = ordered.indexOfFirst { it.id == lesson.id }
+            return if (index >= 0) ordered.getOrNull(index + 1) else null
+        }
+
     init {
         loadSubjects()
     }
@@ -122,6 +146,11 @@ class LearnViewModel(
         if (!lessonLoading) selectedLessonId?.let(::loadLesson)
     }
 
+    /** Moves the open lesson forward in place; Back still returns to the subject. */
+    fun openNextLesson() {
+        nextLesson?.let { openLesson(it.id) }
+    }
+
     fun completeSelectedLesson() {
         val lesson = selectedLesson ?: return
         if (lesson.completed || completing || completion != null) return
@@ -161,6 +190,8 @@ class LearnViewModel(
             }.onSuccess {
                 completion = it
                 selectedLesson = selectedLesson?.copy(completed = true)
+                // The subject list shows the checkmark at once, without waiting for a reload.
+                lessons = lessons.map { row -> if (row.id == lesson.id) row.copy(completed = true) else row }
             }.onFailure {
                 completionErrorKey = "learn.error.complete"
             }
@@ -183,6 +214,9 @@ class LearnViewModel(
             },
         )
     }
+
+    private fun orderedSubjectLessons(subjectId: String): List<DomainLesson> =
+        lessons.filter { it.subjectId == subjectId }.sortedBy { it.orderIndex }
 
     private fun loadLessons(subjectId: String) {
         viewModelScope.launch {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -257,7 +258,15 @@ fun TfNavigationRow(
             TfText(title, T.body, tint)
             if (detail != null) TfText(detail, T.footnote, c.labelSecondary, maxLines = detailMaxLines)
         }
-        if (value != null) TfText(value, T.body, c.labelSecondary, maxLines = 1)
+        if (value != null) {
+            TfText(
+                text = value,
+                style = T.body,
+                color = c.labelSecondary,
+                modifier = Modifier.widthIn(max = TfLayout.rowValueMaxWidth),
+                maxLines = 1,
+            )
+        }
         TfDisclosure()
     }
 }
@@ -302,10 +311,13 @@ fun TfToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TfSpace.md),
     ) {
-        if (icon != null) TfRowIcon(icon, iconTint ?: c.accent)
+        // A disabled row dims its glyph tile too: a tile left in the accent reads as the one
+        // live control in a greyed row, which is what a switch that depends on another switch
+        // must not look like.
+        if (icon != null) TfRowIcon(icon, if (enabled) iconTint ?: c.accent else c.disabled)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             TfText(title, T.body, if (enabled) c.label else c.disabled)
-            if (detail != null) TfText(detail, T.footnote, c.labelSecondary)
+            if (detail != null) TfText(detail, T.footnote, if (enabled) c.labelSecondary else c.disabled)
         }
         TfSwitch(checked = checked, enabled = enabled)
     }
@@ -395,6 +407,12 @@ fun TfChoiceRow(
 /**
  * A row that reports a value and does nothing when tapped.
  *
+ * The title owns the row and the value is capped at [TfLayout.rowValueMaxWidth], so a long
+ * value truncates instead of squeezing the title into a one-character column — the failure a
+ * value measured before the weighted title produces in a language with long compounds.
+ *
+ * @param detail a second line under the title, for what the figure counts. A value is a number
+ *   and should stay one; the sentence explaining it belongs here or in the section footer.
  * @param icon a leading glyph tile. Pass one on every row of a section or on none of them —
  *   a single tile in a group of plain rows puts the text column out of alignment.
  */
@@ -403,6 +421,7 @@ fun TfValueRow(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
+    detail: String? = null,
     valueColor: Color? = null,
     icon: String? = null,
     iconTint: Color? = null,
@@ -411,14 +430,71 @@ fun TfValueRow(
     TfRowFrame(
         onClick = null,
         contentDescription = null,
-        minHeight = TfLayout.rowHeight,
+        minHeight = if (detail != null) TfLayout.rowHeightSubtitle else TfLayout.rowHeight,
         modifier = modifier.semantics(mergeDescendants = true) {
-            contentDescription = "$title. $value"
+            contentDescription = listOfNotNull(title, detail, value).joinToString(". ")
         },
     ) {
         if (icon != null) TfRowIcon(icon, iconTint ?: c.accent)
-        TfText(title, T.body, c.label, modifier = Modifier.weight(1f))
-        TfText(value, T.body, valueColor ?: c.labelSecondary, maxLines = 1)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TfText(title, T.body, c.label)
+            if (detail != null) TfText(detail, T.footnote, c.labelSecondary)
+        }
+        TfText(
+            text = value,
+            style = T.body,
+            color = valueColor ?: c.labelSecondary,
+            modifier = Modifier.widthIn(max = TfLayout.rowValueMaxWidth),
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * How a status row reads: something is working, something is held back, something is merely
+ * reported. Three tones, because a fourth would be a shade rather than a meaning.
+ */
+enum class TfStatusTone { Positive, Caution, Neutral }
+
+/**
+ * A row that reports the state of the feature its group configures.
+ *
+ * A section footer is where an explanation belongs, but not where a state belongs: grey footnote
+ * text under a group reads as small print, and a reader scanning the switches never learns that
+ * the thing they are switching on is not ready. This gives that state a row of its own — a
+ * tinted glyph, a short verdict, and the sentence that qualifies it — at the top of the group,
+ * where it is read before the switches rather than after them.
+ *
+ * The tint is a second signal only: the verdict is already a word, so the row survives being
+ * read without colour.
+ */
+@Composable
+fun TfStatusRow(
+    title: String,
+    detail: String,
+    tone: TfStatusTone,
+    icon: String,
+    modifier: Modifier = Modifier,
+) {
+    val c = LocalTf.current
+    val tint = when (tone) {
+        TfStatusTone.Positive -> c.success
+        TfStatusTone.Caution -> c.warning
+        TfStatusTone.Neutral -> c.labelSecondary
+    }
+    TfRowFrame(
+        onClick = null,
+        contentDescription = null,
+        minHeight = TfLayout.rowHeightSubtitle,
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = "$title. $detail"
+        },
+    ) {
+        TfRowIcon(icon, tint)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TfText(title, T.bodyEmphasized, c.label)
+            TfText(detail, T.footnote, c.labelSecondary)
+        }
     }
 }
 
@@ -511,7 +587,13 @@ fun TfProgressRow(
                 horizontalArrangement = Arrangement.spacedBy(TfSpace.md),
             ) {
                 TfText(title, T.body, c.label, modifier = Modifier.weight(1f))
-                TfText(value, T.body, c.labelSecondary, maxLines = 1)
+                TfText(
+                    text = value,
+                    style = T.body,
+                    color = c.labelSecondary,
+                    modifier = Modifier.widthIn(max = TfLayout.rowValueMaxWidth),
+                    maxLines = 1,
+                )
             }
             ProgressBar(
                 value = bounded,

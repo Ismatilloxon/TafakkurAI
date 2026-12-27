@@ -23,6 +23,7 @@ import androidx.compose.ui.zIndex
 import com.example.tafakkurai.habits.*
 import com.example.tafakkurai.i18n.LocalStrings
 import com.example.tafakkurai.i18n.tr
+import com.example.tafakkurai.i18n.trCount
 import com.example.tafakkurai.ui.*
 import com.example.tafakkurai.ui.components.PlatformNestedBackHandler
 import com.example.tafakkurai.ui.components.TfSearchField
@@ -303,7 +304,7 @@ private fun ContextMenuHeader(habit: Habit, stats: HabitStats) {
         IconBadge(habit.icon, tint, size = 38, iconSize = 19, soft = tint.soft(0.18f))
         Column {
             TfText(habit.name, color = c.fg, size = 15f, weight = FontWeight.SemiBold)
-            TfText(tr("habits.streak_days", stats.current), color = tint, size = 11f, family = Fonts.mono)
+            TfText(trCount("habits.streak_days", stats.current), color = tint, size = 11f, family = Fonts.mono)
         }
     }
 }

@@ -155,7 +155,7 @@ class LocalGroundedResponderTest {
             language = Language.ENGLISH,
             contextTokens = OnDeviceLanguageModel.CONSERVATIVE_CONTEXT_TOKENS,
             maxOutputTokens = OnDeviceGenerationRequest.DEFAULT_MAX_OUTPUT_TOKENS,
-            fixedCharacters = AiPrompts.chatSystem(Language.ENGLISH, "", "", "").length,
+            fixedCharacters = AiPrompts.chatFixedCharacters(Language.ENGLISH, ""),
         )
         assertEquals(budget.question, request.userPrompt.length)
         assertTrue(request.userPrompt.length < 4000)

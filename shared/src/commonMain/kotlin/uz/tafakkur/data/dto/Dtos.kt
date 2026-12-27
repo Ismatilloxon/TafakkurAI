@@ -188,7 +188,69 @@ data class SocialPostDto(
     @SerialName("like_count") val likeCount: Int,
     @SerialName("liked_by_me") val likedByMe: Boolean,
     @SerialName("created_at") val createdAt: String,
+    // Additive defaults keep the app usable against a backend from before comments
+    // and reposts existed.
+    @SerialName("comment_count") val commentCount: Int = 0,
+    @SerialName("repost_count") val repostCount: Int = 0,
+    @SerialName("reposted_by_me") val repostedByMe: Boolean = false,
+    val mine: Boolean = false,
+    @SerialName("repost_of") val repostOf: SocialPostDto? = null,
 )
+
+// Social commands carry their identity and civil-day attribution inline, which is
+// the shape the backend's embedded activity.CommandContext decodes.
+@Serializable
+data class RepostRequestDto(
+    @SerialName("event_id") val eventId: String,
+    @SerialName("local_date") val localDate: String,
+    val timezone: String,
+    @SerialName("occurred_at") val occurredAt: Long,
+    val reposted: Boolean,
+)
+
+@Serializable
+data class RepostResponseDto(
+    val reposted: Boolean,
+    @SerialName("repost_count") val repostCount: Int,
+)
+
+@Serializable
+data class CommentRequestDto(
+    @SerialName("event_id") val eventId: String,
+    @SerialName("local_date") val localDate: String,
+    val timezone: String,
+    @SerialName("occurred_at") val occurredAt: Long,
+    val text: String,
+)
+
+@Serializable
+data class CommentDto(
+    val id: String,
+    @SerialName("thought_id") val thoughtId: String,
+    val text: String,
+    @SerialName("author_id") val authorId: String,
+    @SerialName("author_name") val authorName: String,
+    @SerialName("author_handle") val authorHandle: String = "",
+    @SerialName("author_photo_url") val authorPhotoUrl: String? = null,
+    @SerialName("created_at") val createdAt: String,
+    val mine: Boolean = false,
+    @SerialName("can_delete") val canDelete: Boolean = false,
+)
+
+@Serializable
+data class CommentPageDto(
+    val comments: List<CommentDto> = emptyList(),
+    @SerialName("next_cursor") val nextCursor: String? = null,
+)
+
+@Serializable
+data class CommentResponseDto(
+    val comment: CommentDto,
+    @SerialName("comment_count") val commentCount: Int,
+)
+
+@Serializable
+data class CommentCountDto(@SerialName("comment_count") val commentCount: Int)
 
 @Serializable
 data class FeedPageDto(

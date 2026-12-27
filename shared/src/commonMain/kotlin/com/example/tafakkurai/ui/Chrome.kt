@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.ChatMsg
 import com.example.tafakkurai.i18n.tr
 import com.example.tafakkurai.ui.components.TfBackButton
+import com.example.tafakkurai.ui.components.TfBarLayout
+import com.example.tafakkurai.ui.components.TfBarTitle
 import com.example.tafakkurai.ui.components.TfNavigationRow
 import com.example.tafakkurai.ui.components.TfSection
 import com.example.tafakkurai.ui.components.TfSheet
@@ -114,29 +116,18 @@ fun UserAvatar(size: Int = 32, letter: String = "A", onClick: (() -> Unit)? = nu
 @Composable
 fun BackBar(title: String, onBack: () -> Unit, right: @Composable (() -> Unit)? = null) {
     val c = LocalTf.current
-    Row(
-        Modifier
+    TfBarLayout(
+        modifier = Modifier
             .fillMaxWidth()
             .background(c.chrome)
             .drawBottomHairline(c.separator)
             .heightIn(min = TfLayout.navBarHeight)
             .padding(horizontal = TfSpace.sm),
-        verticalAlignment = Alignment.CenterVertically,
+        leading = { TfBackButton(onBack) },
+        trailing = { right?.invoke() },
+        gap = TfSpace.sm,
     ) {
-        Box(Modifier.weight(1f, fill = false).widthIn(min = 72.dp), contentAlignment = Alignment.CenterStart) {
-            TfBackButton(onBack)
-        }
-        TfText(
-            text = title,
-            style = T.headline,
-            color = c.label,
-            align = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.weight(2f).padding(horizontal = TfSpace.sm),
-        )
-        Box(Modifier.weight(1f, fill = false).widthIn(min = 72.dp), contentAlignment = Alignment.CenterEnd) {
-            right?.invoke()
-        }
+        TfBarTitle(title)
     }
 }
 

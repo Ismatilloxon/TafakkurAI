@@ -79,6 +79,23 @@ class LocalProgressionTest {
     }
 
     @Test
+    fun thoughtCommentAndRepostAwardOncePerThoughtMatchingBackend() {
+        val state = LocalProgressionAccumulator()
+        val onA = mapOf("post_id" to "post-a")
+        state.add(event("c1", "social", "thought_commented", "comment-1").copy(properties = onA))
+        state.add(event("c2", "social", "thought_commented", "comment-2").copy(properties = onA))
+        state.add(event("r1", "social", "thought_reposted", "post-a").copy(properties = onA))
+        state.add(event("undo", "social", "thought_unreposted", "post-a").copy(properties = onA))
+        state.add(event("r2", "social", "thought_reposted", "post-a").copy(properties = onA))
+        state.add(event("delete", "social", "thought_comment_deleted", "comment-1").copy(properties = onA))
+        assertEquals(4L, state.snapshot(TODAY).totalXp)
+
+        state.add(event("c3", "social", "thought_commented", "comment-3").copy(properties = mapOf("post_id" to "post-b")))
+        assertEquals(6L, state.snapshot(TODAY).totalXp)
+        assertTrue(state.snapshot(TODAY).activeToday)
+    }
+
+    @Test
     fun prayerOnTimeBonusIsNotDuplicatedByChangingToCongregation() {
         val state = LocalProgressionAccumulator()
         val event = event("prayer", "prayer", "prayer_mark_changed", "fajr").copy(
@@ -86,6 +103,34 @@ class LocalProgressionTest {
         state.add(event)
         state.add(event.copy(id = "jamaat", properties = event.properties + ("state" to "jamaat")))
         assertEquals(15L, state.snapshot(TODAY).totalXp)
+    }
+
+    @Test
+    fun aPastPrayerIsAwardedOnceOnItsOwnDayAndMakingUpEarnsNoOnTimeBonus() {
+        val state = LocalProgressionAccumulator()
+        val yesterday = mapOf("date" to "2026-09-07", "prayer" to "fajr", "state" to "qada")
+        state.add(event("y1", "prayer", "prayer_mark_changed", "prayer:2026-09-07:fajr").copy(properties = yesterday))
+        assertEquals(10L, state.snapshot(TODAY).totalXp)
+
+        // Re-marking the same past prayer adds only the on-time bonus it lacked, never the base again.
+        state.add(event("y2", "prayer", "prayer_mark_changed", "prayer:2026-09-07:fajr")
+            .copy(properties = yesterday + ("state" to "ontime")))
+        assertEquals(15L, state.snapshot(TODAY).totalXp)
+
+        // Today's Fajr is a different prayer and is awarded on its own.
+        state.add(event("t1", "prayer", "prayer_mark_changed", "prayer:$TODAY:fajr")
+            .copy(properties = mapOf("date" to TODAY, "prayer" to "fajr", "state" to "ontime")))
+        assertEquals(30L, state.snapshot(TODAY).totalXp)
+    }
+
+    @Test
+    fun aClosedPrayerDaySummaryEarnsNothing() {
+        val state = LocalProgressionAccumulator()
+        // Even on the current day, a system summary is not the user being active.
+        state.add(event("closed", "prayer", "prayer_day_closed", "prayer-day:$TODAY")
+            .copy(properties = mapOf("date" to TODAY, "missed_count" to "5")))
+        assertEquals(0L, state.snapshot(TODAY).totalXp)
+        assertFalse(state.snapshot(TODAY).activeToday)
     }
 
     @Test

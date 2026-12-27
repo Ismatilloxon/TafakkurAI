@@ -51,7 +51,7 @@ import kotlin.test.assertTrue
 class NativeSurfaceCommandTest {
     @Test fun taskCompletionReplaysOnceAndCreatesConnectedPlanState() = fixture { f ->
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("QA task", dueDate = DATE)))
-        val command = f.command("task_complete", task.id, task.updatedAt.toString())
+        val command = f.command("task_complete", task.id, task.statusChangedAt.toString())
         repeat(3) { assertTrue(f.execute(command)) }
         assertTrue(assertNotNull(f.tasks.byId(task.id)).completed)
         assertEquals(1, f.activity.events.value.count { it.type == "task_completion_changed" })
@@ -68,7 +68,7 @@ class NativeSurfaceCommandTest {
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("Recorded work", dueDate = DATE)))
         assertNull(f.balance.input().productivityActivitiesToday, "An uncompleted intention is not completed work")
         f.stamp++
-        val complete = f.command("task_complete", task.id, task.updatedAt.toString())
+        val complete = f.command("task_complete", task.id, task.statusChangedAt.toString())
         repeat(3) { assertTrue(f.execute(complete)) }
         assertEquals(1, f.balance.input().productivityActivitiesToday)
         val score = assertNotNull(f.balance.current().single { it.key == "productivity" }.value)
@@ -81,16 +81,17 @@ class NativeSurfaceCommandTest {
 
     @Test fun taskSourceAndProjectionStayOrderedWithRepeatedAndBackwardClock() = fixture { f ->
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("Clock regression", dueDate = DATE)))
-        var lastTime = task.updatedAt
+        var lastTime = task.statusChangedAt
         repeat(4) { index ->
             f.stamp -= 1_000 // The source action order must not depend on wall-clock monotonicity.
             val expectedCompleted = index % 2 == 0
             assertTrue(f.tasks.setCompleted(task.id, expectedCompleted))
             val source = assertNotNull(f.tasks.byId(task.id))
-            assertTrue(source.updatedAt > lastTime)
-            lastTime = source.updatedAt
+            assertTrue(source.statusChangedAt > lastTime)
+            assertEquals(task.updatedAt, source.updatedAt, "A status change must not move the content clock")
+            lastTime = source.statusChangedAt
             assertEquals(expectedCompleted, f.activity.todayPlan(DATE).single { it.route == "do" }.completed)
-            assertEquals(source.updatedAt, f.activity.events.value.first { it.type == "task_completion_changed" }.occurredAt)
+            assertEquals(source.statusChangedAt, f.activity.events.value.first { it.type == "task_completion_changed" }.occurredAt)
         }
         assertTrue(f.tasks.delete(task.id))
         assertTrue(f.activity.events.value.first { it.type == "task_deleted" }.occurredAt > lastTime)
@@ -101,28 +102,28 @@ class NativeSurfaceCommandTest {
         val first = assertNotNull(f.tasks.create(CreateTaskCommand("First", dueDate = DATE)))
         f.stamp++
         val second = assertNotNull(f.tasks.create(CreateTaskCommand("Second", dueDate = DATE)))
-        val command = f.command("task_complete", first.id, first.updatedAt.toString())
+        val command = f.command("task_complete", first.id, first.statusChangedAt.toString())
         assertTrue(f.execute(command))
-        assertFalse(f.execute(command.copy(entityId = second.id, value = second.updatedAt.toString())))
+        assertFalse(f.execute(command.copy(entityId = second.id, value = second.statusChangedAt.toString())))
         assertFalse(assertNotNull(f.tasks.byId(second.id)).completed)
     }
 
     @Test fun accountDateAndTaskRevisionRejectStaleNativeCommands() = fixture { f ->
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("Task", dueDate = DATE)))
-        val command = f.command("task_complete", task.id, task.updatedAt.toString())
+        val command = f.command("task_complete", task.id, task.statusChangedAt.toString())
         assertFalse(f.execute(command, owner = "other"))
         assertFalse(f.execute(command, owner = ""))
         assertFalse(f.execute(command, date = "2026-10-14"))
-        assertFalse(f.execute(command.copy(value = (task.updatedAt - 1).toString())))
+        assertFalse(f.execute(command.copy(value = (task.statusChangedAt - 1).toString())))
         assertFalse(assertNotNull(f.tasks.byId(task.id)).completed)
         assertNull(f.db.nativeSurfaceQueries.selectOne(f.receipt(command)).executeAsOneOrNull())
     }
 
     @Test fun deletedOrOtherDayTasksCannotBeCompletedFromCachedWidget() = fixture { f ->
         val yesterday = assertNotNull(f.tasks.create(CreateTaskCommand("Yesterday", dueDate = "2026-10-12")))
-        assertFalse(f.execute(f.command("task_complete", yesterday.id, yesterday.updatedAt.toString())))
+        assertFalse(f.execute(f.command("task_complete", yesterday.id, yesterday.statusChangedAt.toString())))
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("Deleted", dueDate = DATE)))
-        val command = f.command("task_complete", task.id, task.updatedAt.toString())
+        val command = f.command("task_complete", task.id, task.statusChangedAt.toString())
         assertTrue(f.tasks.delete(task.id))
         assertFalse(f.execute(command))
         assertFalse(f.execute(f.command("task_complete", "does-not-exist", "0")))
@@ -130,7 +131,7 @@ class NativeSurfaceCommandTest {
 
     @Test fun failedEventAppendRollsBackSourceAndReceiptThenRetriesOnce() = fixture { f ->
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("Task", dueDate = DATE)))
-        val command = f.command("task_complete", task.id, task.updatedAt.toString())
+        val command = f.command("task_complete", task.id, task.statusChangedAt.toString())
         val before = f.activity.events.value
         f.sql("CREATE TRIGGER qa_reject_activity BEFORE INSERT ON activityEvent WHEN NEW.type = 'task_completion_changed' BEGIN SELECT RAISE(ABORT, 'test'); END")
         assertFalse(f.execute(command))
@@ -144,7 +145,7 @@ class NativeSurfaceCommandTest {
 
     @Test fun failedReceiptAppendRollsBackSourceAndPublishedActivity() = fixture { f ->
         val task = assertNotNull(f.tasks.create(CreateTaskCommand("Task", dueDate = DATE)))
-        val command = f.command("task_complete", task.id, task.updatedAt.toString())
+        val command = f.command("task_complete", task.id, task.statusChangedAt.toString())
         val before = f.activity.events.value
         f.sql("CREATE TRIGGER qa_reject_receipt BEFORE INSERT ON nativeSurfaceState WHEN NEW.stateKey LIKE 'command:%' BEGIN SELECT RAISE(ABORT, 'test'); END")
         assertFalse(f.execute(command))

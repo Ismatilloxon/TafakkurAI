@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.padding
 import com.example.tafakkurai.ui.TfShapes
 
 @Composable
-private fun learnViewModel(sessionKey: Int): LearnViewModel = viewModel(key = "learn:$sessionKey") {
+internal fun learnViewModel(sessionKey: Int): LearnViewModel = viewModel(key = "learn:$sessionKey") {
     LearnViewModel(
         getKoin().get(),
         getKoin().get(),
@@ -95,7 +95,11 @@ fun LearnScreen(
                             Spacer(Modifier.height(TfLayout.sectionGap))
                             TfSection(header = tr("learn.resume.label")) {
                                 item {
-                                    TfNavigationRow(title = lesson.title, onClick = onLesson)
+                                    TfNavigationRow(
+                                        title = lesson.localizedTitle(),
+                                        onClick = onLesson,
+                                        detail = vm.selectedLessonSubject?.localizedTitle(),
+                                    )
                                 }
                             }
                         }
@@ -194,6 +198,16 @@ fun SubjectScreen(
                             if (subjectDescription.isNotBlank()) {
                                 TfText(subjectDescription, T.subheadline, c.labelSecondary)
                             }
+                            if (vm.lessons.isNotEmpty()) {
+                                val done = vm.lessons.count { it.completed }
+                                Spacer(Modifier.height(TfSpace.sm))
+                                ProgressBar(done.toFloat() / vm.lessons.size, c.accent)
+                                TfText(
+                                    tr("learn.subject.progress", done, vm.lessons.size),
+                                    T.footnote,
+                                    c.labelSecondary,
+                                )
+                            }
                         }
                     }
                 }
@@ -229,6 +243,9 @@ fun SubjectScreen(
                         // Lessons run in order, so they run as one list: the number leads, the
                         // title and first line follow, and a finished lesson is marked with the
                         // platform's checkmark in place of its disclosure.
+                        val title = lesson.localizedTitle()
+                        val summary = lesson.localizedSummary()
+                        val completedLabel = tr("learn.status.completed")
                         TfPlainRow(
                             modifier = Modifier
                                 .padding(horizontal = HPAD.dp)
@@ -251,8 +268,10 @@ fun SubjectScreen(
                                     },
                                     resting = c.surface,
                                     contentDescription = listOfNotNull(
-                                        lesson.title,
-                                        lesson.body.takeIf { it.isNotBlank() },
+                                        tr("learn.lesson.number", lesson.orderIndex),
+                                        title,
+                                        summary.takeIf { it.isNotBlank() },
+                                        completedLabel.takeIf { lesson.completed },
                                     ).joinToString(". "),
                                 ),
                                 minHeight = TfLayout.rowHeightSubtitle,
@@ -268,9 +287,9 @@ fun SubjectScreen(
                                     Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
-                                    TfText(lesson.title, T.body, c.label, maxLines = 2)
-                                    if (lesson.body.isNotBlank()) {
-                                        TfText(lesson.body, T.footnote, c.labelSecondary, maxLines = 2)
+                                    TfText(title, T.body, c.label, maxLines = 2)
+                                    if (summary.isNotBlank()) {
+                                        TfText(summary, T.footnote, c.labelSecondary, maxLines = 2)
                                     }
                                 }
                                 TfIcon(
@@ -289,83 +308,8 @@ fun SubjectScreen(
 
 @Composable
 @ReadOnlyComposable
-private fun Subject.localizedTitle(): String = titleKey?.let { tr(it) } ?: name
+internal fun Subject.localizedTitle(): String = titleKey?.let { tr(it) } ?: name
 
 @Composable
 @ReadOnlyComposable
 private fun Subject.localizedDescription(): String = descriptionKey?.let { tr(it) } ?: native
-
-@Composable
-fun LessonScreen(sessionKey: Int, onBack: () -> Unit) {
-    val vm = learnViewModel(sessionKey)
-    val c = LocalTf.current
-    val lesson = vm.selectedLesson
-    val completion = vm.completion
-
-    Column(Modifier.fillMaxSize()) {
-        BackBar(lesson?.title ?: tr("learn.lesson.title"), onBack)
-        when {
-            vm.lessonLoading -> TfLoadingState(tr("learn.loading.lesson"), Modifier.weight(1f))
-            vm.lessonErrorKey != null -> TfErrorState(
-                message = tr(vm.lessonErrorKey!!),
-                retryLabel = tr("common.retry"),
-                onRetry = vm::retryLesson,
-                modifier = Modifier.weight(1f),
-            )
-            lesson == null -> TfEmptyState(
-                title = tr("learn.empty.lesson.title"),
-                detail = tr("learn.empty.lesson.detail"),
-                modifier = Modifier.weight(1f),
-            )
-            completion != null -> ScrollBody {
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconBadge("checkCircle", c.green, size = 72, iconSize = 34)
-                    TfText(tr("learn.completed.title"), color = c.fg, size = 22f, weight = FontWeight.Bold)
-                    TfText(tr("learn.completed.detail"), color = c.fg2, size = 13f, lineHeight = 1.5f)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill(tr("learn.completed.xp", completion.xp), c.gold, c.gold.soft(0.16f))
-                        Pill(tr("learn.completed.level", completion.level), c.purple, c.purple.soft(0.16f))
-                    }
-                    Pill(tr("learn.completed.streak", completion.streak), c.warn, c.warn.soft(0.16f))
-                }
-                Box(Modifier.padding(horizontal = HPAD.dp, vertical = 4.dp)) {
-                    TfPrimaryButton(tr("learn.back_to_subject"), onBack, Modifier.fillMaxWidth())
-                }
-            }
-            else -> ScrollBody {
-                Column(
-                    Modifier.padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Overline(tr("learn.lesson.number", lesson.orderIndex))
-                    TfText(lesson.title, color = c.fg, size = 28f, family = Fonts.serif, lineHeight = 1.1f)
-                    TfText(lesson.body, color = c.fg2, size = 15f, lineHeight = 1.65f, modifier = Modifier.padding(top = 4.dp))
-                }
-                vm.completionErrorKey?.let { errorKey ->
-                    InsetCard {
-                        TfText(tr(errorKey), color = c.danger, size = 13f, lineHeight = 1.45f)
-                    }
-                }
-                Box(Modifier.padding(horizontal = HPAD.dp, vertical = 4.dp)) {
-                    TfPrimaryButton(
-                        label = tr(
-                            when {
-                                lesson.completed -> "learn.completed.title"
-                                vm.completing -> "learn.completing"
-                                else -> "learn.complete"
-                            },
-                        ),
-                        onClick = vm::completeSelectedLesson,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !vm.completing && !lesson.completed,
-                        icon = "checkCircle",
-                    )
-                }
-            }
-        }
-    }
-}

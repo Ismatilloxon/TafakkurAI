@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.tafakkurai.SocialPost
 import com.example.tafakkurai.i18n.LocalStrings
@@ -47,6 +48,8 @@ fun ThoughtsScreen(
     onLoadMore: () -> Unit,
     onCompose: () -> Unit,
     onLike: (String) -> Unit,
+    onRepost: (String) -> Unit,
+    onOpenComments: (String) -> Unit,
 ) {
     val c = LocalTf.current
     val stateHolder = remember(store) { SocialStateHolder(store) }
@@ -150,6 +153,8 @@ fun ThoughtsScreen(
                             p = post,
                             stateHolder = stateHolder,
                             onLike = onLike,
+                            onRepost = onRepost,
+                            onComment = onOpenComments,
                             onStorageError = { actionErrorKey = "social.save_failed" },
                         )
                     }
@@ -176,18 +181,40 @@ fun ThoughtsScreen(
     }
 }
 
+/**
+ * One thought in the feed or at the head of its thread. A repost shows who shared it and
+ * then the original; every action addresses [SocialPost.targetId], the original.
+ *
+ * @param onComment opens the thread; null where the card already heads its thread.
+ */
 @Composable
-private fun PostCard(
+internal fun PostCard(
     p: SocialPost,
     stateHolder: SocialStateHolder,
     onLike: (String) -> Unit,
+    onRepost: (String) -> Unit,
+    onComment: ((String) -> Unit)?,
     onStorageError: () -> Unit,
 ) {
     val c = LocalTf.current
-    val preference = stateHolder.postPreference(p.id)
-    val liked = p.likedByMe
-    val visibleLikeCount = p.likes.coerceAtLeast(0)
+    val preference = stateHolder.postPreference(p.targetId)
     Card(Modifier.fillMaxWidth()) {
+        p.repostedBy?.let { sharer ->
+            Row(
+                Modifier.padding(bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TfIcon("repeat", size = 13, color = c.fg3)
+                TfText(
+                    if (p.mine) tr("thoughts.repost.you") else tr("thoughts.repost.by", sharer),
+                    color = c.fg3,
+                    size = 12f,
+                    weight = FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Avatar(p.author, p.avatarSeed, size = 38)
             Column(Modifier.weight(1f)) {
@@ -199,62 +226,74 @@ private fun PostCard(
             }
         }
         TfText(p.text, color = c.fg, size = 15f, lineHeight = 1.6f, modifier = Modifier.padding(top = 12.dp))
+        // Four equal cells with the label under the count, so every action keeps a visible
+        // name in all four languages without the row overflowing a narrow phone.
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            ActionStat(
+            PostAction(
                 icon = "heart",
-                count = visibleLikeCount,
-                color = if (liked) c.rose else c.fg3,
-                contentDescription = if (liked) tr("thoughts.unlike") else tr("thoughts.like"),
-            ) {
-                onLike(p.id)
+                count = p.likes.coerceAtLeast(0),
+                color = if (p.likedByMe) c.rose else c.fg3,
+                label = if (p.likedByMe) tr("thoughts.unlike") else tr("thoughts.like"),
+                modifier = Modifier.weight(1f),
+            ) { onLike(p.targetId) }
+            if (onComment != null) {
+                PostAction(
+                    icon = "messageCircle",
+                    count = p.comments.coerceAtLeast(0),
+                    color = c.fg3,
+                    label = tr("thoughts.comments.open"),
+                    modifier = Modifier.weight(1f),
+                ) { onComment(p.targetId) }
             }
-            Spacer(Modifier.weight(1f))
-            val bookmarkLabel = if (preference.bookmarked) {
-                tr("thoughts.remove_bookmark")
-            } else {
-                tr("thoughts.bookmark")
-            }
-            Row(
-                Modifier.heightIn(min = 44.dp).then(pressScale({
-                    if (
-                        stateHolder.setPostBookmarked(p.id, !preference.bookmarked) !=
-                        SocialMutationResult.SUCCESS
-                    ) {
-                        onStorageError()
-                    }
-                }, 0.9f)),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            PostAction(
+                icon = "repeat",
+                count = p.reposts.coerceAtLeast(0),
+                color = if (p.repostedByMe) c.green else c.fg3,
+                label = if (p.repostedByMe) tr("thoughts.repost.undo") else tr("thoughts.repost"),
+                modifier = Modifier.weight(1f),
+            ) { onRepost(p.targetId) }
+            PostAction(
+                icon = "bookmark",
+                count = null,
+                color = if (preference.bookmarked) c.gold else c.fg3,
+                label = if (preference.bookmarked) tr("thoughts.remove_bookmark") else tr("thoughts.bookmark"),
+                modifier = Modifier.weight(1f),
             ) {
-                TfIcon("bookmark", size = 17, color = if (preference.bookmarked) c.gold else c.fg3)
-                TfText(bookmarkLabel, color = c.fg3, size = 11f)
+                if (
+                    stateHolder.setPostBookmarked(p.targetId, !preference.bookmarked) !=
+                    SocialMutationResult.SUCCESS
+                ) {
+                    onStorageError()
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ActionStat(
+private fun PostAction(
     icon: String,
-    count: Int,
+    count: Int?,
     color: Color,
-    contentDescription: String,
+    label: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val c = LocalTf.current
-    Row(
-        Modifier.heightIn(min = 44.dp).then(pressScale(onClick, 0.9f)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    Column(
+        modifier.heightIn(min = 44.dp).tfPressable(onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        TfIcon(icon, size = 17, color = color)
-        TfText("$count", color = c.fg3, size = 12f, family = Fonts.mono)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TfIcon(icon, size = 17, color = color)
+            if (count != null) TfText("$count", color = c.fg3, size = 12f, family = Fonts.mono)
+        }
         // The label is visible as well as available to assistive technology.
-        TfText(contentDescription, color = c.fg3, size = 11f)
+        TfText(label, color = c.fg3, size = 10.5f, align = TextAlign.Center, maxLines = 2)
     }
 }
 

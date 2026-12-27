@@ -26,6 +26,8 @@ import com.example.tafakkurai.profile.domain.ProfilePhotoUploadResult
 import com.example.tafakkurai.spiritual.PrefPersistence
 import com.example.tafakkurai.prayer.deviceTimeZoneId
 import com.example.tafakkurai.integration.ActivityIntegrationCoordinator
+import com.example.tafakkurai.launch.LaunchMotivationRotation
+import com.example.tafakkurai.launch.LaunchOverlay
 import com.example.tafakkurai.journal.presentation.JournalViewModel
 import com.example.tafakkurai.learning.presentation.IslamicStudyViewModel
 import com.example.tafakkurai.scripture.presentation.AyahDetailScreen
@@ -71,6 +73,7 @@ import com.example.tafakkurai.ui.components.PlatformBackDispatcher
 import com.example.tafakkurai.ui.components.platformEdgeBackGesture
 import com.example.tafakkurai.onboarding.*
 import com.example.tafakkurai.onboarding.data.cachedAccountMatchesSession
+import com.example.tafakkurai.vm.ThoughtCommentsViewModel
 import com.example.tafakkurai.vm.ThoughtsViewModel
 import com.example.tafakkurai.vm.CoachViewModel
 import uz.tafakkur.core.feedback.silently
@@ -246,6 +249,10 @@ fun App() {
         getKoin().get<SyncEngine>().attach(uid, deviceTimeZoneId())
     }
     remember { if (LocalOnlyMode.enabled) prepareLocalProfile() }
+    // One encouraging line per cold start, never the same activity twice in a row. The
+    // overlay plays while everything below composes, so it hides start-up instead of adding to it.
+    val launchMotivation = remember { LaunchMotivationRotation(prefs).next() }
+    var launchVisible by remember { mutableStateOf(true) }
     var authed by remember { mutableStateOf(if (LocalOnlyMode.enabled) onbGate.completed else isLoggedIn()) }
     val authSessionState by tokens.sessionState.collectAsState()
     // Every successful sign-out advances the ViewModel key-space. This prevents server-backed
@@ -316,7 +323,20 @@ fun App() {
                 getKoin().get(),
                 getKoin().get(),
                 getKoin().get(),
+                getKoin().get(),
                 socialStore,
+            )
+        }
+    // One thread holder per session: a comment still sending when the user leaves its
+    // thread completes and updates the feed's count rather than being cancelled.
+    val thoughtCommentsVm: ThoughtCommentsViewModel =
+        viewModel(key = "thought-comments:$sessionEpoch") {
+            ThoughtCommentsViewModel(
+                getKoin().get(),
+                getKoin().get(),
+                getKoin().get(),
+                socialStore,
+                onCountChanged = thoughtsVm::updateCommentCount,
             )
         }
 
@@ -509,7 +529,9 @@ fun App() {
     // A hifz session pins its grade bar there for the same reason, and is meant to be a
     // screen you are not interrupted on.
     val showFab = top !in listOf("coach", "lesson", "compose", "appearance", "profile", "settings", "hifz:review") &&
-        !top.startsWith("surah:") && !top.startsWith("quran:quiz:")
+        !top.startsWith("surah:") && !top.startsWith("quran:quiz:") &&
+        // A thread pins its comment composer to the bottom edge, as the coach does.
+        !top.startsWith("comments:")
 
     CompositionLocalProvider(
         LocalTf provides colors,
@@ -570,7 +592,8 @@ fun App() {
                 active = top,
                 onChange = ::setTab,
                 showTabs = showTab && !imeVisible,
-                covered = sheetOpen || blockingOverlay,
+                // The native glass bar draws above Compose, so the launch overlay must hide it.
+                covered = sheetOpen || blockingOverlay || launchVisible,
                 showFab = showFab && !imeVisible,
                 onAssistant = { sheetOpen = true },
             ) {
@@ -635,6 +658,9 @@ fun App() {
                                 onLoadMoreThoughts = thoughtsVm::loadMore,
                                 onPublish = { text -> thoughtsVm.publish(text) { pop() } },
                                 onLike = thoughtsVm::like,
+                                onRepost = thoughtsVm::repost,
+                                thoughtCommentsVm = thoughtCommentsVm,
+                                findThought = thoughtsVm::post,
                                 onLoggedOut = {
                                     coachVm.closeSession()
                                     aiSettingsVm.closeSession()
@@ -655,6 +681,13 @@ fun App() {
 
         // Global loader + snackbar, mounted last so it draws above every screen.
         GlobalFeedbackHost(onBlockingChange = { blockingOverlay = it })
+
+        // Launch screen above everything, including the loader, until it lifts away.
+        LaunchOverlay(
+            visible = launchVisible,
+            motivation = launchMotivation,
+            onFinished = { launchVisible = false },
+        )
       }
     }
 }
@@ -694,6 +727,9 @@ private fun ScreenHost(
     onLoadMoreThoughts: () -> Unit,
     onPublish: (String) -> Unit,
     onLike: (String) -> Unit,
+    onRepost: (String) -> Unit,
+    thoughtCommentsVm: ThoughtCommentsViewModel,
+    findThought: (String) -> SocialPost?,
     onLoggedOut: () -> Unit,
 ) {
     when (route) {
@@ -740,6 +776,8 @@ private fun ScreenHost(
             onLoadMore = onLoadMoreThoughts,
             onCompose = { onPush("compose") },
             onLike = onLike,
+            onRepost = onRepost,
+            onOpenComments = { onPush("comments:$it") },
         )
         "compose" -> ComposeThoughtScreen(
             publishing = thoughtPublishing,
@@ -754,11 +792,15 @@ private fun ScreenHost(
             onBack = onPop,
             onOpenSettings = { onPush("settings") },
         )
-        "lesson" -> LessonScreen(sessionKey = sessionKey, onBack = onPop)
+        "lesson" -> LessonScreen(sessionKey = sessionKey, onBack = onPop, onOpen = onPush)
         "social" -> SocialScreen(store = socialStore, onBack = onPop)
         "finance" -> FinanceScreen(store = financeStore, onBack = onPop)
         "reflect" -> ReflectScreen(viewModel = journalVm, onBack = onPop, serif = tweaks.serif)
-        "prayer" -> PrayerTrackerScreen(onBack = onPop)
+        "prayer" -> PrayerTrackerScreen(onBack = onPop, onOpenQaza = { onPush("prayer:qaza") })
+        "prayer:qaza" -> com.example.tafakkurai.prayer.qaza.QazaCalendarScreen(
+            onBack = onPop,
+            onOpenDay = { date -> onPush("prayer:day:$date") },
+        )
         "tafakkur" -> TafakkurJournalScreen(viewModel = journalVm, onBack = onPop)
         "gratitude" -> GratitudeScreen(onBack = onPop)
         // Habits owns its own back stack (detail, statistics, calendar, awards,
@@ -826,6 +868,11 @@ private fun ScreenHost(
             onLoggedOut = onLoggedOut,
         )
         else -> when {
+            route.startsWith("prayer:day:") -> PrayerTrackerScreen(
+                onBack = onPop,
+                onOpenQaza = { onPush("prayer:qaza") },
+                initialDate = route.removePrefix("prayer:day:"),
+            )
             route.startsWith("study:") -> {
                 val parts = route.split(":")
                 val kind = StudyKind.entries.find { it.id == parts.getOrNull(1) } ?: StudyKind.QURAN_MEANING
@@ -872,6 +919,18 @@ private fun ScreenHost(
                 } else {
                     QuranQuizLibraryScreen(quranQuizVm, onPop) { onPush("quran:quiz:$it") }
                 }
+            }
+            route.startsWith("comments:") -> {
+                val thoughtId = route.removePrefix("comments:")
+                LaunchedEffect(thoughtId) { thoughtCommentsVm.open(thoughtId) }
+                ThoughtCommentsScreen(
+                    post = findThought(thoughtId),
+                    store = socialStore,
+                    viewModel = thoughtCommentsVm,
+                    onBack = onPop,
+                    onLike = onLike,
+                    onRepost = onRepost,
+                )
             }
             route.startsWith("subject:") -> {
                 val sid = route.removePrefix("subject:")

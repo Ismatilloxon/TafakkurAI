@@ -4,5 +4,6 @@
 "NSLocationWhenInUseUsageDescription" = "TafakkurAI использует вашу геопозицию для расчёта времени намаза в вашем городе.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI использует вашу геопозицию для расчёта времени намаза в вашем городе.";
 "NSPhotoLibraryUsageDescription" = "TafakkurAI запрашивает доступ к фото, чтобы вы могли установить фотографию профиля.";
+"NSCameraUsageDescription" = "TafakkurAI использует камеру, когда вы фотографируете страницу для создания карточек.";
 "NSLocalNetworkUsageDescription" = "TafakkurAI подключается к серверу разработки в вашей локальной сети.";
 "NSHealthShareUsageDescription" = "Если вы решите подключить Apple Health, TafakkurAI прочитает записи о сне для отображения истории сна, восстановления и вашего личного плана.";

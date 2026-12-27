@@ -3,5 +3,6 @@
 "NSLocationWhenInUseUsageDescription" = "TafakkurAI uses your location to calculate prayer times for your city.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "TafakkurAI uses your location to calculate prayer times for your city.";
 "NSPhotoLibraryUsageDescription" = "TafakkurAI needs access to your photos so you can set a profile picture.";
+"NSCameraUsageDescription" = "TafakkurAI uses the camera when you take a photo of a page to make flashcards.";
 "NSLocalNetworkUsageDescription" = "TafakkurAI connects to the development server on your local network.";
 "NSHealthShareUsageDescription" = "If you choose to connect Apple Health, TafakkurAI reads sleep records to show your sleep history, recovery, and personal plan.";

@@ -89,6 +89,11 @@ func (e Event) activityAward() (gamify.AwardCommand, bool) {
 		return gamify.AwardCommand{}, false
 	}
 	day := date.Format("2006-01-02")
+	var envelope activityEnvelope
+	if json.Unmarshal(e.Payload, &envelope) == nil && envelope.Source == systemActivitySource {
+		// System summaries (e.g. prayer_day_closed) are not user activity.
+		return gamify.AwardCommand{}, false
+	}
 	command := gamify.AwardCommand{
 		Event: gamify.EventDailyCheckin, IdempotencyKey: "sync:daily:" + day, LocalDate: date,
 	}

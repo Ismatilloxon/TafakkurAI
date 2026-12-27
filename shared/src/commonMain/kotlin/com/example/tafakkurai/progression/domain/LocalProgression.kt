@@ -50,9 +50,12 @@ class LocalProgressionAccumulator {
             "prayer" -> {
                 val prayer = event.properties["prayer"]
                 if (prayer !in PRAYERS) return
-                val key = "prayer:${event.localDate}:$prayer"
+                // Award once per prayer of its own day, whenever it was recorded: a late
+                // correction of yesterday's Fajr must not collide with today's Fajr.
+                val prayerDay = event.properties["date"]?.takeIf { validLocalDay(it) != null } ?: event.localDate
+                val key = "prayer:$prayerDay:$prayer"
                 when (event.type) {
-                    "prayer_mark_changed" -> if (event.properties["state"] in setOf("ontime", "jamaat", "late", "qaza")) {
+                    "prayer_mark_changed" -> if (event.properties["state"] in setOf("ontime", "jamaat", "late", "qaza", "qada")) {
                         award(10, key)
                         if (event.properties["state"] in setOf("ontime", "jamaat")) award(5, "$key:ontime")
                     }
@@ -107,6 +110,10 @@ class LocalProgressionAccumulator {
             }
             "social", "thoughts" -> when (event.type) {
                 "thought_published" -> award(5)
+                // Mirrors the backend: once per original thought, however often the user
+                // comments on it or undoes and redoes a repost.
+                "thought_commented" -> event.properties["post_id"]?.let { award(2, "social:comment:$it") }
+                "thought_reposted" -> event.properties["post_id"]?.let { award(2, "social:repost:$it") }
                 "relationship_check_in", "interaction_logged", "social_activity_completed" -> award(5)
             }
             "tracker" -> if (event.type == "tracker_entry") award(5)

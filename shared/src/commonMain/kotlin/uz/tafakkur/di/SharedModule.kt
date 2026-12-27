@@ -55,6 +55,7 @@ import com.example.tafakkurai.quran.BundledQuranRepository
 import com.example.tafakkurai.quran.NoOpAudioFileStore
 import com.example.tafakkurai.quran.NoOpAyahAudioPlayer
 import com.example.tafakkurai.quran.QuranProgressStore
+import com.example.tafakkurai.quran.translationForAppLanguage
 import com.example.tafakkurai.quran.QuranRepository
 import com.example.tafakkurai.quran.MushafPageRepository
 import com.example.tafakkurai.quran.QuranComMushafPageRepository
@@ -189,6 +190,10 @@ import uz.tafakkur.domain.usecase.VerifyTelegramCodeUseCase
 import uz.tafakkur.domain.usecase.StartGoogleLoginUseCase
 import uz.tafakkur.domain.usecase.PollGoogleLoginUseCase
 import uz.tafakkur.domain.usecase.ToggleLikeUseCase
+import uz.tafakkur.domain.usecase.SetRepostUseCase
+import uz.tafakkur.domain.usecase.GetThoughtCommentsUseCase
+import uz.tafakkur.domain.usecase.AddThoughtCommentUseCase
+import uz.tafakkur.domain.usecase.DeleteThoughtCommentUseCase
 import uz.tafakkur.domain.usecase.TrackPrayerUseCase
 import uz.tafakkur.domain.usecase.UpdatePrayerSettingsUseCase
 import uz.tafakkur.domain.usecase.UpdateProfileUseCase
@@ -296,7 +301,15 @@ val localModule = module {
     single<FinanceRepository> { get<FinanceStore>() }
     single { SocialStore(get(), activity = get()) }
     single<SocialRepository> { get<SocialStore>() }
-    single { TaskStore(get(), activity = get()) }
+    single {
+        TaskStore(
+            get(),
+            activity = get(),
+            remoteChanges = get<SyncEngine>().remoteChanges,
+            scope = get(),
+            backendEnabled = get<ApiConfig>().backendEnabled,
+        )
+    }
     single { VocabularySourceStore(get(), activity = get()) }
     single { LocalActionParser() }
     single<LocalChatRepository> {
@@ -330,7 +343,15 @@ val localModule = module {
     // Shared single instance = the ring, card and tracker all read/write one source.
     // No sync argument: marking a prayer is a local write, and the database itself
     // notices it (see SyncSchema).
-    single { PrayerMarkStore(get(), activity = get()) }
+    single {
+        PrayerMarkStore(
+            db = get(),
+            activity = get(),
+            remoteChanges = get<SyncEngine>().remoteChanges,
+            historySynced = get<SyncEngine>().historySyncedAt,
+            scope = get(),
+        )
+    }
     // Same single-instance rule: the Gratitude home card, history, jar and the Today
     // dashboard must read one store or they would disagree about today's entries.
     single { GratitudeStore(get(), get(), activity = get()) }
@@ -447,11 +468,12 @@ fun quranModule(
         )
     }
     single {
+        val languages = get<LanguageStore>()
         ScriptureRepository(
             db = get(), translations = get(), bookmarks = get(),
-            // A lambda, not a value: changing translation in settings must change what the
-            // next refresh reads without rebuilding the graph.
-            edition = { get<QuranProgressStore>().translation },
+            // The Today cards and widgets speak the interface language, whatever edition the
+            // Qurʼan reader was set to. A lambda, so a language switch changes the next read.
+            edition = { translationForAppLanguage(languages.current.code) },
         )
     }
     factory { ScriptureViewModel(get(), get(), get(), get()) }
@@ -559,7 +581,7 @@ val settingsModule = module {
     factory { ObserveSettingsSyncUseCase(get()) }
     factory { SyncSettingsNowUseCase(get()) }
     factory { SignOutSettingsUseCase(get()) }
-    factory { SettingsViewModel(get(), get(), get(), get(), get(), get()) }
+    factory { SettingsViewModel(get(), get(), get(), get(), get(), get(), notices = get()) }
 }
 
 /**
@@ -614,6 +636,10 @@ val domainModule = module {
     factory { GetFeedUseCase(get()) }
     factory { PublishThoughtUseCase(get()) }
     factory { ToggleLikeUseCase(get()) }
+    factory { SetRepostUseCase(get()) }
+    factory { GetThoughtCommentsUseCase(get()) }
+    factory { AddThoughtCommentUseCase(get()) }
+    factory { DeleteThoughtCommentUseCase(get()) }
 
     factory { SendCoachMessageUseCase(get()) }
     factory { GetCoachHistoryUseCase(get()) }

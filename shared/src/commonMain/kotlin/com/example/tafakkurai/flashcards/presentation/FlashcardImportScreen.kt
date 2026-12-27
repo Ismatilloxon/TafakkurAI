@@ -48,6 +48,7 @@ import com.example.tafakkurai.flashcards.importing.ImportSource
 import com.example.tafakkurai.flashcards.importing.SpreadsheetIssue
 import com.example.tafakkurai.flashcards.importing.platformFlashcardSourceReader
 import com.example.tafakkurai.flashcards.importing.rememberDocumentPicker
+import com.example.tafakkurai.flashcards.importing.rememberPhotoSource
 import com.example.tafakkurai.i18n.tr
 import com.example.tafakkurai.ui.Fonts
 import com.example.tafakkurai.ui.LocalTf
@@ -58,6 +59,7 @@ import com.example.tafakkurai.ui.soft
 import com.example.tafakkurai.ui.components.PlatformNestedBackHandler
 import com.example.tafakkurai.ui.components.TfBottomSheet
 import com.example.tafakkurai.ui.components.TfConfirmationDialog
+import com.example.tafakkurai.ui.components.TfPlainButton
 import com.example.tafakkurai.ui.components.TfPrimaryButton
 import com.example.tafakkurai.ui.components.TfSecondaryButton
 import com.example.tafakkurai.ui.components.TfSettingsToggleRow
@@ -107,7 +109,11 @@ fun FlashcardImportScreen(deckId: String, source: ImportSource, sessionKey: Int,
         ImportSource.PDF -> DocumentKind.PDF
         ImportSource.IMAGE -> DocumentKind.IMAGE
     }
-    val pick = rememberDocumentPicker(kind) { vm.onEvent(FlashcardImportEvent.Picked(it)) }
+    val pickFile = rememberDocumentPicker(kind) { vm.onEvent(FlashcardImportEvent.Picked(it)) }
+    // Photos can come from the camera, the photo library, or Files.
+    val photos = rememberPhotoSource { vm.onEvent(FlashcardImportEvent.PhotoPicked(it)) }
+    var photoChooser by rememberSaveable { mutableStateOf(false) }
+    val pick: () -> Unit = if (source == ImportSource.IMAGE) ({ photoChooser = true }) else pickFile
     val title = tr("flashcards.import.${source.name.lowercase()}.title")
     val c = LocalTf.current
 
@@ -126,7 +132,19 @@ fun FlashcardImportScreen(deckId: String, source: ImportSource, sessionKey: Int,
             }
         }
         s.errorKey?.let { key ->
-            ErrorBanner(tr(key, s.errorArg), Modifier.align(Alignment.BottomCenter)) { vm.onEvent(FlashcardImportEvent.DismissError) }
+            val settings = if (s.errorOpensSettings) {
+                tr("flashcards.import.camera.open_settings") to { if (photos.openSettings()) vm.onEvent(FlashcardImportEvent.DismissError) }
+            } else null
+            ErrorBanner(tr(key, s.errorArg), Modifier.align(Alignment.BottomCenter), settings) { vm.onEvent(FlashcardImportEvent.DismissError) }
+        }
+        TfBottomSheet(visible = photoChooser, onDismiss = { photoChooser = false }, dismissLabel = tr("common.close")) {
+            TfText(tr("flashcards.import.image.source_title"), color = c.fg, size = 20f, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+            if (photos.cameraAvailable) {
+                FcActionRow("camera", tr("flashcards.import.image.source_camera"), { photoChooser = false; photos.openCamera() }, tint = c.gold)
+            }
+            FcActionRow("image", tr("flashcards.import.image.source_gallery"), { photoChooser = false; photos.openGallery() }, tint = c.green)
+            FcActionRow("fileText", tr("flashcards.import.image.source_files"), { photoChooser = false; pickFile() }, tint = c.purple)
+            TfSecondaryButton(tr("common.cancel"), { photoChooser = false }, Modifier.fillMaxWidth().padding(top = 8.dp))
         }
     }
     if (confirmCancel) {
@@ -143,7 +161,7 @@ fun FlashcardImportScreen(deckId: String, source: ImportSource, sessionKey: Int,
 }
 
 @Composable
-private fun ErrorBanner(text: String, modifier: Modifier, onDismiss: () -> Unit) {
+private fun ErrorBanner(text: String, modifier: Modifier, action: Pair<String, () -> Unit>?, onDismiss: () -> Unit) {
     val c = LocalTf.current
     val close = tr("common.close")
     Row(
@@ -153,6 +171,7 @@ private fun ErrorBanner(text: String, modifier: Modifier, onDismiss: () -> Unit)
     ) {
         TfIcon("zap", size = 16, color = c.danger)
         TfText(text, color = c.fg, size = 13f, lineHeight = 1.35f, modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp))
+        action?.let { (label, onAction) -> TfPlainButton(label, onAction) }
         Box(
             Modifier.size(44.dp).then(pressScale(onDismiss, 0.9f)).semantics { role = Role.Button; contentDescription = close },
             contentAlignment = Alignment.Center,
@@ -200,7 +219,13 @@ private fun ChoosePage(source: ImportSource, step: Int, steps: Int, busy: Boolea
     val key = source.name.lowercase()
     PageScaffold(
         step, steps, tr("flashcards.import.$key.choose_title"), tr("flashcards.import.$key.choose_detail"),
-        primary = tr(if (busy) "flashcards.import.reading" else "flashcards.import.choose_file"),
+        primary = tr(
+            when {
+                busy -> "flashcards.import.reading"
+                source == ImportSource.IMAGE -> "flashcards.import.image.add_photo"
+                else -> "flashcards.import.choose_file"
+            },
+        ),
         primaryEnabled = !busy, onPrimary = pick,
     ) {
         Column(

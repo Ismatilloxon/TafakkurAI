@@ -210,7 +210,16 @@ func (r *Repo) Apply(ctx context.Context, tx pgx.Tx, userID uuid.UUID, strategy 
 	}
 	expr, ok := setPayloadExpr[strategy]
 	if !ok {
+		strategy = StrategyLWW
 		expr = setPayloadExpr[StrategyLWW]
+	}
+	guard, ok := applyGuardExpr[strategy]
+	if !ok {
+		guard = defaultApplyGuard
+	}
+	deviceTime, ok := deviceTimeExpr[strategy]
+	if !ok {
+		deviceTime = defaultDeviceTime
 	}
 
 	n := len(events)
@@ -236,9 +245,9 @@ func (r *Repo) Apply(ctx context.Context, tx pgx.Tx, userID uuid.UUID, strategy 
 		}
 	}
 
-	// `expr` is looked up from a fixed map keyed by a CHECK-constrained column; it is
-	// never user input, so interpolating it is not an injection surface. Every value
-	// below is a bound parameter.
+	// `expr`, `deviceTime` and `guard` come from fixed maps keyed by a CHECK-constrained
+	// column; they are never user input, so interpolating them is not an injection
+	// surface. Every value below is a bound parameter.
 	q := fmt.Sprintf(`
 		INSERT INTO entity_state AS es
 			(user_id, feature, entity, entity_id, payload, deleted, device_time, timezone, seq)
@@ -251,13 +260,13 @@ func (r *Repo) Apply(ctx context.Context, tx pgx.Tx, userID uuid.UUID, strategy 
 			feature     = EXCLUDED.feature,
 			payload     = CASE WHEN EXCLUDED.deleted THEN es.payload ELSE %s END,
 			deleted     = EXCLUDED.deleted,
-			device_time = EXCLUDED.device_time,
+			device_time = %s,
 			timezone    = EXCLUDED.timezone,
 			seq         = nextval('entity_state_seq'),
 			version     = es.version + 1,
 			updated_at  = now()
-		WHERE EXCLUDED.device_time >= es.device_time
-		RETURNING entity, entity_id`, expr)
+		WHERE %s
+		RETURNING entity, entity_id`, expr, deviceTime, guard)
 
 	rows, err := tx.Query(ctx, q, userID, features, entities, entityIDs, payloads, deletes, deviceTimes, zones)
 	if err != nil {

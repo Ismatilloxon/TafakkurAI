@@ -193,22 +193,17 @@ fun TfSheetHeader(
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val c = LocalTf.current
-    Box(
-        modifier
+    TfBarLayout(
+        modifier = modifier
             .fillMaxWidth()
             .drawBottomHairline(c.separator)
             .heightIn(min = TfLayout.navBarHeight)
             .padding(horizontal = TfSpace.sm),
+        leading = { leading?.invoke() },
+        trailing = { trailing?.invoke() },
+        gap = TfSpace.sm,
     ) {
-        leading?.let { Box(Modifier.align(Alignment.CenterStart)) { it() } }
-        TfText(
-            text = title,
-            style = T.headline,
-            color = c.label,
-            maxLines = 1,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 72.dp),
-        )
-        trailing?.let { Box(Modifier.align(Alignment.CenterEnd)) { it() } }
+        TfBarTitle(title)
     }
 }
 

@@ -137,7 +137,12 @@ internal fun connectedHabitSpec(projection: ActivityPlanProjection): ConnectedHa
             colorKey = if (kind.id == "arabic") "cyan" else "green",
         )
     }
-    val habitRoute = if (projection.route.startsWith("quran:quiz:")) "learn" else projection.route
+    val habitRoute = when {
+        projection.route.startsWith("quran:quiz:") -> "learn"
+        // Conversations in Thoughts are the same social intention as a check-in.
+        projection.route == "thoughts" -> "social"
+        else -> projection.route
+    }
     val base = connectedHabitSpec(habitRoute) ?: return null
     val surah = projection.titleArgument?.takeIf { value ->
         value.toIntOrNull()?.let { it in 1..114 } == true

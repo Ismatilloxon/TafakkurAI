@@ -33,6 +33,13 @@ class Strings(
         return text
     }
 
+    /**
+     * A counted phrase: picks `baseKey.one|few|many` by the language's plural rule and puts
+     * [count] in `{0}`. Every language defines all three suffixes so key parity holds.
+     */
+    fun formatCount(baseKey: String, count: Int): String =
+        format("$baseKey.${pluralCategory(language, count)}", count)
+
     companion object {
         fun of(language: Language): Strings = Strings(language, tableFor(language))
 
@@ -60,3 +67,23 @@ fun tr(key: String): String = LocalStrings.current[key]
 @Composable
 @ReadOnlyComposable
 fun tr(key: String, vararg args: Any?): String = LocalStrings.current.format(key, *args)
+
+/** CLDR-style plural category for the app's languages: "one", "few" or "many". */
+fun pluralCategory(language: Language, count: Int): String = when (language) {
+    Language.ENGLISH -> if (count == 1) "one" else "many"
+    Language.RUSSIAN -> {
+        val mod10 = count % 10
+        val mod100 = count % 100
+        when {
+            mod10 == 1 && mod100 != 11 -> "one"
+            mod10 in 2..4 && mod100 !in 12..14 -> "few"
+            else -> "many"
+        }
+    }
+    Language.UZBEK_LATIN, Language.UZBEK_CYRILLIC -> "many"
+}
+
+/** `trCount("prayer.qaza.count", 3)` — a counted phrase in the current language. */
+@Composable
+@ReadOnlyComposable
+fun trCount(baseKey: String, count: Int): String = LocalStrings.current.formatCount(baseKey, count)

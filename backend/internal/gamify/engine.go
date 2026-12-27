@@ -20,6 +20,10 @@ const (
 	EventStudyReviewed    Event = "study_item_learned"
 	EventStudyCompleted   Event = "study_completed"
 	EventTaskCompleted    Event = "task_completed"
+	// Awarded once per user per original thought, however often the user comments
+	// on it or undoes and redoes a repost, so neither can be farmed for XP.
+	EventThoughtCommented Event = "thought_commented"
+	EventThoughtReposted  Event = "thought_reposted"
 )
 
 func (e Event) valid() bool {
@@ -34,7 +38,9 @@ func (e Event) valid() bool {
 		EventStudyStarted,
 		EventStudyReviewed,
 		EventStudyCompleted,
-		EventTaskCompleted:
+		EventTaskCompleted,
+		EventThoughtCommented,
+		EventThoughtReposted:
 		return true
 	default:
 		return false
@@ -70,6 +76,9 @@ func xpFor(ev Event) int {
 		return 5
 	case EventDailyCheckin, EventStudyStarted:
 		return 3
+	// Responding to someone else's thought is lighter than sharing one's own.
+	case EventThoughtCommented, EventThoughtReposted:
+		return 2
 	default:
 		return 1
 	}

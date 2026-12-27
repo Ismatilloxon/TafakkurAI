@@ -6,29 +6,40 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tafakkurai.SocialPost
+import com.example.tafakkurai.social.data.newSocialCommand
 import com.example.tafakkurai.social.domain.MAX_SOCIAL_POST_LENGTH
 import com.example.tafakkurai.social.domain.SocialRepository
+import com.example.tafakkurai.social.domain.ThoughtInteraction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uz.tafakkur.core.feedback.silently
+import uz.tafakkur.domain.model.SocialCommand
 import uz.tafakkur.domain.model.SocialPost as DomainPost
 import uz.tafakkur.domain.usecase.GetFeedUseCase
 import uz.tafakkur.domain.usecase.IsLoggedInUseCase
 import uz.tafakkur.domain.usecase.PublishThoughtUseCase
+import uz.tafakkur.domain.usecase.SetRepostUseCase
 import uz.tafakkur.domain.usecase.ToggleLikeUseCase
 
 /**
  * Backs the Thoughts feed with the real backend (replaces the TSOCIAL mock).
  * State is Compose-observable so App/ThoughtsScreen re-render on change.
+ *
+ * Likes, reposts and comment counts are keyed by [SocialPost.targetId]: a repost item and
+ * the original it shares are the same thought, so both cards always agree.
  */
 class ThoughtsViewModel(
     private val getFeed: GetFeedUseCase,
     private val publishThought: PublishThoughtUseCase,
     private val toggleLikeUseCase: ToggleLikeUseCase,
+    private val setRepostUseCase: SetRepostUseCase,
     private val isLoggedIn: IsLoggedInUseCase,
     private val localSocial: SocialRepository,
+    private val newCommand: () -> SocialCommand = ::newSocialCommand,
 ) : ViewModel() {
 
     private val pendingLikes = mutableSetOf<String>()
+    private val pendingReposts = mutableSetOf<String>()
 
     var posts by mutableStateOf<List<SocialPost>>(emptyList())
         private set
@@ -79,6 +90,8 @@ class ThoughtsViewModel(
                 posts = page.posts.map { it.toUi() }
                 nextCursor = page.nextCursor?.takeIf { it.isNotBlank() }
                 hasMore = nextCursor != null
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 error = "thoughts.error.load"
             } finally {
@@ -104,6 +117,8 @@ class ThoughtsViewModel(
                 nextCursor = page.nextCursor
                     ?.takeIf { it.isNotBlank() && it != cursor }
                 hasMore = nextCursor != null
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 loadMoreError = "thoughts.error.load"
             } finally {
@@ -129,6 +144,8 @@ class ThoughtsViewModel(
                 }
                 posts = listOf(published) + posts
                 onPublished()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 publishError = "thoughts.error.publish"
             } finally {
@@ -137,54 +154,114 @@ class ThoughtsViewModel(
         }
     }
 
-    fun like(id: String) {
-        if (id in pendingLikes || !isLoggedIn()) return
-        val index = posts.indexOfFirst { it.id == id }
-        if (index < 0) return
-        val previous = posts[index]
+    /** The first feed item about [targetId], for screens that show the thought itself. */
+    fun post(targetId: String): SocialPost? = posts.firstOrNull { it.targetId == targetId }
+
+    fun like(targetId: String) {
+        if (targetId in pendingLikes || !isLoggedIn()) return
+        val previous = post(targetId) ?: return
         val optimisticLiked = !previous.likedByMe
-        posts = posts.toMutableList().also { updated ->
-            updated[index] = previous.copy(
-                likedByMe = optimisticLiked,
-                likes = (previous.likes + if (optimisticLiked) 1 else -1).coerceAtLeast(0),
-            )
-        }
-        pendingLikes += id
+        val optimisticCount = (previous.likes + if (optimisticLiked) 1 else -1).coerceAtLeast(0)
+        updateTarget(targetId) { it.copy(likedByMe = optimisticLiked, likes = optimisticCount) }
+        pendingLikes += targetId
         viewModelScope.launch {
             try {
-                val result = toggleLikeUseCase(id)
-                posts = posts.map { post ->
-                    if (post.id == id) {
-                        post.copy(likedByMe = result.liked, likes = result.likeCount.coerceAtLeast(0))
-                    } else {
-                        post
-                    }
+                val result = toggleLikeUseCase(targetId)
+                updateTarget(targetId) {
+                    it.copy(likedByMe = result.liked, likes = result.likeCount.coerceAtLeast(0))
                 }
-                if (!localSocial.setPostLiked(id, result.liked, source = "backend")) {
+                if (!localSocial.setPostLiked(targetId, result.liked, source = "backend")) {
                     error = "social.save_failed"
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                posts = posts.map { post -> if (post.id == id) previous else post }
+                updateTarget(targetId) { it.copy(likedByMe = previous.likedByMe, likes = previous.likes) }
                 error = "thoughts.error.like"
             } finally {
-                pendingLikes -= id
+                pendingLikes -= targetId
             }
         }
     }
+
+    /** Shares the thought, or withdraws the viewer's repost of it. */
+    fun repost(targetId: String) {
+        if (targetId in pendingReposts || !isLoggedIn()) return
+        val previous = post(targetId) ?: return
+        val wanted = !previous.repostedByMe
+        val command = newCommand()
+        updateTarget(targetId) {
+            it.copy(
+                repostedByMe = wanted,
+                reposts = (previous.reposts + if (wanted) 1 else -1).coerceAtLeast(0),
+            )
+        }
+        pendingReposts += targetId
+        viewModelScope.launch {
+            try {
+                val result = setRepostUseCase(targetId, wanted, command)
+                updateTarget(targetId) {
+                    it.copy(repostedByMe = result.reposted, reposts = result.repostCount.coerceAtLeast(0))
+                }
+                if (!result.reposted) {
+                    posts = posts.filterNot { it.mine && it.repostedBy != null && it.targetId == targetId }
+                }
+                // Only a command that reached the state the user asked for is a fact to record.
+                if (result.reposted == wanted && !localSocial.recordThoughtInteraction(
+                        interaction = if (wanted) ThoughtInteraction.REPOSTED else ThoughtInteraction.UNREPOSTED,
+                        postId = targetId,
+                        entityId = targetId,
+                        eventId = command.eventId,
+                        localDate = command.localDate,
+                        timezone = command.timezone,
+                        occurredAt = command.occurredAt,
+                    )
+                ) {
+                    error = "social.save_failed"
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateTarget(targetId) {
+                    it.copy(repostedByMe = previous.repostedByMe, reposts = previous.reposts)
+                }
+                error = "thoughts.error.repost"
+            } finally {
+                pendingReposts -= targetId
+            }
+        }
+    }
+
+    /** Applies the backend's count after a comment was added or removed in a thread. */
+    fun updateCommentCount(targetId: String, count: Int) {
+        updateTarget(targetId) { it.copy(comments = count.coerceAtLeast(0)) }
+    }
+
+    private fun updateTarget(targetId: String, transform: (SocialPost) -> SocialPost) {
+        posts = posts.map { post -> if (post.targetId == targetId) transform(post) else post }
+    }
 }
 
-/** Maps the backend post to the prototype's UI model. */
-private fun DomainPost.toUi(): SocialPost = SocialPost(
-    id = id,
-    author = authorName,
-    handle = authorHandle.takeIf { it.isNotBlank() }
-        ?.let { if (it.startsWith("@")) it else "@$it" }
-        .orEmpty(),
-    avatarSeed = (id.hashCode() and 0x7fffffff) % 8,
-    time = createdAt.substringAfter('T', "").take(5),
-    text = text,
-    likes = likeCount,
-    comments = 0,
-    tag = "",
-    likedByMe = likedByMe,
-)
+/** Maps a backend feed item to the UI model; a repost shows its original's content. */
+internal fun DomainPost.toUi(): SocialPost {
+    val original = repostOf ?: this
+    return SocialPost(
+        id = id,
+        author = original.authorName,
+        handle = original.authorHandle.takeIf { it.isNotBlank() }
+            ?.let { if (it.startsWith("@")) it else "@$it" }
+            .orEmpty(),
+        avatarSeed = (original.id.hashCode() and 0x7fffffff) % 8,
+        time = original.createdAt.substringAfter('T', "").take(5),
+        text = original.text,
+        likes = original.likeCount,
+        comments = original.commentCount,
+        tag = "",
+        likedByMe = original.likedByMe,
+        targetId = original.id,
+        reposts = original.repostCount,
+        repostedByMe = original.repostedByMe,
+        repostedBy = if (repostOf != null) authorName else null,
+        mine = mine,
+    )
+}

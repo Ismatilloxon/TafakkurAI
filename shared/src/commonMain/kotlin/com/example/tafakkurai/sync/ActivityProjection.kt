@@ -85,7 +85,9 @@ private fun planKeyOf(event: RecordedActivity): String? = when (event.feature) {
     "adhkar" -> if (event.type == "adhkar_item_toggled") {
         "adhkar:${event.property("category") ?: event.localDate}:${event.entityId}"
     } else null
-    "prayer" -> event.property("prayer")?.let { "prayer:$it:${event.localDate}" }
+    // Keyed by the prayer's own day: a correction made today for yesterday's Fajr is a different
+    // row from today's Fajr. Day summaries carry no prayer and never enter the plan.
+    "prayer" -> event.property("prayer")?.let { "prayer:$it:${event.property("date") ?: event.localDate}" }
     "sleep" -> if (event.type in SLEEP_PLAN_EVENTS) "sleep:${event.entityId}" else null
     "finance" -> if (event.type in FINANCE_PLAN_EVENTS) "finance:${event.entityId}" else null
     "tasks" -> "task:${event.entityId}"
@@ -173,6 +175,12 @@ private fun projectionOf(event: RecordedActivity): ActivityPlanProjection? {
             // Older clients serialized PrayerMark.NONE as its UI token, "upcoming".
             // Both values mean the source row was deleted and must clear Today's plan.
             event.property("state") == null || event.property("state") in setOf("none", "upcoming") -> null
+            // An elapsed day's prayer acted on today. Making up a qazo is today's worship; merely
+            // correcting a forgotten log is bookkeeping, not something done today.
+            (event.property("date") ?: event.localDate) != event.localDate ->
+                if (event.property("state") == "qada") {
+                    common.done("today.plan.prayer_qada", "spiritual", "prayer", event.property("prayer"))
+                } else null
             else -> common.done("today.plan.prayer", "spiritual", "prayer", event.property("prayer"))
         }
         "sleep" -> when (event.type) {
@@ -214,6 +222,13 @@ private fun projectionOf(event: RecordedActivity): ActivityPlanProjection? {
             "task_completed" -> common.done(
                 "today.plan.task", event.taskAspect(), event.completedTaskRoute(), event.property("title"),
             )
+            // An edit keeps the task in today's plan with its current status and new title;
+            // it is the latest fact for the task's plan key, so returning null would drop it.
+            "task_updated" -> if (event.property("completed") == "true") {
+                common.done("today.plan.task", event.taskAspect(), event.completedTaskRoute(), event.property("title"))
+            } else {
+                common.pending("today.plan.task", event.taskAspect(), "do", event.property("title"))
+            }
             "task_deleted" -> null
             else -> null
         }
@@ -227,7 +242,9 @@ private fun projectionOf(event: RecordedActivity): ActivityPlanProjection? {
             "connection_added" -> common.pending("today.plan.social_pending", "social", "social")
             "circle_joined", "relationship_check_in", "thought_published" ->
                 common.done("today.plan.social", "social", "social")
-            "circle_left", "connection_deleted" -> null
+            "thought_commented", "thought_reposted" ->
+                common.done("today.plan.thought_conversation", "social", "thoughts")
+            "circle_left", "connection_deleted", "thought_unreposted" -> null
             else -> null
         }
         "journal", "tafakkur", "reflect" -> when (event.type) {
@@ -281,8 +298,15 @@ private fun displayPlanKey(projection: ActivityPlanProjection, localDate: String
         projection.planKey.split(':').take(2).joinToString(":")
     projection.titleKey == "today.plan.quiz_surah" ->
         "learning:quiz:${projection.titleArgument ?: "unknown"}:$localDate"
+    // Lesson and generic quiz rows carry no title of their own, so one per lesson read as the
+    // same line repeated. Balance counts educational work from events, not from these rows.
+    projection.titleKey == "today.plan.learning" -> "learning:lessons:$localDate"
+    projection.titleKey == "today.plan.quiz" -> "learning:quiz:$localDate"
     projection.planKey.startsWith("journal:") -> "journal:$localDate"
     projection.planKey.startsWith("sleep:") -> "sleep:$localDate"
+    // Comments and reposts across many thoughts are one day's conversation, not a row each.
+    projection.planKey.startsWith("social:comment:") || projection.planKey.startsWith("social:repost:") ->
+        "social:conversation:$localDate"
     else -> projection.planKey
 }
 
@@ -314,6 +338,9 @@ private fun RecordedActivity.socialPlanKey(): String? = when (type) {
     "connection_added", "connection_deleted" -> "social:connection:$entityId"
     "relationship_check_in" -> "social:connection:${property("connection_id") ?: entityId}"
     "thought_published" -> "social:post:$entityId"
+    // Per thought, so undoing one repost cannot erase a comment on another thought.
+    "thought_commented" -> "social:comment:${property("post_id") ?: entityId}"
+    "thought_reposted", "thought_unreposted" -> "social:repost:${property("post_id") ?: entityId}"
     else -> null
 }
 

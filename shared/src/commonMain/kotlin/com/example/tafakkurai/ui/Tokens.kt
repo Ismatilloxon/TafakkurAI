@@ -82,6 +82,15 @@ object TfLayout {
     /** A row carrying a title and a subtitle. */
     val rowHeightSubtitle: Dp = 58.dp
 
+    /**
+     * How much of a row a trailing value may take.
+     *
+     * Without a cap the value is measured before the weighted title column and a long one — a
+     * formatted size, a long setting name — leaves the title a few points to wrap inside, one
+     * character per line. The title owns the row; the value truncates.
+     */
+    val rowValueMaxWidth: Dp = 160.dp
+
     /** Smallest tappable square anywhere in the product. */
     val touchTarget: Dp = 44.dp
 

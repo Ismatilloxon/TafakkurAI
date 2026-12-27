@@ -18,3 +18,13 @@ VALUES (?, ?, ?, ?);
 
 deleteMark:
 DELETE FROM prayerMark WHERE dateKey = ? AND prayer = ?;
+
+-- History for the qazo calendar and day summaries: every mark in an inclusive date range.
+selectBetween:
+SELECT dateKey, prayer, state FROM prayerMark
+WHERE dateKey >= :fromDate AND dateKey <= :toDate
+ORDER BY dateKey;
+
+-- The first day this account recorded any prayer. Days before it are untracked, never qazo.
+selectEarliestDate:
+SELECT MIN(dateKey) AS earliest FROM prayerMark;

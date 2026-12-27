@@ -1,6 +1,13 @@
 package com.example.tafakkurai.tasks.domain
 
-/** Persisted task exposed to presentation and cross-feature projections. */
+/**
+ * Persisted task exposed to presentation and cross-feature projections.
+ *
+ * [updatedAt] orders content edits and [statusChangedAt] orders completion/deletion. The two
+ * clocks are merged independently on every device and on the backend, so a rename made on one
+ * device cannot undo a completion recorded offline on another. [userId] is the account that
+ * owned the session when the row was written; blank for rows from before any account bound.
+ */
 data class ProductivityTask(
     val id: String,
     val title: String,
@@ -13,8 +20,29 @@ data class ProductivityTask(
     val origin: TaskOrigin = TaskOrigin.USER,
     val createdAt: Long,
     val updatedAt: Long,
+    val statusChangedAt: Long = updatedAt,
+    val userId: String = "",
 ) {
     val completed: Boolean get() = completedAt != null
+}
+
+/**
+ * Whether the backend has acknowledged a task's latest local change. Derived from the sync
+ * outbox, which is the single source of truth for delivery: a stored copy on the task row would
+ * itself be a captured write and would ping-pong through sync.
+ */
+enum class TaskSyncState {
+    /** The backend acknowledged the latest change (or the row came from the backend). */
+    SYNCED,
+
+    /** Saved on this device and queued; no delivery attempt has failed yet. */
+    PENDING,
+
+    /** Saved on this device; at least one delivery failed and a bounded retry is scheduled. */
+    RETRYING,
+
+    /** No account is bound or backend sync is disabled, so the device copy is the only copy. */
+    LOCAL_ONLY,
 }
 
 enum class TaskPriority(val id: String) {

@@ -37,7 +37,10 @@ enum SurfaceDesign {
         case "prayer": return accent(.prayer)
         case "dhikr", "adhkar": return accent(.dhikr)
         case "review": return accent(.reviews)
-        default: return .accentColor
+        // The widget extension carries no AccentColor asset, so `.accentColor` here resolved
+        // to system blue — a hue that belongs to no session kind and that the Lock Screen
+        // button's dark label does not read against. An unknown kind takes the neutral token.
+        default: return accent(.today)
         }
     }
 

@@ -6,8 +6,11 @@ import com.example.tafakkurai.flashcards.epochMillis
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
@@ -51,13 +54,25 @@ class SyncEngine(
     private val _remoteChanges = MutableSharedFlow<Set<String>>(extraBufferCapacity = 8)
 
     /**
-     * Emits the set of table names a pull just wrote to.
+     * Emits the set of table names whose visible contents changed outside their store:
+     * rows a pull just wrote, or every account table when [attach] binds an account
+     * (a store filtering by owner must reload what that account may now see).
      *
      * This is how a screen learns to refresh without the engine knowing screens exist:
      * whoever owns a store subscribes and calls its own `refresh()`. Emitting table names
      * rather than domain events keeps the dependency pointing one way.
      */
     val remoteChanges: SharedFlow<Set<String>> = _remoteChanges.asSharedFlow()
+
+    private val _historySyncedAt = MutableStateFlow(0L)
+
+    /**
+     * When the bound account's most recent pull reached the server's head; 0 until one has in
+     * this binding. A feature that derives a *server* fact from local history (the prayer day
+     * summary) waits for it: right after sign-in the local tables are empty until the pull lands,
+     * and a summary written then would report the account's real history as missing.
+     */
+    val historySyncedAt: StateFlow<Long> = _historySyncedAt.asStateFlow()
 
     /**
      * Binds the engine to an account and arms capture. Safe to call again — on a fresh
@@ -79,12 +94,14 @@ class SyncEngine(
         check(boundUser.isBlank() || boundUser == userId) { "Account preparation is required before switching sync identity" }
         q.setCapture(0)
         q.setSession(userId, timezone)
+        if (this.userId != userId) _historySyncedAt.value = 0L
         this.userId = userId
 
         // Local profiles retain their durable activity ledger without capture or transport.
         if (!backendEnabled) {
             SyncSchema.installTriggers(driver, emptyList(), policy = { SyncSchema.Policy(it, false) })
             tables = emptyMap()
+            announceAccountTables()
             return
         }
 
@@ -113,6 +130,15 @@ class SyncEngine(
         }
 
         q.setCapture(1)
+        announceAccountTables()
+    }
+
+    /** Owner-filtered stores reload once the session row names the bound account. */
+    private fun announceAccountTables() {
+        runCatching { SyncSchema.localAccountTableNames(driver).toSet() }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { _remoteChanges.tryEmit(it) }
     }
 
     /**
@@ -133,6 +159,7 @@ class SyncEngine(
             if (clearAccountQueue && userId.isNotBlank()) outbox.clearAccount(userId)
             userId = ""
             tables = emptyMap()
+            _historySyncedAt.value = 0L
         }
     }
 
@@ -178,6 +205,7 @@ class SyncEngine(
         // Wiping never re-arms capture. Only a prepared authenticated attach may do that.
         userId = ""
         tables = emptyMap()
+        _historySyncedAt.value = 0L
     }
 
     /**
@@ -186,9 +214,13 @@ class SyncEngine(
      *  1. flush — best-effort. Everything the user did since the last sync is still only
      *     on this device; the session that could upload it is about to be destroyed.
      *  2. wipe — optional, and only meaningful with capture already handled inside
-     *     [wipeLocalData]. Pass true on a shared device.
-     *  3. detach — capture off, this account's queue and cursor deleted, so the next
-     *     account cannot inherit either.
+     *     [wipeLocalData]. Pass true on a shared device. Skipped while ANY owned event is
+     *     still unacknowledged: the device copy is then the only copy, and deleting it
+     *     before the backend confirmed it would lose the user's offline work. Those rows
+     *     and their queue stay quarantined for their owner; another account can bind only
+     *     after explicit replacement consent ([prepareAccountBinding] callers enforce it).
+     *  3. detach — capture off; after a wipe this account's queue and cursor go too, so
+     *     the next account cannot inherit either.
      *
      * Written as one method precisely because getting the order wrong is silent: wiping
      * before flushing loses the day's work, and detaching before wiping leaves rows the
@@ -197,18 +229,23 @@ class SyncEngine(
     suspend fun signOut(
         wipeLocal: Boolean = false,
         revokeRemoteSession: suspend () -> Unit = {},
-    ) {
+    ): SignOutOutcome {
         runCatching { sync(SyncReason.Manual) }
-        gate.withLock {
+        return gate.withLock {
+            // Counted under the lock, after the flush, so an upload racing this sign-out
+            // cannot be acknowledged between the check and the wipe.
+            val undelivered = runCatching { outbox.undeliveredOwnedCount() }.getOrDefault(Long.MAX_VALUE)
+            val wipe = wipeLocal && undelivered == 0L
             // An in-flight pull cannot write rows back after this wipe. Revoke while the
             // old credentials still exist; any mutation audit row is removed by the wipe.
             runCatching { revokeRemoteSession() }
             try {
-                if (wipeLocal) wipeLocalData()
+                if (wipe) wipeLocalData()
             } finally {
                 // A failed local wipe must never leave capture armed under a signed-out account.
-                detach(clearAccountQueue = wipeLocal)
+                detach(clearAccountQueue = wipe)
             }
+            if (wipeLocal && !wipe) SignOutOutcome.RetainedUndelivered(undelivered) else SignOutOutcome.Completed
         }
     }
 
@@ -384,6 +421,7 @@ class SyncEngine(
         var cursor = outbox.cursor(user)
         var applied = 0
         var pages = 0
+        var reachedHead = false
 
         while (pages < MAX_PULL_PAGES) {
             requireActiveAccount(user)
@@ -402,7 +440,14 @@ class SyncEngine(
                 cursor = page.cursor
                 outbox.saveCursor(user, cursor, now())
             }
-            if (!page.more) break
+            if (!page.more) {
+                reachedHead = true
+                break
+            }
+        }
+        if (reachedHead) {
+            requireActiveAccount(user)
+            _historySyncedAt.value = now()
         }
         return applied
     }
@@ -474,6 +519,18 @@ class SyncEngine(
 
 /** Why a run started. Carried through to the outcome so logs explain themselves. */
 enum class SyncReason { AppStart, Periodic, Threshold, Background, Reconnect, Manual, SignIn }
+
+/** What [SyncEngine.signOut] did with the device copy of the account's data. */
+sealed interface SignOutOutcome {
+    /** Signed out; a requested wipe ran because the backend had acknowledged everything. */
+    data object Completed : SignOutOutcome
+
+    /**
+     * Signed out, but [count] owned events were never acknowledged, so the requested wipe
+     * was skipped. The rows stay on the device for their owner's next sign-in.
+     */
+    data class RetainedUndelivered(val count: Long) : SignOutOutcome
+}
 
 sealed interface SyncOutcome {
     data object NotSignedIn : SyncOutcome
